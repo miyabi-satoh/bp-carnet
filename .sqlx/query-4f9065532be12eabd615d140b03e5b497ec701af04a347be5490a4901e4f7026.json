@@ -6,7 +6,13 @@
       {
         "name": "admin_verified_at",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "app_tokens",
+            "name": "admin_verified_at"
+          }
+        }
       }
     ],
     "parameters": {

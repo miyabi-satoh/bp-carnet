@@ -6,24 +6,42 @@
       {
         "name": "id!: i64",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "id"
+          }
+        }
       },
       {
         "name": "revoked_milli_yen",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "revoked_milli_yen"
+          }
+        }
       },
       {
         "name": "apple_signed_date!: i64",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "apple_signed_date"
+          }
+        }
       }
     ],
     "parameters": {
       "Right": 1
     },
     "nullable": [
-      true,
+      false,
       true,
       true
     ]

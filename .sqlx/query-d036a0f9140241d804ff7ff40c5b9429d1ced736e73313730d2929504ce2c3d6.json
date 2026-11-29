@@ -6,27 +6,57 @@
       {
         "name": "measured_at!: String",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bp_records",
+            "name": "measured_at"
+          }
+        }
       },
       {
         "name": "systolic!: i64",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bp_records",
+            "name": "systolic"
+          }
+        }
       },
       {
         "name": "diastolic!: i64",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bp_records",
+            "name": "diastolic"
+          }
+        }
       },
       {
         "name": "pulse: i64",
         "ordinal": 3,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bp_records",
+            "name": "pulse"
+          }
+        }
       },
       {
         "name": "memo!: String",
         "ordinal": 4,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bp_records",
+            "name": "memo"
+          }
+        }
       }
     ],
     "parameters": {

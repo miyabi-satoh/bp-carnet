@@ -6,7 +6,13 @@
       {
         "name": "ocr_budget_yen",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "ocr_budget_yen"
+          }
+        }
       }
     ],
     "parameters": {

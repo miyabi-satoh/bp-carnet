@@ -6,12 +6,24 @@
       {
         "name": "deletion_scheduled_at",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "deletion_scheduled_at"
+          }
+        }
       },
       {
         "name": "deletion_origin: DeletionOrigin",
         "ordinal": 1,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "deletion_origin"
+          }
+        }
       }
     ],
     "parameters": {

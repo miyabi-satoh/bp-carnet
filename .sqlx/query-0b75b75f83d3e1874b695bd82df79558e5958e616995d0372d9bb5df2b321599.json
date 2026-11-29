@@ -6,27 +6,57 @@
       {
         "name": "kind",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ocr_usage_records",
+            "name": "kind"
+          }
+        }
       },
       {
         "name": "grant_id",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_usage_records",
+            "name": "grant_id"
+          }
+        }
       },
       {
         "name": "domestic",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_usage_records",
+            "name": "domestic"
+          }
+        }
       },
       {
         "name": "used_milli_yen",
         "ordinal": 3,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_usage_records",
+            "name": "used_milli_yen"
+          }
+        }
       },
       {
         "name": "sales_milli_yen",
         "ordinal": 4,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_usage_records",
+            "name": "sales_milli_yen"
+          }
+        }
       }
     ],
     "parameters": {

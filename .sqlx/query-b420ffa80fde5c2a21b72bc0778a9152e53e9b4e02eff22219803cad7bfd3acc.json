@@ -6,39 +6,75 @@
       {
         "name": "id",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "id"
+          }
+        }
       },
       {
         "name": "remaining_milli_yen",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "remaining_milli_yen"
+          }
+        }
       },
       {
         "name": "granted_milli_yen",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "granted_milli_yen"
+          }
+        }
       },
       {
         "name": "price_yen",
         "ordinal": 3,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "price_yen"
+          }
+        }
       },
       {
         "name": "apple_environment",
         "ordinal": 4,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "apple_environment"
+          }
+        }
       },
       {
         "name": "domestic",
         "ordinal": 5,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "domestic"
+          }
+        }
       }
     ],
     "parameters": {
       "Right": 1
     },
     "nullable": [
-      true,
+      false,
       false,
       false,
       false,

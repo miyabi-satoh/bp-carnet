@@ -6,12 +6,19 @@
       {
         "name": "user_id!: i64",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "user_id"
+          }
+        }
       },
       {
         "name": "remaining!: i64",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": "Expression"
       }
     ],
     "parameters": {

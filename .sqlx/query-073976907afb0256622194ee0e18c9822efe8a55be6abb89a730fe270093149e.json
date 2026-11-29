@@ -6,7 +6,13 @@
       {
         "name": "provider",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_identities",
+            "name": "provider"
+          }
+        }
       }
     ],
     "parameters": {

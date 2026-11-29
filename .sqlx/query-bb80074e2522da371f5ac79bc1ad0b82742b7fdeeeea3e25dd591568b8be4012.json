@@ -6,17 +6,35 @@
       {
         "name": "user_id",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "user_id"
+          }
+        }
       },
       {
         "name": "remaining_milli_yen",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "remaining_milli_yen"
+          }
+        }
       },
       {
         "name": "revoked_milli_yen",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "revoked_milli_yen"
+          }
+        }
       }
     ],
     "parameters": {
