@@ -6,17 +6,35 @@
       {
         "name": "purchased_at",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "purchased_at"
+          }
+        }
       },
       {
         "name": "granted_milli_yen",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "granted_milli_yen"
+          }
+        }
       },
       {
         "name": "remaining_milli_yen",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ocr_quota_grants",
+            "name": "remaining_milli_yen"
+          }
+        }
       }
     ],
     "parameters": {

@@ -112,23 +112,10 @@ mod tests {
     /// `migrations/` を `version` の手前まで適用する。列を追加する前の状態を作って、
     /// 適用の前後で既存行がどうなるかを確かめるために使う。
     async fn apply_migrations_before(pool: &SqlitePool, version: i64) {
-        use sqlx::migrate::Migrate;
-
-        let mut conn = pool
-            .acquire()
+        sqlx::migrate!("./migrations")
+            .run_to(version - 1, pool)
             .await
-            .expect("failed to acquire a connection");
-        conn.ensure_migrations_table()
-            .await
-            .expect("failed to create the migrations table");
-        for migration in sqlx::migrate!("./migrations")
-            .iter()
-            .filter(|m| m.version < version)
-        {
-            conn.apply(migration)
-                .await
-                .expect("failed to apply a migration");
-        }
+            .expect("failed to apply migrations");
     }
 
     /// 朝/夜の設定列がまだ無い時点でも通るよう、追加列に触れない INSERT にしてある。

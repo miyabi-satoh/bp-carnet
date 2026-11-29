@@ -290,7 +290,7 @@ impl Server {
         ));
 
         // セッション削除タスクは自発的には終了しないため、停止と同時に abort する
-        // (tower-sessions-sqlx-store 0.15 README の SQLite 例に準拠)。
+        // (tower-sessions-sqlx-store 0.16 README の SQLite 例に準拠)。
         let abort_handles = [deletion_task.abort_handle(), purge_task.abort_handle()];
         // 接続元アドレスは、プロキシのヘッダーを信頼してよいかの判定に使う (`src/forwarded.rs`)。
         let app = app.into_make_service_with_connect_info::<std::net::SocketAddr>();

@@ -1134,10 +1134,11 @@ meRzhDnSIYMONHYscf1pwLzCmbxcVSREfbcX7AN1Mb+SNerfKhE6qh/a
 const APPLE_BUNDLE_ID: &str = "com.example.bp";
 
 /// 購入の行の、買い手が国内か。`column` は決済の ID の列名。
+/// 列名はテストが書いた固定の文字列だけなので、組み立てた SQL を `AssertSqlSafe` で渡す。
 async fn grant_domestic(pool: &SqlitePool, column: &str, id: &str) -> Option<i64> {
-    sqlx::query_scalar::<_, Option<i64>>(&format!(
+    sqlx::query_scalar::<_, Option<i64>>(sqlx::AssertSqlSafe(format!(
         "SELECT domestic FROM ocr_quota_grants WHERE {column} = ?"
-    ))
+    )))
     .bind(id)
     .fetch_one(pool)
     .await

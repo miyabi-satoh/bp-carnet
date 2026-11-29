@@ -6,17 +6,35 @@
       {
         "name": "deletion_scheduled_at",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "deletion_scheduled_at"
+          }
+        }
       },
       {
         "name": "deletion_origin: DeletionOrigin",
         "ordinal": 1,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "deletion_origin"
+          }
+        }
       },
       {
         "name": "inactivity_notice_days",
         "ordinal": 2,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "inactivity_notice_days"
+          }
+        }
       }
     ],
     "parameters": {
