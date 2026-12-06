@@ -1,4 +1,4 @@
-BP Carnet（以下「本サービス」）の運営者 miyabi-satoh（以下「運営者」）は、本サービス（[https://bp.amiiby.com](https://bp.amiiby.com)）で預かる個人情報を、次のとおり取り扱います。
+BP Carnet（以下「本サービス」）の運営者 miyabi-satoh（以下「運営者」）は、本サービス（<https://bp.amiiby.com>）で預かる個人情報を、次のとおり取り扱います。
 運営者の情報は[運営者について](https://amiiby.com/about/)に、氏名は[特定商取引法に基づく表記](https://amiiby.com/tokushoho/)に載せています。運営者の住所は、請求があれば遅滞なくお知らせします。
 
 血圧・脈拍の記録は健康に関する情報です。運営者は、これを特に慎重に扱います。
@@ -91,15 +91,15 @@ iPhone・iPad のアプリで購入するときは、App Store のアプリ内�
 
 - 提供先の国: アメリカ合衆国
 - アメリカ合衆国の個人情報の保護の制度: 個人情報保護委員会「外国における個人情報の保護に関する制度等の調査」の米国の報告
-  - 連邦: https://www.ppc.go.jp/files/pdf/USA_report.pdf
-  - カリフォルニア州（各社の所在地）: https://www.ppc.go.jp/files/pdf/california_report.pdf
+  - 連邦: <https://www.ppc.go.jp/files/pdf/USA_report.pdf>
+  - カリフォルニア州（各社の所在地）: <https://www.ppc.go.jp/files/pdf/california_report.pdf>
 - 提供先が講じている措置: 各社のプライバシーポリシーとデータ処理の条項のとおりです。
-  - Fly.io: https://fly.io/legal/privacy-policy/
-  - Cloudflare: https://www.cloudflare.com/privacypolicy/ 、https://www.cloudflare.com/cloudflare-customer-dpa/
-  - Google: https://policies.google.com/privacy 、https://business.safety.google/processorterms/
-  - Resend: https://resend.com/legal/privacy-policy 、https://resend.com/legal/dpa
-  - Stripe: https://stripe.com/jp/privacy 、https://stripe.com/jp/legal/dpa
-  - Apple（連携の解除の通知・アプリでの購入）: https://www.apple.com/jp/legal/privacy/
+  - Fly.io: <https://fly.io/legal/privacy-policy/>
+  - Cloudflare: <https://www.cloudflare.com/privacypolicy/> 、<https://www.cloudflare.com/cloudflare-customer-dpa/>
+  - Google: <https://policies.google.com/privacy> 、<https://business.safety.google/processorterms/>
+  - Resend: <https://resend.com/legal/privacy-policy> 、<https://resend.com/legal/dpa>
+  - Stripe: <https://stripe.com/jp/privacy> 、<https://stripe.com/jp/legal/dpa>
+  - Apple（連携の解除の通知・アプリでの購入）: <https://www.apple.com/jp/legal/privacy/>
 
 ## 保存する期間とバックアップ
 

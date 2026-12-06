@@ -54,7 +54,7 @@
 		"layerchart": "^2.13.0",
 		"magicast": "^0.5.5",
 		"mailparser": "^3.15.0",
-		"mdsvex": "0.12.8",
+		"mdsvex": "1.2.0",
 		"mode-watcher": "^1.1.0",
 		"openapi-typescript": "^7.13.0",
 		"playwright": "^1.65.1",

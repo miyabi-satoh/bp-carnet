@@ -1,4 +1,4 @@
-この規約は、BP Carnet（[https://bp.amiiby.com](https://bp.amiiby.com)、以下「本サービス」）を使うときの条件です。
+この規約は、BP Carnet（<https://bp.amiiby.com>、以下「本サービス」）を使うときの条件です。
 本サービスの運営者（以下「運営者」）の情報は[運営者について](https://amiiby.com/about/)に載せています。
 利用者は、この規約と[プライバシーポリシー](/privacy)に同意して、アカウントを作ります。
 
