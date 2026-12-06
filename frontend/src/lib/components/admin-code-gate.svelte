@@ -88,9 +88,9 @@
 			<form onsubmit={handleSubmit}>
 				<Field.FieldGroup class="gap-5">
 					<Field.Field>
-						<Field.FieldLabel for="admin-code"
-							>{m.admin_code_label()}<RequiredMark /></Field.FieldLabel
-						>
+						<Field.FieldLabel for="admin-code">
+							{m.admin_code_label()}<RequiredMark />
+						</Field.FieldLabel>
 						<!-- iPhone では、キーボードの上に「パスワード」アプリの確認コードが候補に出る (one-time-code)。 -->
 						<Input
 							id="admin-code"
@@ -104,9 +104,9 @@
 						/>
 						<FieldErrorList id="admin-code-error" messages={[codeError]} />
 					</Field.Field>
-					<LoadingButton type="submit" class="w-full text-base" loading={submitting}
-						>{m.admin_code_submit_button()}</LoadingButton
-					>
+					<LoadingButton type="submit" class="w-full text-base" loading={submitting}>
+						{m.admin_code_submit_button()}
+					</LoadingButton>
 				</Field.FieldGroup>
 			</form>
 		{/if}

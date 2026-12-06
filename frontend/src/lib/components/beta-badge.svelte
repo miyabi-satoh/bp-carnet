@@ -13,5 +13,7 @@
 	]}
 	role="img"
 	aria-label={m.beta_badge_label()}
-	title={m.beta_badge_label()}>β</span
+	title={m.beta_badge_label()}
 >
+	β
+</span>

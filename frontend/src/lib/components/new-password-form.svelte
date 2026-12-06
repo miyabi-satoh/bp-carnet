@@ -58,9 +58,9 @@
 					submitted={passwordForm.submitted}
 				/>
 				<Field.Field class="mt-1.5">
-					<LoadingButton type="submit" class="w-full text-base" {loading}
-						>{submitLabel}</LoadingButton
-					>
+					<LoadingButton type="submit" class="w-full text-base" {loading}>
+						{submitLabel}
+					</LoadingButton>
 				</Field.Field>
 			</Field.FieldGroup>
 		</form>

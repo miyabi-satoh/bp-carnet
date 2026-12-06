@@ -25,6 +25,8 @@
 		class={[
 			'text-xs font-bold whitespace-nowrap',
 			exhausted || low ? 'text-warn-foreground' : 'text-muted-foreground'
-		]}>{m.ocr_quota_remaining({ percent })}</span
+		]}
 	>
+		{m.ocr_quota_remaining({ percent })}
+	</span>
 </div>

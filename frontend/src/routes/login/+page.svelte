@@ -242,9 +242,9 @@
 								services: linkedProviderLabels(enabledProviders)
 							})}
 						</p>
-						<Button type="button" variant="outline" class="w-full" onclick={copyLoginLink}
-							>{m.login_in_app_browser_copy_button()}</Button
-						>
+						<Button type="button" variant="outline" class="w-full" onclick={copyLoginLink}>
+							{m.login_in_app_browser_copy_button()}
+						</Button>
 						<!-- 読み上げに乗せるため、通知の要素は最初から置き、中身だけを差し替える。 -->
 						<p role="status">
 							{#if copyResult !== null}
@@ -322,14 +322,14 @@
 							/>
 						</Field.Field>
 						<Field.Field class="mt-1.5 gap-4">
-							<LoadingButton type="submit" class="w-full text-base" {loading} disabled={signingIn}
-								>{m.login_submit_button()}</LoadingButton
-							>
+							<LoadingButton type="submit" class="w-full text-base" {loading} disabled={signingIn}>
+								{m.login_submit_button()}
+							</LoadingButton>
 
 							<div class="flex flex-col items-center gap-2 text-sm">
-								<a href={resolve('reset-password')} class={FORM_LINK_CLASS}
-									>{m.login_forgot_password_link()}</a
-								>
+								<a href={resolve('reset-password')} class={FORM_LINK_CLASS}>
+									{m.login_forgot_password_link()}
+								</a>
 
 								<!-- デザインに無いリンク。 -->
 								<a href={resolve('signup')} class={FORM_LINK_CLASS}>{m.login_signup_link()}</a>
@@ -350,28 +350,32 @@
 					<a
 						href={providers.introUrl}
 						class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-						>{m.login_intro_link()}</a
 					>
+						{m.login_intro_link()}
+					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					<span aria-hidden="true">·</span>
 				{/if}
 				<a
 					href={resolve('help')}
 					class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-					>{m.login_help_link()}</a
 				>
+					{m.login_help_link()}
+				</a>
 				<span aria-hidden="true">·</span>
 				<a
 					href={resolve('terms')}
 					class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-					>{m.terms_title()}</a
 				>
+					{m.terms_title()}
+				</a>
 				<span aria-hidden="true">·</span>
 				<a
 					href={resolve('privacy')}
 					class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-					>{m.privacy_title()}</a
 				>
+					{m.privacy_title()}
+				</a>
 			</nav>
 		{/if}
 	</CenteredScreen>

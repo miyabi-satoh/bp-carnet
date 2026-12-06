@@ -35,10 +35,11 @@
 	{systolic}<span class="px-1 text-sm font-medium text-muted-foreground">/</span>{diastolic}
 	{#if pulse !== null && pulse !== undefined && pulse !== ''}
 		{#if pulseAsValue}
-			<span class="ml-2"
-				><span class="pr-1 text-sm font-medium text-muted-foreground">{m.record_pulse_label()}</span
-				>{pulse}</span
-			>
+			<span class="ml-2">
+				<span class="pr-1 text-sm font-medium text-muted-foreground">
+					{m.record_pulse_label()}
+				</span>{pulse}
+			</span>
 		{:else}
 			<span class="ml-1 text-xs font-medium text-subtle-foreground">
 				{m.record_pulse_with_value({ pulse })}
@@ -47,7 +48,7 @@
 	{/if}
 </span>
 {#if memo}
-	<span class="mt-1 block text-sm break-words whitespace-pre-line text-subtle-foreground"
-		>{memo}</span
-	>
+	<span class="mt-1 block text-sm break-words whitespace-pre-line text-subtle-foreground">
+		{memo}
+	</span>
 {/if}

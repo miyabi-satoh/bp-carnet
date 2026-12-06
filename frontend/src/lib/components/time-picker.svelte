@@ -86,9 +86,9 @@
 			</div>
 		</div>
 		<div role="group" aria-labelledby="{id}-minute" class="flex flex-col gap-1.5">
-			<span id="{id}-minute" class="text-xs text-muted-foreground"
-				>{m.time_picker_minute_label()}</span
-			>
+			<span id="{id}-minute" class="text-xs text-muted-foreground">
+				{m.time_picker_minute_label()}
+			</span>
 			<div class="grid grid-cols-2 gap-1.5">
 				{#each MINUTES as mm (mm)}
 					<!-- 24時は 24:00 だけを選べる。 -->

@@ -74,9 +74,9 @@
 				</Field.Field>
 				<Field.Field class="gap-2.5">
 					{@render beforeSubmit?.()}
-					<LoadingButton type="submit" class="w-full text-base" {loading}
-						>{submitLabel}</LoadingButton
-					>
+					<LoadingButton type="submit" class="w-full text-base" {loading}>
+						{submitLabel}
+					</LoadingButton>
 				</Field.Field>
 			</Field.FieldGroup>
 		</form>

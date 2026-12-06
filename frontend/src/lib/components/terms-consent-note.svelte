@@ -24,13 +24,13 @@
 	{#each parts as part, i (i)}
 		<!-- 「プライバシー｜ポリシー」のように、リンクの語の途中で折り返して読みにくくならないようにする。 -->
 		{#if part === 'terms'}
-			<span class="whitespace-nowrap"
-				><NewTabLink href={resolve('terms')}>{m.terms_title()}</NewTabLink></span
-			>
+			<span class="whitespace-nowrap">
+				<NewTabLink href={resolve('terms')}>{m.terms_title()}</NewTabLink>
+			</span>
 		{:else if part === 'privacy'}
-			<span class="whitespace-nowrap"
-				><NewTabLink href={resolve('privacy')}>{m.privacy_title()}</NewTabLink></span
-			>
+			<span class="whitespace-nowrap">
+				<NewTabLink href={resolve('privacy')}>{m.privacy_title()}</NewTabLink>
+			</span>
 		{:else}
 			{part}
 		{/if}

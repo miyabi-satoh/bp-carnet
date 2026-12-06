@@ -74,9 +74,9 @@
 						<p class="text-base break-all text-subtle-foreground">{page.data.user?.username}</p>
 					</Field.Field>
 					<Field.Field>
-						<Field.FieldLabel for="new-email"
-							>{m.settings_change_email_new_label()}<RequiredMark /></Field.FieldLabel
-						>
+						<Field.FieldLabel for="new-email">
+							{m.settings_change_email_new_label()}<RequiredMark />
+						</Field.FieldLabel>
 						<Input
 							id="new-email"
 							type="email"
@@ -89,9 +89,9 @@
 					</Field.Field>
 					{#if passwordUsable}
 						<Field.Field>
-							<Field.FieldLabel for="current-password"
-								>{m.settings_change_email_password_label()}<RequiredMark /></Field.FieldLabel
-							>
+							<Field.FieldLabel for="current-password">
+								{m.settings_change_email_password_label()}<RequiredMark />
+							</Field.FieldLabel>
 							<PasswordInput
 								id="current-password"
 								autocomplete="current-password"
@@ -101,9 +101,9 @@
 						</Field.Field>
 					{/if}
 					<Field.Field class="mt-1.5">
-						<LoadingButton type="submit" class="w-full text-base" {loading}
-							>{m.settings_change_email_submit_button()}</LoadingButton
-						>
+						<LoadingButton type="submit" class="w-full text-base" {loading}>
+							{m.settings_change_email_submit_button()}
+						</LoadingButton>
 					</Field.Field>
 				</Field.FieldGroup>
 			</form>

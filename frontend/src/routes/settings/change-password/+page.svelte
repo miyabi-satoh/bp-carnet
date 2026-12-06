@@ -69,9 +69,9 @@
 			<form onsubmit={handleSubmit}>
 				<Field.FieldGroup class="gap-3.5">
 					<Field.Field>
-						<Field.FieldLabel for="current-password"
-							>{m.settings_change_password_current_label()}<RequiredMark /></Field.FieldLabel
-						>
+						<Field.FieldLabel for="current-password">
+							{m.settings_change_password_current_label()}<RequiredMark />
+						</Field.FieldLabel>
 						<PasswordInput
 							id="current-password"
 							autocomplete="current-password"
@@ -89,9 +89,9 @@
 						submitted={passwordForm.submitted}
 					/>
 					<Field.Field class="mt-1.5">
-						<LoadingButton type="submit" class="w-full text-base" {loading}
-							>{m.settings_change_password_submit_button()}</LoadingButton
-						>
+						<LoadingButton type="submit" class="w-full text-base" {loading}>
+							{m.settings_change_password_submit_button()}
+						</LoadingButton>
 					</Field.Field>
 				</Field.FieldGroup>
 			</form>
