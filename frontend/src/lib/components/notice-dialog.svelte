@@ -52,23 +52,24 @@
 					target="_blank"
 					rel="noopener"
 					class="text-sm text-accent-foreground underline hover:text-primary"
-					>{m.common_contact_form_link()}<span class="sr-only">{m.common_opens_in_new_tab()}</span
-					></a
 				>
+					{m.common_contact_form_link()}<span class="sr-only">{m.common_opens_in_new_tab()}</span>
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
 			{#if helpSlug}
 				<a
 					href={resolve('/help/[slug]', { slug: helpSlug })}
 					class="text-sm text-accent-foreground underline hover:text-primary"
-					>{m.notice_help_link()}</a
 				>
+					{m.notice_help_link()}
+				</a>
 			{/if}
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Action onclick={() => (open = false)}
-				>{m.common_close_button()}</AlertDialog.Action
-			>
+			<AlertDialog.Action onclick={() => (open = false)}>
+				{m.common_close_button()}
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

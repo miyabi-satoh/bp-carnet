@@ -50,10 +50,14 @@
 			<div class={['mb-1 text-sm font-bold', card.labelClass]}>{card.label}</div>
 			<div class="text-2xl font-bold">
 				{format(card.average?.systolic)}<span
-					class="px-1 text-base font-medium text-muted-foreground">/</span
-				>{format(card.average?.diastolic)}{#if unit === 'inline'}<span
-						class="ml-1 text-sm font-medium text-muted-foreground">mmHg</span
-					>{/if}
+					class="px-1 text-base font-medium text-muted-foreground"
+				>
+					/
+				</span>{format(card.average?.diastolic)}{#if unit === 'inline'}<span
+						class="ml-1 text-sm font-medium text-muted-foreground"
+					>
+						mmHg
+					</span>{/if}
 			</div>
 			{#if unit === 'caption'}
 				<div class="mt-0.5 text-xs text-muted-foreground">{m.bp_stats_unit_caption()}</div>

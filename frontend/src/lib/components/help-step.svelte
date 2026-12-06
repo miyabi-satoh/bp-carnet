@@ -15,8 +15,10 @@
 	<div class="flex items-start gap-3">
 		<span
 			class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground"
-			aria-hidden="true">{n}</span
+			aria-hidden="true"
 		>
+			{n}
+		</span>
 		<div class="flex flex-col gap-2 pt-0.5 text-base leading-relaxed">
 			{@render children()}
 		</div>

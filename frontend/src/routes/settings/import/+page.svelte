@@ -371,9 +371,9 @@
 
 		{#if stage === 'rows'}
 			<ScreenFooter>
-				<Button type="button" variant="outline" class="flex-1 text-muted-foreground" onclick={back}
-					>{m.common_back_button()}</Button
-				>
+				<Button type="button" variant="outline" class="flex-1 text-muted-foreground" onclick={back}>
+					{m.common_back_button()}
+				</Button>
 
 				<Button
 					type="button"

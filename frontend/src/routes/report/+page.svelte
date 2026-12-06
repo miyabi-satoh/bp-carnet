@@ -207,16 +207,16 @@
 					{@const measuredAt = formatLocalDateTimeWithWeekday(record.localMeasuredAt)}
 					<tr class="border-b print:break-inside-avoid">
 						<!-- スマホ幅では日付と時刻を2段にし、メモの幅を空ける。 -->
-						<td class={[cellClass, 'whitespace-nowrap']}
-							>{measuredAt.date}<span class="block sm:ml-1 sm:inline print:ml-1 print:inline"
-								>{measuredAt.time}</span
-							></td
-						>
+						<td class={[cellClass, 'whitespace-nowrap']}>
+							{measuredAt.date}<span class="block sm:ml-1 sm:inline print:ml-1 print:inline">
+								{measuredAt.time}
+							</span>
+						</td>
 						<td class={[cellClass, wideOnlyClass]}>{record.systolic}</td>
 						<td class={[cellClass, wideOnlyClass]}>{record.diastolic}</td>
-						<td class={[cellClass, narrowOnlyClass, 'whitespace-nowrap']}
-							>{record.systolic} / {record.diastolic}</td
-						>
+						<td class={[cellClass, narrowOnlyClass, 'whitespace-nowrap']}>
+							{record.systolic} / {record.diastolic}
+						</td>
 						<td class={cellClass}>{record.pulse ?? m.common_no_data()}</td>
 						<td class={cellClass}>{record.memo}</td>
 					</tr>

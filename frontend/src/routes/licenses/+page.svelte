@@ -66,10 +66,13 @@
 										<!-- 式は語の区切りでだけ折る。`Apache-2.0` がハイフンで折れると読めない。 -->
 										<span
 											class="basis-full text-muted-foreground sm:ml-auto sm:basis-auto sm:text-right"
-											>{#each pkg.license.split(' ') as term, i (i)}{i > 0 ? ' ' : ''}<span
-													class="whitespace-nowrap">{term}</span
-												>{/each}</span
 										>
+											{#each pkg.license.split(' ') as term, i (i)}{i > 0 ? ' ' : ''}<span
+													class="whitespace-nowrap"
+												>
+													{term}
+												</span>{/each}
+										</span>
 									</span>
 								</summary>
 								{#if opened.has(key)}

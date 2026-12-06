@@ -55,8 +55,8 @@
 			{/if}
 		</div>
 
-		<Button href={resolve('help')} variant="outline" class="w-full text-base"
-			>{m.help_back_to_index_button()}</Button
-		>
+		<Button href={resolve('help')} variant="outline" class="w-full text-base">
+			{m.help_back_to_index_button()}
+		</Button>
 	</nav>
 </div>

@@ -128,18 +128,18 @@
 				</DropdownMenu.Trigger>
 				<!-- 既定の幅は開くボタン (アバター) に揃い、項目が折り返すため、中身の幅にする。 -->
 				<DropdownMenu.Content align="end" class="w-auto">
-					<DropdownMenu.Item onclick={() => goto(resolve('settings'))}
-						>{m.settings_title()}</DropdownMenu.Item
-					>
-					<DropdownMenu.Item onclick={() => goto(resolve('help'))}
-						>{m.help_title()}</DropdownMenu.Item
-					>
+					<DropdownMenu.Item onclick={() => goto(resolve('settings'))}>
+						{m.settings_title()}
+					</DropdownMenu.Item>
+					<DropdownMenu.Item onclick={() => goto(resolve('help'))}>
+						{m.help_title()}
+					</DropdownMenu.Item>
 					<!-- 管理画面の入口はここだけ (設定画面には置かない)。全画面から届き、管理者以外には
 					     そもそも出さないため (docs/authentication.md)。 -->
 					{#if page.data.user?.role === 'admin'}
-						<DropdownMenu.Item onclick={() => goto(resolve('admin/users'))}
-							>{m.admin_users_menu_link()}</DropdownMenu.Item
-						>
+						<DropdownMenu.Item onclick={() => goto(resolve('admin/users'))}>
+							{m.admin_users_menu_link()}
+						</DropdownMenu.Item>
 					{/if}
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onclick={() => logoutDialog?.show()}>

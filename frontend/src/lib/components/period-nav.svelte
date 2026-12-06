@@ -245,20 +245,22 @@
 		onclick={jumpToToday}
 	>
 		{#each splitPeriodLabel(periodLabel) as part, i (i)}{#if i > 0}<wbr />{/if}<span
-				class="whitespace-nowrap">{part}</span
-			>{/each}
+				class="whitespace-nowrap"
+			>
+				{part}
+			</span>{/each}
 	</button>
 	<details bind:open={filterPanelOpen} class="group text-sm">
 		<!-- 開閉の矢印を添えて押せるものだと分かるようにし、押せる範囲は文字と矢印の幅だけにする
 		     (`flex` で行いっぱいにすると、文字の無い右側を押しても開いてしまうため)。 -->
-		<summary class="inline-flex min-h-11 items-center gap-1 text-muted-foreground select-none"
-			>{m.period_nav_filter_toggle_label()}<ChevronDownIcon
+		<summary class="inline-flex min-h-11 items-center gap-1 text-muted-foreground select-none">
+			{m.period_nav_filter_toggle_label()}<ChevronDownIcon
 				size={16}
 				strokeWidth={2.2}
 				class="transition-transform group-open:rotate-180"
 				aria-hidden="true"
-			/></summary
-		>
+			/>
+		</summary>
 		<Field.FieldGroup class="mt-3">
 			<Field.Field orientation="responsive" class="flex-wrap items-end @md/field-group:items-end">
 				<!-- 開始・終了は年月日だけなので、どの幅でも2つ横に並べる。広い画面ではボタンと同じ行に置く。
@@ -266,8 +268,9 @@
 				     折り返して縦に積まれる (iPad・PC で起きていた)。 -->
 				<div class="grid grid-cols-2 gap-3 @md/field-group:flex-1">
 					<Field.Field class="min-w-0">
-						<Field.FieldLabel for="filter-from">{m.period_nav_filter_from_label()}</Field.FieldLabel
-						>
+						<Field.FieldLabel for="filter-from">
+							{m.period_nav_filter_from_label()}
+						</Field.FieldLabel>
 						<!-- 日付欄は素の flex の箱に入れ、`w-auto` にする。Field の縦並びは子に `w-full` を強制し、iOS の
 						     日付欄はそれだと枠線と余白の分だけ右にはみ出すため (記録フォームの日付欄と同じ対策)。 -->
 						<div class="flex">

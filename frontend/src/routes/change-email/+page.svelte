@@ -95,9 +95,9 @@
 					: m.change_email_done_description()}
 			/>
 			{#if !fromApp}
-				<Button href={resolve('/')} class="mt-5 w-full text-base"
-					>{m.change_email_home_button()}</Button
-				>
+				<Button href={resolve('/')} class="mt-5 w-full text-base">
+					{m.change_email_home_button()}
+				</Button>
 			{/if}
 		</AuthCard>
 	{:else}
@@ -106,9 +106,9 @@
 				<p class="text-sm text-muted-foreground">{m.change_email_subtitle()}</p>
 				<p class="mt-2 text-lg font-bold break-all">{newEmail}</p>
 
-				<LoadingButton type="submit" class="mt-5 w-full text-base" {loading}
-					>{m.change_email_submit_button()}</LoadingButton
-				>
+				<LoadingButton type="submit" class="mt-5 w-full text-base" {loading}>
+					{m.change_email_submit_button()}
+				</LoadingButton>
 			</form>
 		</AuthCard>
 	{/if}

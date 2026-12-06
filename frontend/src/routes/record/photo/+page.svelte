@@ -467,8 +467,9 @@
 		<a
 			href={resolve('/help/[slug]', { slug: 'trouble-photo' })}
 			class="inline-flex min-h-11 items-center text-accent-foreground underline hover:text-primary"
-			>{m.help_trouble_photo_title()}</a
 		>
+			{m.help_trouble_photo_title()}
+		</a>
 	</div>
 {/snippet}
 
@@ -673,9 +674,9 @@
 							<!-- ADR: 年の数が多く、モバイルでは OS 標準のピッカーの方が選びやすいので、ネイティブの select にする
 							     (設定のタイムゾーンと同じ)。 -->
 							<div class="flex flex-col gap-1.5">
-								<label for="memo-year" class="text-sm font-bold"
-									>{m.photo_page_memo_year_label()}</label
-								>
+								<label for="memo-year" class="text-sm font-bold">
+									{m.photo_page_memo_year_label()}
+								</label>
 								<select
 									id="memo-year"
 									class={[FIELD_SELECT_CLASS, 'w-32']}

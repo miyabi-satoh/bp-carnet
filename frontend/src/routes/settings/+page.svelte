@@ -444,9 +444,9 @@
 											(minutes) => setThreshold(row.period, row.startKey, minutes)
 										}
 									/>
-									<span class="text-subtle-foreground" aria-hidden="true"
-										>{m.common_range_separator()}</span
-									>
+									<span class="text-subtle-foreground" aria-hidden="true">
+										{m.common_range_separator()}
+									</span>
 									<TimePicker
 										label={row.endLabel}
 										invalid={error !== undefined}
@@ -690,10 +690,9 @@
 					<!-- 外のサイト (amiiby.com) のフォームなので、別のタブで開く。 -->
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 					<a href={contactUrl} target="_blank" rel="noopener" class={LIST_ROW_CLASS}>
-						<span
-							>{m.settings_contact_link()}<span class="sr-only">{m.common_opens_in_new_tab()}</span
-							></span
-						>
+						<span>
+							{m.settings_contact_link()}<span class="sr-only">{m.common_opens_in_new_tab()}</span>
+						</span>
 						<ExternalLinkIcon
 							size={16}
 							strokeWidth={2.2}

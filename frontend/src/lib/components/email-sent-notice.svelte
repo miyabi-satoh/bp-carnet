@@ -26,6 +26,6 @@
 {#if isNativeApp}
 	<p class="mt-2 text-sm text-muted-foreground">{appNote}</p>
 {/if}
-<Button type="button" variant="outline" class="mt-5 w-full text-base" onclick={onedit}
-	>{m.email_request_edit_button()}</Button
->
+<Button type="button" variant="outline" class="mt-5 w-full text-base" onclick={onedit}>
+	{m.email_request_edit_button()}
+</Button>
