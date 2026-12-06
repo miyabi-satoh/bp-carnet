@@ -45,3 +45,12 @@ updates:
       # semver-major を無視する。対応が入ったらこの ignore ごと削除して手動で上げること。
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # Capacitor 9 は、@aparajita/capacitor-secure-storage に対応版が無い (8.0.1 の Swift の
+      # パッケージが capacitor-swift-pm 8 に依存し、Capacitor 9 の本体と同じアプリに入れられない)。
+      # 対応版が出るまで、Capacitor と、その版に合わせて出るプラグインの semver-major を無視する。
+      # 対応版が出たら、この ignore ごと削除して手動で上げること (移行の手順は Capacitor の
+      # 「Updating to 9.0」の案内)。
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capgo/capacitor-printer"
+        update-types: ["version-update:semver-major"]

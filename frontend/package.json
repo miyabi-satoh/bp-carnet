@@ -21,7 +21,7 @@
 		"generate:api-types": "openapi-typescript ../openapi.json -o src/lib/api/schema.d.ts"
 	},
 	"devDependencies": {
-		"@capacitor/cli": "^9.0.0",
+		"@capacitor/cli": "^8.6.3",
 		"@eslint/js": "^10.0.1",
 		"@fontsource/m-plus-rounded-1c": "^5.3.0",
 		"@inlang/paraglide-js": "^3.2.2",
@@ -78,12 +78,12 @@
 	},
 	"dependencies": {
 		"@aparajita/capacitor-secure-storage": "^8.0.1",
-		"@capacitor/app": "^9.0.2",
-		"@capacitor/core": "^9.0.0",
-		"@capacitor/filesystem": "^9.0.0",
-		"@capacitor/ios": "^9.0.0",
-		"@capacitor/share": "^9.0.2",
-		"@capgo/capacitor-printer": "^9.0.0",
+		"@capacitor/app": "^8.1.2",
+		"@capacitor/core": "^8.6.3",
+		"@capacitor/filesystem": "^8.1.6",
+		"@capacitor/ios": "^8.6.3",
+		"@capacitor/share": "^8.0.3",
+		"@capgo/capacitor-printer": "^8.1.11",
 		"@fontsource/google-sans": "^5.3.2",
 		"bp-carnet-app-store-purchase": "link:../mobile/plugins/app-store-purchase",
 		"bp-carnet-native-login": "link:../mobile/plugins/native-login",
