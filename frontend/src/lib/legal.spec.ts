@@ -5,16 +5,17 @@ import { legalDocumentComponent, type LegalDocument } from '#lib/legal.js';
 const DOCUMENTS: readonly LegalDocument[] = ['terms', 'privacy', 'pricing'];
 
 describe('legalDocumentComponent', () => {
-	it('本文のリンクは、URL の後ろの文まで取り込まず、nofollow も付けない', () => {
+	it('本文の URL はどれもリンクにし、nofollow も付けない', () => {
 		for (const document of DOCUMENTS) {
 			const { body } = render(legalDocumentComponent(document, 'ja'));
 			const links = [...body.matchAll(/<a [^>]*>/g)].map(([tag]) => tag);
 			expect(links.length, document).toBeGreaterThan(0);
 			for (const link of links) {
-				// 裸の URL の自動リンクは、続く全角の句読点や日本語まで URL に取り込む (UTF-8 の多バイト文字としてエンコードされる)。
-				expect(link, document).not.toMatch(/href="[^"]*%[C-F][0-9A-F]/i);
 				expect(link, document).not.toContain('nofollow');
 			}
+			// mdsvex 1.x (PFM) は裸の URL をリンクにしないので、`<https://...>` と書く。
+			const outsideLinks = body.replace(/<a [^>]*>.*?<\/a>/gs, '');
+			expect(outsideLinks, document).not.toMatch(/https?:\/\//);
 		}
 	});
 });

@@ -48,34 +48,18 @@ function readBackendPort(): string {
 
 const backendPort = readBackendPort();
 
-type HastNode = { tagName?: string; properties?: Record<string, unknown>; children?: HastNode[] };
-
-/**
- * mdsvex は外部の URL へのリンクに必ず `rel="nofollow"` を付け、外す設定も無い (0.12)。
- * 本文のリンクは運営者のサイトや公的な資料なので、付けずに描く。
- */
-function removeNofollow() {
-	const walk = (node: HastNode) => {
-		if (node.tagName === 'a') delete node.properties?.rel;
-		node.children?.forEach(walk);
-	};
-	return walk;
-}
-
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
 		thirdPartyLicenses(),
+		// 本文の Markdown (下の extensions の `.md`) を Svelte のコンポーネントにする。
+		// 1.x は曲がった引用符への置き換え (smart_punctuation) が既定でオフで、外部のリンクに rel="nofollow" も付けない。
+		mdsvex({ extensions: ['.md'] }),
 		withPwa(
 			{
 				// 規約類 (`#lib/legal/<言語>/*.md`) と使い方の本文 (`#lib/help/<言語>/*.md`) を Svelte のコンポーネントにする。
+				// `.md` は上の mdsvex() が Svelte に書き換え、Svelte のコンパイルはこの extensions を見て `.md` も扱う。
 				extensions: ['.svelte', '.md'],
-				// 文中の引用符 ("" '') を曲がった引用符に変えない。
-				preprocess: mdsvex({
-					extensions: ['.md'],
-					smartypants: false,
-					rehypePlugins: [removeNofollow]
-				}),
 				compilerOptions: {
 					// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
 					runes: ({ filename }) =>

@@ -45,8 +45,3 @@ updates:
       # semver-major を無視する。対応が入ったらこの ignore ごと削除して手動で上げること。
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # mdsvex 1.0 は独自の記法 (PFM) への書き直しで、設定 (`vite.config.ts` の `rehypePlugins`・
-      # `smartypants`) と本文の Markdown の書き換えが要る。移行は依存の更新と分けて行うため、
-      # それまで semver-major を無視する。移行するときはこの ignore ごと削除すること。
-      - dependency-name: "mdsvex"
-        update-types: ["version-update:semver-major"]
