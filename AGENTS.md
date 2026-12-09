@@ -2,8 +2,7 @@
 
 ## プロジェクトルール
 
-- コミット・PR 本文・issue は公開されるものとして書く (`public-repo-writing` skill)。
-- 要件・画面ごとの仕様・運用の決まりは、このリポジトリに置いていない。
+- 要件・仕様・運用の決まりは、このリポジトリに置いていない。
 
 ## コードの規約
 
@@ -36,8 +35,8 @@
 
 - 双方向バインディングは `bind:value` (または `bind:value={getter, setter}`) を使う。`value={x} onchange={...}` のような手動同期で代替しない。
 - shadcn-svelte由来のコンポーネントをラップする場合、`type Props = ButtonProps & {...}` のように既存Propsを拡張し、使わないpropsは `...restProps` でそのまま下層に渡す (`frontend/src/lib/components/loading-button.svelte` が例)。
-- shadcn componentそのものを改変した場合は、改変理由をコード上にコメントで残す。
-- ボタンのラベルの書き分け (`ui-preferences` skill) の例外として、印刷のボタンは「印刷する」にする。OS の印刷の画面を開くだけで、別のページへ移らないため。
+- shadcn-svelte の部品 (`frontend/src/lib/components/ui/`) を直すときは、取得し直し (`shadcn-svelte add`) で上書きされて消えることを考えに入れ、直した所に理由をコメントで残す。
+- 操作の名前の書き分け (`ui-preferences` skill の `decided.md`) の例外として、印刷のボタンは「印刷する」にする。OS の印刷の画面を開くだけで、別のページへ移らないため。
 - `bind:this` と命令的なメソッドで開くダイアログ・シートは、開くメソッドを `show(...)` にそろえる。shadcn-svelte の `Dialog.Trigger` (開くボタンの部品) と名前がぶつからず、HTML の `<dialog>.show()` と同じ語で読めるため。引数の有無で名前は変えない (`show()`・`show(target)`)。
 - 応答待ちの表示は `loading-indicator.svelte` (画面・ダイアログ本文) と `loading-button.svelte` (操作の送信待ち) を使う。スピナーは shadcn-svelte の `ui/spinner` だけを使い、`animate-spin` を直接書いた自前のスピナーを作らない。
   - 設定画面の一覧行のように、ボタンコンポーネントでは見た目を作れない場所は例外とし、その要素に `aria-busy` を付けて中に `Spinner` を置く (`routes/settings/+page.svelte` のCSVエクスポートが例)。
@@ -49,6 +48,7 @@
   - 例外: 取り込みの行を直すシート (`import-row-sheet.svelte`) は、開いた時点から必須のエラーも自前で出す。一覧の「要確認」と同じ判定を使うため。送信しようとするとブラウザの吹き出しも出て、同じことを二度伝える。
   - 吹き出しがブラウザの表示言語で出ること (ページの `lang` に従わない) と、ブラウザが送信を止める間は自前のエラーが同じ送信で出そろわないことは、受け入れる。
 - Tailwind の任意値クラスで数値を直接書かない (`text-[13px]` 等)。数値指定のクラスが増えると収拾がつかなくなるため、デザインの寸法とぴったり合わせず、定義済みクラス (`text-sm`・`gap-4` 等) から近いものを選ぶ。定義済みクラスで吸収できる 1〜2px の差は、デザインとの食い違いとして扱わない。shadcn-svelte 由来のコードと、`calc()`・`dvh`/`vh` のように定義済みクラスで表せないものは除く。
+  - `pnpm run lint` の `frontend/scripts/check-tailwind-arbitrary.ts` が見る。`data-[state=open]:` のような任意値の variant と、`calc()`・`dvh`/`vh`・`env()`・`inherit` の値は通す。shadcn-svelte の部品 (`components/ui/`) は対象外。
   - 色も任意値で書かない (`bg-[#06C755]` 等)。`layout.css` のトークンにする。ブランドの指定色のようにテーマで変えない色も同じ。
   - 画面の端の帯 (safe area) を避ける余白は、`env()` を直接書かず `layout.css` のユーティリティ (`pt-safe-*`・`pb-safe-*`・`pb-safe-max-*`・`px-safe`・`top-safe`・`h-safe-top`) を使う。
 - 使い方のページの画像 (`help.e2e.ts` で撮る画面) に写る見た目や文言を変えたら、`just help-shots` で撮り直し、画像の差分も同じ PR でコミットする。撮った日の日付が写る画像があり、撮るたびに差分が出るので、機械の検査では見張れない。
@@ -88,5 +88,10 @@
   - `code` を足したら、`frontend/src/lib/api/errors.ts` の `ERROR_CODES` と `MESSAGES` にも足す。一覧に無い `code` は `error_generic` で表示される。
 - 通して読む文章 (規約類・使い方の本文) はキーにせず、言語ごとの Markdown に書き、mdsvex でコンポーネントにする (`#lib/legal/<言語>/*.md`・`#lib/help/<言語>/*.md`)。
   - 本文の中のボタン名など、画面の文言は `{m.xxx()}` で差し込み、書き写さない。Markdown は型検査の対象外なので、打ち間違いは本文を描くテスト (`help.spec.ts`) で拾う。
+- 括弧の書き方 (`ui-preferences` skill の `decided.md`「括弧」) は、画面の文言 (`messages/ja.json`) と使い方の本文を `pnpm run lint` の `frontend/scripts/check-parentheses.ts` が見る。規約類 (`#lib/legal/`) は対象外。
 - 日付の書式 (`toLocaleString` 等・`Intl.*`) や並べ替え (`localeCompare`) に渡すロケールは、`'ja-JP'` と直書きせず `getLocale()` (`#lib/paraglide/runtime.js`) を使う。言語を足したときに表示言語に追従させるため。
   - 表示に使わない書式 (日時の部品を取り出すための `'en-US'` など) は対象外。
+
+## Codex レビューの依頼
+
+依頼文で対象から外す生成物は `openapi.json`・`frontend/src/lib/api/schema.d.ts`・`.sqlx/**`・`frontend/src/lib/components/ui/**`・`frontend/static/third-party-licenses/**`・`frontend/static/help/**` (使い方の画像)・`mobile/ios/App/CapApp-SPM/Package.swift`・ロックファイル (`Cargo.lock`・`frontend/pnpm-lock.yaml`・`Package.resolved`)。

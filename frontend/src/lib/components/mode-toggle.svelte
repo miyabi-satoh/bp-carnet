@@ -9,9 +9,9 @@
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger class={buttonVariants({ variant: 'outline', size: 'icon' })}>
-		<SunIcon class="size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
+		<SunIcon class="size-5 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
 		<MoonIcon
-			class="absolute size-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
+			class="absolute size-5 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
 		/>
 		<span class="sr-only">{m.theme_toggle_label()}</span>
 	</DropdownMenu.Trigger>
