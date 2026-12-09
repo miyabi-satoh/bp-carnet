@@ -16,9 +16,10 @@ const IGNORED_PREFIXES = ['lib/components/ui/', 'lib/paraglide/', 'lib/api/schem
 // 直後が `:` (または `/名前:`) なら variant なので除く。直前が英数字や `-` なら、より長いクラスの途中。
 const ARBITRARY_RE =
 	/(?<![\w-])!?(?:-?[a-z][\w-]*-(?:\[[^\]\s]+\]|\([^)\s]+\))|\[-?[a-z-]+:[^\]\s]+\])(?![\w:\]-])(?!\/[\w-]+:)/g;
-// 修飾子の任意値 (`bg-black/[0.5]`・`text-sm/[1.2]`)。クラスの途中に付くので、上とは別に探す。
-// 値は数か var() に限る。ルートのパス (`/help/[slug]`) と見分けるため。
-const ARBITRARY_MODIFIER_RE = /(?<=[\w\]])\/\[(?:[\d.]|var\()[^\]\s]*\](?![\w:\]-])/g;
+// 修飾子の任意値 (`bg-black/[0.5]`・`text-sm/[1.2]`・`bg-black/(--o)`)。クラスの途中に付くので、上とは別に探す。
+// 角括弧の値は数か var() に限る。ルートのパス (`/help/[slug]`・`/docs/[...rest]`) と見分けるため。
+const ARBITRARY_MODIFIER_RE =
+	/(?<=[\w\])])\/(?:\[(?:\d|\.\d|var\()[^\]\s]*\]|\(--[\w-]+\))(?![\w:\]-])/g;
 
 // 定義済みクラスで表せない値。AGENTS.md の例外と揃える。
 const ALLOWED_VALUE_RE = /calc\(|\d[dsl]?vh\b|\[inherit\]/;
