@@ -19,14 +19,14 @@
 
 ### Backend (Rust)
 
-- **エラー型**: `AppError` (`src/error.rs`) の1箇所に集約する。バリアントは実際にそれを生成する箇所ができた時点で追加する (投機的に増やさない、 `src/error.rs` の `AppError` のdocコメント)。各バリアントは `status_and_code()` で `(StatusCode, 機械可読なcode文字列)` に対応させる。この `code` は frontendが表示文言を引くための契約なので、変更時はfrontend側の対応 (→ i18nの節) も確認する。
-- **エラーのログ**: tracing のエラー欄は `error = %error_chain_line(&err)` (`src/lib.rs`) で書く。 `%err` (Display) だと原因が落ち、`?err` (Debug) は長く詳しさがまちまちなため。
+- **エラー型**: `AppError` (`src/error.rs`) の1箇所に集約する。バリアントは実際にそれを生成する箇所ができた時点で追加する (投機的に増やさない、`src/error.rs` の `AppError` のdocコメント)。各バリアントは `status_and_code()` で `(StatusCode, 機械可読なcode文字列)` に対応させる。この `code` は frontendが表示文言を引くための契約なので、変更時はfrontend側の対応 (→ i18nの節) も確認する。
+- **エラーのログ**: tracing のエラー欄は `error = %error_chain_line(&err)` (`src/lib.rs`) で書く。`%err` (Display) だと原因が落ち、`?err` (Debug) は長く詳しさがまちまちなため。
 - **リクエスト抽出**: 生の `axum::extract::{Json,Path,Query,Multipart}` は使わず、`AppJson`/`AppPath`/`AppQuery`/`AppMultipart` (`src/error.rs`) を使う。抽出失敗時も共通のエラーenvelopeで返すため。
-- **API定義**: 各ハンドラに `#[utoipa::path]` を付け、ステータスコードごとに日本語で説明を書く (`src/api/records.rs` の各ハンドラが例)。JSONフィールドは `#[serde(rename_all = "camelCase")]` でcamelCaseにする。リクエスト/ レスポンスの型を変更したら `just api-types` を実行し、生成される `openapi.json`・`frontend/src/lib/api/schema.d.ts` の差分もコミットする (frontendの型がAPIの実装と静かに乖離しないようにするため)。
+- **API定義**: 各ハンドラに `#[utoipa::path]` を付け、ステータスコードごとに日本語で説明を書く (`src/api/records.rs` の各ハンドラが例)。JSONフィールドは `#[serde(rename_all = "camelCase")]` でcamelCaseにする。リクエスト/レスポンスの型を変更したら `just api-types` を実行し、生成される `openapi.json`・`frontend/src/lib/api/schema.d.ts` の差分もコミットする (frontendの型がAPIの実装と静かに乖離しないようにするため)。
 - **可視性**: `src/lib.rs` のモジュールは、crate の外 (`main.rs`・`tests/`) から使うものだけ `pub mod` にし、それ以外は `pub(crate) mod` にする。テストでしか使わない項目には `#[cfg(test)]` を付ける (付けないと本体ビルドで dead_code になる)。
-- **DB操作**: `sqlx::query!`/`query_scalar!` 等のコンパイル時検査マクロを使う。 SQLを変更したら `just sqlx-prepare` を実行し `.sqlx/` の差分もコミットする。
+- **DB操作**: `sqlx::query!`/`query_scalar!` 等のコンパイル時検査マクロを使う。SQLを変更したら `just sqlx-prepare` を実行し `.sqlx/` の差分もコミットする。
 - **マイグレーション**: main に入れたものは、コメントも含めて書き換えない。チェックサムが変わり、適用済みの本番が起動に失敗するため。コメントの文書の参照などは、書いた当時のもの。
-- **テスト**: 実装ファイル内に `#[cfg(test)] mod tests` で同居させる。DBが絡むテストは `#[sqlx::test]` を使う (`src/auth.rs` の `mod tests` が例)。 `.unwrap()` ではなく `.expect("失敗理由")` を使う (失敗理由は英語・日本語のどちらでもよく、揃えない)。テスト名は `authenticate_succeeds_with_correct_password` のように、何を検証しているかが読んで分かる文にする。
+- **テスト**: 実装ファイル内に `#[cfg(test)] mod tests` で同居させる。DBが絡むテストは `#[sqlx::test]` を使う (`src/auth.rs` の `mod tests` が例)。`.unwrap()` ではなく `.expect("失敗理由")` を使う (失敗理由は英語・日本語のどちらでもよく、揃えない)。テスト名は `authenticate_succeeds_with_correct_password` のように、何を検証しているかが読んで分かる文にする。
 - **テストの置き場**: 共通の「テストの層」を、このリポジトリでは次の置き場で守る。
   - 決まりの中身 (値域・振り分け・紐付けの規則・退会予約の起点など) は、その処理の `#[cfg(test)] mod tests` で確かめる。
   - `tests/api/` は HTTP を通す統合テスト。
@@ -38,7 +38,7 @@
 - shadcn-svelte由来のコンポーネントをラップする場合、`type Props = ButtonProps & {...}` のように既存Propsを拡張し、使わないpropsは `...restProps` でそのまま下層に渡す (`frontend/src/lib/components/loading-button.svelte` が例)。
 - shadcn componentそのものを改変した場合は、改変理由をコード上にコメントで残す。
 - ボタンのラベルの書き分け (`ui-preferences` skill) の例外として、印刷のボタンは「印刷する」にする。OS の印刷の画面を開くだけで、別のページへ移らないため。
-- `bind:this` と命令的なメソッドで開くダイアログ・シートは、開くメソッドを `show(...)` にそろえる。 shadcn-svelte の `Dialog.Trigger` (開くボタンの部品) と名前がぶつからず、 HTML の `<dialog>.show()` と同じ語で読めるため。引数の有無で名前は変えない (`show()`・`show(target)`)。
+- `bind:this` と命令的なメソッドで開くダイアログ・シートは、開くメソッドを `show(...)` にそろえる。shadcn-svelte の `Dialog.Trigger` (開くボタンの部品) と名前がぶつからず、HTML の `<dialog>.show()` と同じ語で読めるため。引数の有無で名前は変えない (`show()`・`show(target)`)。
 - 応答待ちの表示は `loading-indicator.svelte` (画面・ダイアログ本文) と `loading-button.svelte` (操作の送信待ち) を使う。スピナーは shadcn-svelte の `ui/spinner` だけを使い、`animate-spin` を直接書いた自前のスピナーを作らない。
   - 設定画面の一覧行のように、ボタンコンポーネントでは見た目を作れない場所は例外とし、その要素に `aria-busy` を付けて中に `Spinner` を置く (`routes/settings/+page.svelte` のCSVエクスポートが例)。
 - 入力欄の検証は、ブラウザに任せられるものは任せる。
@@ -48,7 +48,7 @@
   - 自前のエラー (`field-error-list.svelte`) は、ブラウザで表せない検証に使う。値域 (収縮期 60〜260 等)・欄をまたぐ検証 (収縮期 > 拡張期)・確認入力の一致・文字数の数え方が違うもの (ブラウザは UTF-16 の単位)。
   - 例外: 取り込みの行を直すシート (`import-row-sheet.svelte`) は、開いた時点から必須のエラーも自前で出す。一覧の「要確認」と同じ判定を使うため。送信しようとするとブラウザの吹き出しも出て、同じことを二度伝える。
   - 吹き出しがブラウザの表示言語で出ること (ページの `lang` に従わない) と、ブラウザが送信を止める間は自前のエラーが同じ送信で出そろわないことは、受け入れる。
-- Tailwind の任意値クラスで数値を直接書かない (`text-[13px]` 等)。数値指定のクラスが増えると収拾がつかなくなるため、デザインの寸法とぴったり合わせず、定義済みクラス (`text-sm`・`gap-4` 等) から近いものを選ぶ。定義済みクラスで吸収できる 1〜2px の差は、デザインとの食い違いとして扱わない。 shadcn-svelte 由来のコードと、`calc()`・`dvh`/`vh` のように定義済みクラスで表せないものは除く。
+- Tailwind の任意値クラスで数値を直接書かない (`text-[13px]` 等)。数値指定のクラスが増えると収拾がつかなくなるため、デザインの寸法とぴったり合わせず、定義済みクラス (`text-sm`・`gap-4` 等) から近いものを選ぶ。定義済みクラスで吸収できる 1〜2px の差は、デザインとの食い違いとして扱わない。shadcn-svelte 由来のコードと、`calc()`・`dvh`/`vh` のように定義済みクラスで表せないものは除く。
   - 色も任意値で書かない (`bg-[#06C755]` 等)。`layout.css` のトークンにする。ブランドの指定色のようにテーマで変えない色も同じ。
   - 画面の端の帯 (safe area) を避ける余白は、`env()` を直接書かず `layout.css` のユーティリティ (`pt-safe-*`・`pb-safe-*`・`pb-safe-max-*`・`px-safe`・`top-safe`・`h-safe-top`) を使う。
 - 使い方のページの画像 (`help.e2e.ts` で撮る画面) に写る見た目や文言を変えたら、`just help-shots` で撮り直し、画像の差分も同じ PR でコミットする。撮った日の日付が写る画像があり、撮るたびに差分が出るので、機械の検査では見張れない。
