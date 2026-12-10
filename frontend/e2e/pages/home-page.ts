@@ -71,7 +71,7 @@ export class HomePage {
 		return new ReportPage(this.page);
 	}
 
-	/** 追加のシート。開くのは `openAddSheet()` か、写真で記録のページの「数字で入力する」。 */
+	/** 追加のシート。開くのは `openAddSheet()` か、写真で記録のページの「数字で入力」。 */
 	get addSheet(): RecordFormSheet {
 		return new RecordFormSheet(this.page, 'add');
 	}

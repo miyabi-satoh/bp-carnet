@@ -36,7 +36,6 @@
 - 双方向バインディングは `bind:value` (または `bind:value={getter, setter}`) を使う。`value={x} onchange={...}` のような手動同期で代替しない。
 - shadcn-svelte由来のコンポーネントをラップする場合、`type Props = ButtonProps & {...}` のように既存Propsを拡張し、使わないpropsは `...restProps` でそのまま下層に渡す (`frontend/src/lib/components/loading-button.svelte` が例)。
 - shadcn-svelte の部品 (`frontend/src/lib/components/ui/`) を直すときは、取得し直し (`shadcn-svelte add`) で上書きされて消えることを考えに入れ、直した所に理由をコメントで残す。
-- 操作の名前の書き分け (`ui-preferences` skill の `decided.md`) の例外として、印刷のボタンは「印刷する」にする。OS の印刷の画面を開くだけで、別のページへ移らないため。
 - `bind:this` と命令的なメソッドで開くダイアログ・シートは、開くメソッドを `show(...)` にそろえる。shadcn-svelte の `Dialog.Trigger` (開くボタンの部品) と名前がぶつからず、HTML の `<dialog>.show()` と同じ語で読めるため。引数の有無で名前は変えない (`show()`・`show(target)`)。
 - 応答待ちの表示は `loading-indicator.svelte` (画面・ダイアログ本文) と `loading-button.svelte` (操作の送信待ち) を使う。スピナーは shadcn-svelte の `ui/spinner` だけを使い、`animate-spin` を直接書いた自前のスピナーを作らない。
   - 設定画面の一覧行のように、ボタンコンポーネントでは見た目を作れない場所は例外とし、その要素に `aria-busy` を付けて中に `Spinner` を置く (`routes/settings/+page.svelte` のCSVエクスポートが例)。
@@ -52,6 +51,18 @@
   - 色も任意値で書かない (`bg-[#06C755]` 等)。`layout.css` のトークンにする。ブランドの指定色のようにテーマで変えない色も同じ。
   - 画面の端の帯 (safe area) を避ける余白は、`env()` を直接書かず `layout.css` のユーティリティ (`pt-safe-*`・`pb-safe-*`・`pb-safe-max-*`・`px-safe`・`top-safe`・`h-safe-top`) を使う。
 - 使い方のページの画像 (`help.e2e.ts` で撮る画面) に写る見た目や文言を変えたら、`just help-shots` で撮り直し、画像の差分も同じ PR でコミットする。撮った日の日付が写る画像があり、撮るたびに差分が出るので、機械の検査では見張れない。
+
+### 画面
+
+画面は `ui-preferences` skill に従う。このリポジトリでの差は次のとおり。
+
+- 書き出しと読み込みのボタンは、体言止めにせず「CSVファイルへ書き出す」「ファイルから読み込む...」にする。macOS のアプリのメニューが「書き出す」「読み込む」の形で、体言止め (「書き出し」) は見慣れないため。
+
+`ui-preferences` の合格条件の「機械が見る」項目は、`pnpm run lint` の次の検査が見る。
+
+- `frontend/scripts/check-wording.ts`: 括弧・外来語の語末の長音・数字と単位の間の空白。画面の文言 (`messages/ja.json`) と使い方の本文 (`#lib/help/`) を見る。規約類 (`#lib/legal/`) は対象外。
+- `frontend/scripts/check-markup.ts`: `text-wrap: balance`・`pretty` (shadcn-svelte の部品も見る)、全体に当てた `word-break: auto-phrase`、`placeholder=`。`placeholder` を例外にしている欄は無い。
+- アイコンと文字の縦のずれ (`measure-icon-text.mjs`) は、画面を撮って測るので lint に入れない。アイコンと文字を並べる所を作る・変えたときに流す。
 
 ### E2E (Playwright)
 
@@ -88,7 +99,6 @@
   - `code` を足したら、`frontend/src/lib/api/errors.ts` の `ERROR_CODES` と `MESSAGES` にも足す。一覧に無い `code` は `error_generic` で表示される。
 - 通して読む文章 (規約類・使い方の本文) はキーにせず、言語ごとの Markdown に書き、mdsvex でコンポーネントにする (`#lib/legal/<言語>/*.md`・`#lib/help/<言語>/*.md`)。
   - 本文の中のボタン名など、画面の文言は `{m.xxx()}` で差し込み、書き写さない。Markdown は型検査の対象外なので、打ち間違いは本文を描くテスト (`help.spec.ts`) で拾う。
-- 括弧の書き方 (`ui-preferences` skill の `decided.md`「括弧」) のうち、全角の括弧と和文に直に接した半角の括弧は、画面の文言 (`messages/ja.json`) と使い方の本文で `pnpm run lint` の `frontend/scripts/check-parentheses.ts` が見る。規約類 (`#lib/legal/`) は対象外。
 - 日付の書式 (`toLocaleString` 等・`Intl.*`) や並べ替え (`localeCompare`) に渡すロケールは、`'ja-JP'` と直書きせず `getLocale()` (`#lib/paraglide/runtime.js`) を使う。言語を足したときに表示言語に追従させるため。
   - 表示に使わない書式 (日時の部品を取り出すための `'en-US'` など) は対象外。
 

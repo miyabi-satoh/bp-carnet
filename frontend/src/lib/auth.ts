@@ -83,7 +83,7 @@ const LOGIN_SCREEN_TIMEOUT_MS = 3000;
 
 /** 使えるログイン方式の問い合わせを待つ上限。これが分からないとログイン・サインアップの画面を出せないため、
  * 止まっている本番サーバーが起きるまで (実測で約3秒) は待つ。過ぎたら届かなかった
- * 扱いにして、「もう一度試す」の画面を出す。 */
+ * 扱いにして、「再試行」の画面を出す。 */
 const PROVIDERS_TIMEOUT_MS = 10000;
 
 /** `promise` が `ms` 以内に返らなければ、その時点で `fallback()` を返す。 */
@@ -104,7 +104,7 @@ async function withTimeout<T>(
 }
 
 /** 画面を出すのに要る問い合わせの結果。届かなかった・エラーだったときは、画面を出さずに
- * 「もう一度試す」を出す (docs/mobile-app.md)。どれも使えない扱いで出すと、LINE・Google のボタンが
+ * 「再試行」を出す (docs/mobile-app.md)。どれも使えない扱いで出すと、LINE・Google のボタンが
  * 黙って消え、通信のせいだと分からないため。 */
 export type LoadResult<T> = { ok: true; data: T } | { ok: false; failure: LoadFailure };
 

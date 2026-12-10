@@ -85,7 +85,7 @@
 	/** 週/月ナビゲーションの基準日。 */
 	let periodAnchor = $state<Date>(initial.anchor);
 
-	/** 任意期間の入力欄 (`<input type="date">` 用、YYYY-MM-DD)。「絞り込む」を押すまでは未適用。 */
+	/** 任意期間の入力欄 (`<input type="date">` 用、YYYY-MM-DD)。「絞り込み」を押すまでは未適用。 */
 	let filterFromDate = $state(initial.from);
 	let filterToDate = $state(initial.to);
 
@@ -133,7 +133,7 @@
 		filterToDate = formatDateOnly(period.to);
 	}
 
-	/** 「絞り込む」ボタン押下時。手動指定した範囲は週/月の境界と一致しているとは限らないため、
+	/** 「絞り込み」ボタン押下時。手動指定した範囲は週/月の境界と一致しているとは限らないため、
 	 * 週/月ナビゲーションは解除する。 */
 	function applyManualFilter() {
 		filterSubmitted = true;
@@ -144,7 +144,7 @@
 	}
 
 	/** 開始日が終了日より後なら、送る前に止めて欄の下で知らせる (どこを直せばよいかを示すため)。
-	 * 「絞り込む」を押すまでは出さない (入力の途中で出さないため)。 */
+	 * 「絞り込み」を押すまでは出さない (入力の途中で出さないため)。 */
 	let filterSubmitted = $state(false);
 	let filterRangeError = $derived(
 		filterSubmitted && filterFromDate !== '' && filterToDate !== '' && filterFromDate > filterToDate

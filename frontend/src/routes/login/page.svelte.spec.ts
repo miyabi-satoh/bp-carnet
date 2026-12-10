@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 
 describe('通信できないとき (docs/mobile-app.md)', () => {
-	it('ログイン方式を問い合わせられなければ、ボタンを消さずに「もう一度試す」を出し、押すと出し直す', async () => {
+	it('ログイン方式を問い合わせられなければ、ボタンを消さずに「再試行」を出し、押すと出し直す', async () => {
 		vi.mocked(fetchAuthProviders).mockResolvedValueOnce({ ok: false, failure: 'offline' });
 		vi.mocked(fetchAuthProviders).mockResolvedValueOnce({
 			ok: true,

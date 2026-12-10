@@ -65,7 +65,7 @@ beforeEach(() => {
 });
 
 describe('使い切りで読み取れなかった後の買い足し', () => {
-	it('買えたら、選んだ写真のまま「読み取る」に戻る', async () => {
+	it('買えたら、選んだ写真のまま「読み取り」に戻る', async () => {
 		// 画面を開いた時点では残りがあり、読み取りで使い切りと分かる (枠の表示の取り直しが遅れた場合)。
 		vi.mocked(fetchOcrStatus).mockResolvedValueOnce(status(10)).mockResolvedValue(status(0));
 		const screen = await render(PhotoPage);

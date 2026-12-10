@@ -36,7 +36,7 @@
 		loading: boolean;
 		/** 取得に失敗したときの文言。空文字なら失敗していない。 */
 		errorMessage: string;
-		/** 取得をやり直す。失敗の表示に「もう一度試す」を出す。 */
+		/** 取得をやり直す。失敗の表示に「再試行」を出す。 */
 		onretry: () => Promise<unknown>;
 		/** グラフに描く系列。凡例のボタンで書き換わる。 */
 		visibleKeys: ChartSeriesKey[];

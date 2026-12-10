@@ -17,7 +17,7 @@
 	let loaded = $state(false);
 	/** 「オープンβテスト中」の一文を出す構成か。 */
 	let betaNotice = $state(false);
-	/** 使えるログイン方式を問い合わせられなかった理由。あれば画面の代わりに「もう一度試す」を出す。 */
+	/** 使えるログイン方式を問い合わせられなかった理由。あれば画面の代わりに「再試行」を出す。 */
 	let loadFailure = $state<LoadFailure | null>(null);
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 

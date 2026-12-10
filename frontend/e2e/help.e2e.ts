@@ -505,7 +505,7 @@ userTest.describe('手順', () => {
 		await takeHelpShot(page, 'print-report-1', [home.reportLink]);
 
 		const report = await home.openReport();
-		// 読み込み中の表示や、押せない「印刷する」を撮らないよう、グラフが描けるまで待つ。
+		// 読み込み中の表示や、押せない「印刷...」を撮らないよう、グラフが描けるまで待つ。
 		await report.chart.waitForLines(4);
 		const { prevButton: prev, nextButton: next, thisWeekButton: period } = report.periodNav;
 		await takeHelpShot(page, 'print-report-2', [prev, period, next]);

@@ -40,7 +40,7 @@ export class LoginPage {
 		return this.page.getByRole('button', { name: ja.login_submit_button, exact: true });
 	}
 
-	/** 「LINEでログインする」(backend へのリンク)。 */
+	/** 「LINEでログイン」(backend へのリンク)。 */
 	get lineButton(): Locator {
 		return this.page.getByRole('link', { name: ja.login_line_button, exact: true });
 	}
@@ -85,7 +85,7 @@ export class LoginPage {
 		return this.page.getByRole('link', { name: ja.login_apple_button, exact: true });
 	}
 
-	/** 「Googleでログインする」(backend へのリンク)。 */
+	/** 「Googleでログイン」(backend へのリンク)。 */
 	get googleButton(): Locator {
 		return this.page.getByRole('link', { name: ja.login_google_button, exact: true });
 	}

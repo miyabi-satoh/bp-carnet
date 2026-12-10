@@ -5,7 +5,7 @@ import * as m from '#lib/paraglide/messages.js';
 import { formatDateOnly, isLocalDateTime, localToday } from '#lib/period.js';
 import { parseOptionalStrictInt } from '#lib/utils.js';
 
-/** ホーム画面で記録フォームを開くよう頼まれているか。写真で記録のページの「数字で入力する」から
+/** ホーム画面で記録フォームを開くよう頼まれているか。写真で記録のページの「数字で入力」から
  * ホーム画面へ戻るときに使う。モジュールの変数で持つ (`#lib/file-handoff.js` と同じ)。 */
 let manualEntryRequested = false;
 

@@ -24,7 +24,7 @@ export class ImportPage {
 		});
 	}
 
-	/** ファイルを選ぶ前と、読み込めなかった後に出る「ファイルを選ぶ」。 */
+	/** ファイルを選ぶ前と、読み込めなかった後に出る「ファイルを選択...」。 */
 	get pickFileButton(): Locator {
 		return this.page.getByRole('button', { name: ja.import_page_pick_file_button, exact: true });
 	}
