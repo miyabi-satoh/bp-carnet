@@ -62,7 +62,7 @@
 
 - `pnpm run lint` の `frontend/scripts/check-wording.ts`: 括弧・外来語の語末の長音。
 - 単体テストの `frontend/src/lib/messages.spec.ts`: 数字と単位の間の空白。
-- `pnpm run lint` の `frontend/scripts/check-markup.ts`: `text-wrap: balance`・`pretty`・`word-break: auto-phrase`・`placeholder`。auto-phrase と placeholder を使うときは、スクリプトの許す一覧に足す。
+- `pnpm run lint` の `frontend/scripts/check-markup.ts`: `text-wrap: balance`・`pretty`・`word-break: auto-phrase`・`placeholder`。auto-phrase・placeholder を使うときは、スクリプトの中のそれぞれの許可リスト (`ALLOWED_AUTO_PHRASE`・`ALLOWED_PLACEHOLDERS`) に足す。
 - アイコンと文字の縦のずれ (`ui-preferences` skill の `scripts/measure-icon-text.mjs`) は、画面を撮って測るので lint に入れない。アイコンと文字を並べる所を作る・変えたときに流す。
 
 ### E2E (Playwright)
