@@ -20,8 +20,9 @@ const ALLOWED_PLACEHOLDERS: string[] = [];
 
 const TEXT_WRAP_RE = /\btext-(?:balance|pretty)\b|text-wrap(?:-style)?:\s*(?:balance|pretty)/g;
 const AUTO_PHRASE_RE = /auto-phrase/g;
-// 要素の属性の `placeholder="..."`・`placeholder={...}` と、Svelte の省略形 `<Input {placeholder} />`。
-const PLACEHOLDER_RE = /(?<![\w.$-])placeholder\s*=\s*["'{]|<[^<>]*\{placeholder\}/g;
+// 要素の属性の `placeholder` (値の有無・引用符の有無・Svelte の省略形 `{placeholder}` を問わない)。
+// Tailwind の `placeholder:` と `data-placeholder` は除く。`<script>`・`<style>` の中は見ない (下で空白にする)。
+const PLACEHOLDER_RE = /(?<![\w$:.-])placeholder(?![\w:-])/g;
 
 /** 行の頭から始まるコメントを、行の番号を保ったまま空白にする。ADR などのコメントが決まりの語に触れるため。
  * 行の途中のコメントは、文字列の中の `//`・`/*` (URL・`'image/*'`) と見分けにくいので外さない。 */
@@ -62,10 +63,11 @@ for (const entry of readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' }))
 		report(
 			PLACEHOLDER_RE,
 			() => 'placeholder (欄の外の補足に書く。例外なら ALLOWED_PLACEHOLDERS と AGENTS.md に足す)',
-			// 属性だけを見るので、`<script>` の中 (`let { placeholder = '' } = $props()` など) は外す。
+			// 属性だけを見るので、`<script>`・`<style>` の中 (`let { placeholder = '' } = $props()`・`::placeholder`) は外す。
 			source.replace(
-				/(<script[^>]*>)([\s\S]*?)(<\/script>)/g,
-				(_, open: string, body: string, close: string) => open + body.replace(/[^\n]/g, ' ') + close
+				/(<(script|style)[^>]*>)([\s\S]*?)(<\/\2>)/g,
+				(_, open: string, _tag: string, body: string, close: string) =>
+					open + body.replace(/[^\n]/g, ' ') + close
 			)
 		);
 	}
