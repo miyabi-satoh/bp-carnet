@@ -3,7 +3,7 @@
 // 手元の表記に引かれて戻りやすいものを見る。
 // - 括弧: 半角で書き、外側の和文との間に半角の空白を入れる。
 // - 外来語の語末の長音: -er・-or・-ar の語は付ける。決まりは機械で見分けられないので、取り違えやすい語だけを並べる。
-// - 数字と単位: 間に空白を置くならノーブレークスペースにする。普通の空白だと「10／件」のように折り返す。
+// 数字と単位の間の空白は `src/lib/messages.spec.ts` が見る。
 // 規約類 (`src/lib/legal/`) は決まりの対象 (画面・マニュアル) の外なので見ない。
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -37,9 +37,6 @@ const LONG_VOWEL_WORDS = [
 // 上の語で始まる別の語。後ろのカタカナで一律に除くと「サーバレス」のような複合語の抜けを見逃すので、1語ずつ並べる。
 const LONG_VOWEL_EXCEPTIONS = ['ユーザビリティ', 'フィルタリング', 'モニタリング'];
 
-// 単位として数の後に来る語。プレースホルダーは名前で数かどうかを決めず、後ろの語で見る。
-const UNIT = String.raw`(?:秒|分|時間|日|週|か月|年|件|回|人|円|文字|行|個|つ|[KMGT]B|mmHg|%)`;
-
 const CHECKS: { message: string; pattern: RegExp }[] = [
 	{
 		message: '括弧は半角で書き、外側の和文との間に半角の空白を入れてください',
@@ -52,10 +49,6 @@ const CHECKS: { message: string; pattern: RegExp }[] = [
 			`(?!${LONG_VOWEL_EXCEPTIONS.join('|')})(?:${LONG_VOWEL_WORDS.join('|')})(?!ー)`,
 			'g'
 		)
-	},
-	{
-		message: '数字と単位の間の空白は、ノーブレークスペース (U+00A0) にしてください',
-		pattern: new RegExp(String.raw`\d (?=[${KANA_HAN}]|${UNIT})|\{\w+\} (?=${UNIT})`, 'gu')
 	}
 ];
 

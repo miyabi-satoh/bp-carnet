@@ -43,7 +43,7 @@ export class ResetPasswordPage {
 		return this.page.getByRole('button', { name: ja.reset_password_submit_button, exact: true });
 	}
 
-	/** 新しいパスワードを2回入れて「再設定する」を押す。 */
+	/** 新しいパスワードを2回入れて「再設定」を押す。 */
 	async setNewPassword(password: string): Promise<void> {
 		await this.newPassword.fill(password);
 		await this.newPasswordConfirmation.fill(password);

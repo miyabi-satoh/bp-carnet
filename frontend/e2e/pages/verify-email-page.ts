@@ -17,7 +17,7 @@ export class VerifyEmailPage {
 		return this.page.getByRole('button', { name: ja.verify_email_submit_button, exact: true });
 	}
 
-	/** パスワードを2回入れて「設定する」を押す。 */
+	/** パスワードを2回入れて「設定」を押す。 */
 	async setPassword(password: string): Promise<void> {
 		await this.password.fill(password);
 		await this.passwordConfirmation.fill(password);
