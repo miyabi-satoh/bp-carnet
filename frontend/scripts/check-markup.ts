@@ -21,8 +21,8 @@ const ALLOWED_PLACEHOLDERS: string[] = [];
 const TEXT_WRAP_RE = /\btext-(?:balance|pretty)\b|text-wrap(?:-style)?:\s*(?:balance|pretty)/g;
 const AUTO_PHRASE_RE = /auto-phrase/g;
 // 要素の属性の `placeholder` (値の有無・引用符の有無・Svelte の省略形 `{placeholder}` を問わない)。
-// Tailwind の `placeholder:` と `data-placeholder` は除く。`<script>`・`<style>` の中は見ない (下で空白にする)。
-const PLACEHOLDER_RE = /(?<![\w$:.-])placeholder(?![\w:-])/g;
+// Tailwind の `placeholder:`・`data-[placeholder]:` と `data-placeholder` は除く。`<script>`・`<style>` の中は見ない (下で空白にする)。
+const PLACEHOLDER_RE = /(?<![\w$:.[-])placeholder(?![\w:\]-])/g;
 
 /** 行の頭から始まるコメントを、行の番号を保ったまま空白にする。ADR などのコメントが決まりの語に触れるため。
  * 行の途中のコメントは、文字列の中の `//`・`/*` (URL・`'image/*'`) と見分けにくいので外さない。 */
