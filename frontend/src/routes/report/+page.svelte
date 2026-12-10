@@ -111,7 +111,7 @@
 	const printChartSize = { width: 630, height: 192 };
 
 	// 初回表示、および `fromParam`/`toParam` (URLクエリ) が変わるたびにデータを取得し直す。
-	// 印刷の画面は自動では開かない。「印刷する」ボタンで開く。
+	// 印刷の画面は自動では開かない。「印刷...」ボタンで開く。
 	$effect(() => {
 		loadRecords(fromParam, toParam);
 		return () => loadRequest.cancel();

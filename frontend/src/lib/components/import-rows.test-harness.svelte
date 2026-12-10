@@ -36,7 +36,7 @@
 
 	/** テスト用: `onkeepchange` が呼ばれた時点で親が読めるチェックの状態。 */
 	let seenOnKeepChange = $state('');
-	/** テスト用: 「直す」で渡された行の時刻。 */
+	/** テスト用: 「編集...」で渡された行の時刻。 */
 	let editedTime = $state('');
 </script>
 

@@ -282,7 +282,7 @@ export function settleNewRows<T extends ImportRow>(
 /** シートで直した値を行に書き戻す (`record-form-sheet.svelte` の `onsubmit`)。値はシートが
  * 検証済み。CSV でも手書きメモでも同じ扱いにするため、ここ1箇所にまとめる。
  *
- * チェックを入れるのは、シートを開いて「更新する」まで押したのは取り込みたいからで、
+ * チェックを入れるのは、シートを開いて「更新」まで押したのは取り込みたいからで、
  * 確かめたのに取り込まれないのは分かりにくいため。読み込んだ直後にアプリが外した行
  * (エラー・自信のない行) を、本人の確認で戻す道でもある。 */
 export function applyEditedRow(row: ImportRow, record: CreateRecordRequest): void {

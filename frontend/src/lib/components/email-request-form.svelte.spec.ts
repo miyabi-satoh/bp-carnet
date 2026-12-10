@@ -5,7 +5,7 @@ import * as m from '#lib/paraglide/messages.js';
 import { requiredLabel } from '#lib/required-label.js';
 import EmailRequestForm from './email-request-form.svelte';
 
-it('送った後は送り先を見せ、「メールアドレスを直す」で入れた値を残したまま入力に戻る', async () => {
+it('送った後は送り先を見せ、「メールアドレスを修正」で入れた値を残したまま入力に戻る', async () => {
 	const sent: string[] = [];
 	const screen = await render(EmailRequestForm, {
 		submitLabel: '送る',

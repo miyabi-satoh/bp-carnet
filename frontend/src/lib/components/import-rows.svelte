@@ -14,7 +14,7 @@
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 
 	/** 読み込んだ行の一覧 (docs/import-export.md)。CSV でも手書きメモの読み取りでも同じ形で並べ、
-	 * 値を直すのは行の「直す」から開くシートに任せる (ラベルの無い欄に必須の印を置けないため、
+	 * 値を直すのは行の「編集...」から開くシートに任せる (ラベルの無い欄に必須の印を置けないため、
 	 * 一覧の中では直さない)。 */
 	let {
 		rows = $bindable(),
@@ -43,7 +43,7 @@
 		noneKeptNote?: string;
 		/** 見出し・説明文と一覧の間に置くもの。写真では、行に書かれていない年を選ぶ欄。 */
 		beforeList?: Snippet;
-		/** 行の「直す」が押されたとき。 */
+		/** 行の「編集...」が押されたとき。 */
 		onedit: (row: T) => void;
 		/** チェックが変わったとき。 */
 		onkeepchange?: () => void;

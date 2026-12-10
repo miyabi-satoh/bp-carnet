@@ -44,7 +44,7 @@ describe('ImportRows', () => {
 		await expect.element(screen.getByTestId('seen-on-keep-change')).toHaveTextContent('');
 	});
 
-	it('「直す」は、その行を渡す', async () => {
+	it('「編集...」は、その行を渡す', async () => {
 		const screen = await render(Harness);
 		await screen.getByRole('button', { name: /21:00/ }).click();
 		await expect.element(screen.getByTestId('edited-time')).toHaveTextContent('21:00');

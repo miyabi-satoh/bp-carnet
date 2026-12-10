@@ -93,7 +93,7 @@
 		void ocrStatus.refresh();
 	}
 	/** アプリで買い足したとき (ウェブは Stripe へ移り、結果の画面から戻る)。使い切りで読み取れなかった後なら、
-	 * 選んだ写真のまま「読み取る」の段階に戻す。 */
+	 * 選んだ写真のまま「読み取り」の段階に戻す。 */
 	function afterTopup() {
 		if (stage === 'error' && errorCode === 'ocr_budget_exhausted' && photoFile) {
 			errorCode = undefined;
@@ -146,7 +146,7 @@
 
 	/** 読み取りに使った写真のプレビュー (object URL)。差し替え・破棄のときに解放する。 */
 	let photoUrl = $state<string | null>(null);
-	/** 選んだ写真。「読み取る」を押すまで読み取らない (docs/ocr.md)。 */
+	/** 選んだ写真。「読み取り」を押すまで読み取らない (docs/ocr.md)。 */
 	let photoFile: File | null = null;
 
 	function setPhoto(file: File | null) {
@@ -227,7 +227,7 @@
 		if (file) selectPhoto(file);
 	}
 
-	/** 選んだ写真を見せ、「読み取る」を待つ。前の読み取り結果は捨てる。 */
+	/** 選んだ写真を見せ、「読み取り」を待つ。前の読み取り結果は捨てる。 */
 	function selectPhoto(file: File) {
 		ocrRequest.cancel();
 		// 確認の段階の履歴で再読み込みした後に選び直しても、編集の段階から始める。
@@ -319,7 +319,7 @@
 		resultPulse = String(pulseFromReading(value.pulse) ?? '');
 	}
 
-	/** 「読み取る」。まだ同意していなければ、送る前に同意を求める (docs/ocr.md)。 */
+	/** 「読み取り」。まだ同意していなければ、送る前に同意を求める (docs/ocr.md)。 */
 	async function requestOcr() {
 		// ページを開いてすぐ押すと、状態の取得が間に合っていない。同意済みの人に聞き直さないよう、待って決める。
 		if (consented === null) {
@@ -561,8 +561,8 @@
 				<p class="text-sm font-bold">{m.error_ocr_disabled()}</p>
 			{/if}
 			<!-- 並べる操作は、画面の下端のボタンと同じく、控えめな操作を左・主な操作を右に横並びにする。
-			     買い足しは状態によらず左に置き、右は「写真を選ぶ」か、使い切った後 (写真を選んでも読み取れない) の
-			     「数字で入力する」にする (docs/ocr.md)。 -->
+			     買い足しは状態によらず左に置き、右は「写真を選択...」か、使い切った後 (写真を選んでも読み取れない) の
+			     「数字で入力」にする (docs/ocr.md)。 -->
 			{#if offerManualEntry}
 				{@render exhaustedActions()}
 			{:else if topupAvailable && stage === 'pick'}
@@ -573,7 +573,7 @@
 					</Button>
 				</ButtonRow>
 			{:else if topupAvailable && (stage === 'confirm' || (stage === 'error' && !readingBlocked))}
-				<!-- 枠の残りを出す段階だけに置く。読み取れない失敗では、下の「数字で入力する」の左に並べる。 -->
+				<!-- 枠の残りを出す段階だけに置く。読み取れない失敗では、下の「数字で入力」の左に並べる。 -->
 				{@render topupButton()}
 			{/if}
 			{#if stage === 'pick'}
@@ -581,7 +581,7 @@
 					<Button type="button" onclick={pickPhoto}>{m.photo_page_pick_photo_button()}</Button>
 				{/if}
 			{:else if stage === 'confirm'}
-				<!-- 確かめる段階は、写真と下端の「読み取る」だけにする。下の分岐 (読み取りの結果・失敗) に落とさない。 -->
+				<!-- 確かめる段階は、写真と下端の「読み取り」だけにする。下の分岐 (読み取りの結果・失敗) に落とさない。 -->
 			{:else if stage === 'reading'}
 				<LoadingIndicator class="py-4" label={m.photo_page_reading()} />
 				<p class="text-sm text-muted-foreground">{m.photo_page_reading_estimate()}</p>

@@ -47,7 +47,7 @@ describe('購入結果ページ', () => {
 		expect(goto).toHaveBeenCalledWith('/record/photo');
 	});
 
-	it('失敗したら、もう一度試す・戻るの両方のボタンを出す', async () => {
+	it('失敗したら、再試行・戻るの両方のボタンを出す', async () => {
 		vi.mocked(fetchOcrTopupResult).mockResolvedValue({ ok: true, data: { status: 'failed' } });
 		const screen = await render(ResultPage);
 

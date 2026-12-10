@@ -194,7 +194,7 @@
 			periodReady = true;
 		}
 		recordsView.load();
-		// 写真で記録のページの「数字で入力する」から戻ったとき。
+		// 写真で記録のページの「数字で入力」から戻ったとき。
 		if (takeManualEntryRequest()) startCreate();
 	});
 

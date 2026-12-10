@@ -57,7 +57,7 @@
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 	/** 使えるログイン方式・サインアップの有無。`null` は問い合わせ中。 */
 	let providers = $state<AuthProviders | null>(null);
-	/** 使えるログイン方式を問い合わせられなかった理由。あれば画面の代わりに「もう一度試す」を出す。 */
+	/** 使えるログイン方式を問い合わせられなかった理由。あれば画面の代わりに「再試行」を出す。 */
 	let loadFailure = $state<LoadFailure | null>(null);
 
 	/** iOS のホーム画面から開いたアプリでは、LINE からの戻りがブラウザで開いて失敗するため、LINE のボタンを出さない (docs/authentication.md)。 */

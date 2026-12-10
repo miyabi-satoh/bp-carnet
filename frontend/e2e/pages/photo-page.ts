@@ -24,7 +24,7 @@ export class PhotoPage {
 	readonly leaveConfirm: LeaveConfirmDialog;
 	/** 同じ日時・同じ値の記録がすでにあるときの、登録の前の確認。 */
 	readonly sameRecord: SameRecordDialog;
-	/** まだ同意していないときに、「読み取る」で出る同意のダイアログ。 */
+	/** まだ同意していないときに、「読み取り」で出る同意のダイアログ。 */
 	readonly consent: OcrConsentDialog;
 
 	constructor(private readonly page: Page) {
@@ -50,18 +50,18 @@ export class PhotoPage {
 		return this.page.getByRole('heading', { name: ja.photo_page_title });
 	}
 
-	/** 写真が無いまま開いたときの「写真を選ぶ」。無料枠を使い切っていると出ない。 */
+	/** 写真が無いまま開いたときの「写真を選択...」。無料枠を使い切っていると出ない。 */
 	get pickPhotoButton(): Locator {
 		return this.page.getByRole('button', { name: ja.photo_page_pick_photo_button, exact: true });
 	}
 
-	/** 写真が無いまま開いたときの「写真を選ぶ」で `file` を選び、読み取る。 */
+	/** 写真が無いまま開いたときの「写真を選択...」で `file` を選び、読み取る。 */
 	async pickPhoto(file: Parameters<typeof chooseFile>[2]): Promise<void> {
 		await chooseFile(this.page, this.pickPhotoButton, file);
 		await this.readButton.click();
 	}
 
-	/** 選んだ写真を確かめる段階の「読み取る」。押すまで読み取らない。 */
+	/** 選んだ写真を確かめる段階の「読み取り」。押すまで読み取らない。 */
 	get readButton(): Locator {
 		return this.page.getByRole('button', { name: ja.photo_page_read_button, exact: true });
 	}
@@ -74,12 +74,12 @@ export class PhotoPage {
 		});
 	}
 
-	/** 読み取る前・読み取った後の「写真を選び直す」。 */
+	/** 読み取る前・読み取った後の「別の写真を選択...」。 */
 	get retakeButton(): Locator {
 		return this.page.getByRole('button', { name: ja.photo_page_retake_button, exact: true });
 	}
 
-	/** 「写真を選び直す」で `file` を選び、読み取る。 */
+	/** 「別の写真を選択...」で `file` を選び、読み取る。 */
 	async retake(file: Parameters<typeof chooseFile>[2]): Promise<void> {
 		await chooseFile(this.page, this.retakeButton, file);
 		await this.readButton.click();
@@ -90,7 +90,7 @@ export class PhotoPage {
 		return this.page.getByText(message);
 	}
 
-	/** 読み取れないときの「数字で入力する」。ホーム画面へ戻って記録フォームを開く。 */
+	/** 読み取れないときの「数字で入力」。ホーム画面へ戻って記録フォームを開く。 */
 	get manualEntryButton(): Locator {
 		return this.page.getByRole('button', { name: ja.photo_page_manual_entry_button, exact: true });
 	}
@@ -194,7 +194,7 @@ export class PhotoPage {
 		return this.page.getByRole('button', { name: ja.common_back_button, exact: true });
 	}
 
-	/** 「数字で入力する」でホーム画面へ戻るのを待つ。ホーム画面では追加のシートが開く (`HomePage.addSheet`)。 */
+	/** 「数字で入力」でホーム画面へ戻るのを待つ。ホーム画面では追加のシートが開く (`HomePage.addSheet`)。 */
 	async enterManually(): Promise<HomePage> {
 		await this.manualEntryButton.click();
 		await this.page.waitForURL('/');

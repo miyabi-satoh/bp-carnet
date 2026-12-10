@@ -391,7 +391,7 @@ test('ホーム画面を開いた後にサーバーへ届かなくなっても�
 	await expect(photoPage.pickPhotoButton).toHaveCount(0);
 });
 
-test('写真が無いまま開くと「写真を選ぶ」を出し、選べば読み取る', async ({ page }) => {
+test('写真が無いまま開くと「写真を選択...」を出し、選べば読み取る', async ({ page }) => {
 	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page);
 	await mockOcrExtract(page, { json: monitorResult(values) });
@@ -442,8 +442,8 @@ test('同意を求められて「使わない」を選ぶと、写真を送ら�
 	expect(extractCalls).toBe(0);
 });
 
-// 誤って選んだ写真で読み取りの枠を使わないよう、「読み取る」を押すまで読み取らない (docs/ocr.md)。
-test('写真を選んでも「読み取る」を押すまで読み取らず、選び直した写真を読み取る', async ({
+// 誤って選んだ写真で読み取りの枠を使わないよう、「読み取り」を押すまで読み取らない (docs/ocr.md)。
+test('写真を選んでも「読み取り」を押すまで読み取らず、選び直した写真を読み取る', async ({
 	page
 }) => {
 	const values = { systolic: 120, diastolic: 80, pulse: 70 };
@@ -522,8 +522,8 @@ test('買い足した枠を使う間は、その枠の残りを出し、ほか�
 	await page.waitForURL('/settings#ocr');
 });
 
-// 使い切った後は読み取れないので、ホーム画面で写真を選んで開いても「読み取る」を出さず、数字で入力する導線を出す。
-test('残りが0%のとき、ホーム画面で写真を選んで開いても「読み取る」を出さず、「数字で入力する」を出す', async ({
+// 使い切った後は読み取れないので、ホーム画面で写真を選んで開いても「読み取り」を出さず、数字で入力する導線を出す。
+test('残りが0%のとき、ホーム画面で写真を選んで開いても「読み取り」を出さず、「数字で入力」を出す', async ({
 	page
 }) => {
 	const values = { systolic: 120, diastolic: 80, pulse: 70 };
@@ -539,7 +539,7 @@ test('残りが0%のとき、ホーム画面で写真を選んで開いても「
 });
 
 // 読み取りが無効なら、写真を選んでも読み取れない。枠の残りも買い足しも出さない。
-test('読み取りが無効なら、直接開いても「写真を選ぶ」と買い足しを出さず、「数字で入力する」を出す', async ({
+test('読み取りが無効なら、直接開いても「写真を選択...」と買い足しを出さず、「数字で入力」を出す', async ({
 	page
 }) => {
 	await mockOcrStatus(page, {
@@ -559,7 +559,7 @@ test('読み取りが無効なら、直接開いても「写真を選ぶ」と�
 });
 
 // 読み取りの途中で枠を使い切ったら、残量の取り直しを待たずに使い切りの枠を出し、同じことを失敗の文でも重ねない。
-test('読み取りで無料枠の使い切り (429) を受けたら、使い切りの枠と「数字で入力する」だけを出す', async ({
+test('読み取りで無料枠の使い切り (429) を受けたら、使い切りの枠と「数字で入力」だけを出す', async ({
 	page
 }) => {
 	const values = { systolic: 120, diastolic: 80, pulse: 70 };
@@ -574,7 +574,7 @@ test('読み取りで無料枠の使い切り (429) を受けたら、使い切�
 	await expect(photoPage.manualEntryButton.first()).toBeVisible();
 });
 
-test('読み取りに失敗したら「もう一度」に加えて、「数字で入力する」と使い方のページへのリンクを出す', async ({
+test('読み取りに失敗したら「もう一度」に加えて、「数字で入力」と使い方のページへのリンクを出す', async ({
 	page
 }) => {
 	const values = { systolic: 120, diastolic: 80, pulse: 70 };
@@ -719,7 +719,7 @@ test('血圧計の読み取りで、同じ日時・同じ値の記録がすで�
 	await expect(photoPage.createButton).toBeEnabled();
 	expect(posted).toBe(0);
 
-	// 「登録する」を選べば、同じ記録をもう1件登録する。
+	// 「登録」を選べば、同じ記録をもう1件登録する。
 	const created = waitForApiResponse(page, 'POST', '/records');
 	await photoPage.createButton.click();
 	await sameRecord.confirmButton.click();

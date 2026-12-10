@@ -7,7 +7,7 @@ import { HomePage } from './pages/home-page';
 
 test.use({ storageState: NO_LOGIN });
 
-test('メイン画面の期間と系列を引き継いで開き、ページ内で変えられ、「印刷する」で印刷の画面を開く', async ({
+test('メイン画面の期間と系列を引き継いで開き、ページ内で変えられ、「印刷...」で印刷の画面を開く', async ({
 	page
 }) => {
 	const today = todayIn(await fetchTimeZone(page.request));
@@ -58,7 +58,7 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 	await expect
 		.poll(() => new URL(page.url()).searchParams.get('series'))
 		.toBe('morningDiastolic,eveningDiastolic');
-	// 印刷の画面は自動では開かず、「印刷する」で開く。
+	// 印刷の画面は自動では開かず、「印刷...」で開く。
 	expect(await printCalls()).toBe(0);
 	await report.printButton.click();
 	expect(await printCalls()).toBe(1);

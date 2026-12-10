@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 describe('メールアドレスの変更の確定', () => {
-	it('開いただけでは変えず、変更先を見せて「変更する」で確定する', async () => {
+	it('開いただけでは変えず、変更先を見せて「変更」で確定する', async () => {
 		const screen = await render(ChangeEmailPage);
 
 		await expect.element(screen.getByText('new@example.com')).toBeVisible();
