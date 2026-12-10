@@ -5,7 +5,8 @@ import ja from '../../messages/ja.json';
 const UNIT = '(?:秒|分|時間|日|週|か月|年|件|回|文字|行|個|つ|枚|円|人|[KMGT]B|mmHg|%)';
 /** 数字の後に日本語か単位、またはプレースホルダーの後に単位が、ふつうの空白を挟んで続く所 */
 const BREAKABLE_NUMBER_UNIT = new RegExp(
-	`\\d (?=[一-龠々ぁ-んァ-ヶ]|${UNIT})|\\{\\w+\\} (?=${UNIT})`
+	`\\d (?=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー]|${UNIT})|\\{\\w+\\} (?=${UNIT})`,
+	'u'
 );
 
 /** 画面に出す Markdown の本文 (規約類・使い方)。HTML のコメントは画面に出ないので外して見る */
