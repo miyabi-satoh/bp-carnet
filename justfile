@@ -55,13 +55,14 @@ app-sync-dev:
     pnpm exec cap sync ios
 
 # 使い捨ての backend につなぐアプリを作り、iOS のシミュレーターで UI テストを流す (→ docs/mobile-app.md「シミュレーターでの自動テスト」)。
-# 終わった後の mobile/ios/App/App/public はテストの backend を指したまま残るので、実機などの前に app-sync で作り直す
+# 終わったら、公開版の画面 (app-sync と同じ) に作り直す
 [doc('iOS のシミュレーターでアプリの UI テストを流す')]
 [group('アプリ')]
 [macos]
+[positional-arguments]
 app-e2e *args:
     cargo build
-    cd {{ frontend_dir }} && node scripts/run-ios-e2e.ts {{ args }}
+    cd {{ frontend_dir }} && node scripts/run-ios-e2e.ts "$@"
 
 [doc('frontend と release のバイナリをビルドする')]
 [group('ビルド')]

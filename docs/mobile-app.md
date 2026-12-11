@@ -25,7 +25,8 @@
 - 要るもの: Xcode と、その Xcode と同じ版の iOS のシミュレーター (`xcodebuild -downloadPlatform iOS`)。版がずれると、テストを動かす側が iOS のアクセシビリティを読み込めずに落ちる (Xcode 27.2 と iOS 27.0 で、2026-12-11)。
 - 初めて起動したシミュレーターでは、テストからのアプリの起動が全部「does not have a process ID」で落ちることがある (Xcode 27.2・iOS 27.2、2026-12-11)。同じシミュレーターで流し直すと通る。先にアプリを入れて一度起動しておいても防げなかった。
 - シミュレーターは `IOS_SIMULATOR_ID` で選べる。無ければ、いちばん新しい iOS の iPhone を使う。結果は `frontend/test-results/ios.xcresult`。
-- 終わった後の `mobile/ios/App/App/public` は、テストの backend を指したまま残る。実機で確かめる前やアーカイブの前に `just app-sync` で作り直す。
+- 終わったら (落ちても)、公開版の画面 (`just app-sync` と同じ) に作り直す。テストの backend を指したままアーカイブしないため。
+- テストは iOS の画面 (通知のボタンなど) を日本語の名前で探すので、シミュレーターの言語が日本語でなければ、日本語にして起動し直す。
 - 通すもの:
   - ID とパスワードのログインと、記録の登録。
   - Google のログイン: iOS の確かめ (ASWebAuthenticationSession) が出て、キャンセルで戻る。

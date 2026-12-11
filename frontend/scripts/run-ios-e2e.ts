@@ -1,12 +1,13 @@
 // `just app-e2e` から呼ばれる。使い捨ての backend につなぐアプリを作り、iOS のシミュレーターで
 // UI テスト (mobile/ios/App/AppUITests) を流して片付ける (docs/mobile-app.md「シミュレーターでの自動テスト」)。
 //
-// - アプリの画面は backend の URL を埋め込んでビルドし直し、`cap sync ios` で写す。終わった後の
-//   mobile/ios/App/App/public は、この backend を指したまま残る。実機やほかの確かめの前に `just app-sync` で作り直す。
+// - アプリの画面は backend の URL を埋め込んでビルドし直し、`cap sync ios` で写す。終わったら (落ちても)、
+//   公開版の画面 (`just app-sync` と同じ) に作り直す。テストの URL のままアーカイブしないため。
 // - Google・LINE・Apple のログインとアプリ内課金は、ボタンが出るよう仮の値で有効にする。テストは外の画面が
 //   出るところまでで、承認や支払いはしない (仮の値は外へ送られる前に止まる)。
 // - シミュレーターは `IOS_SIMULATOR_ID` で選べる。無ければ、入っている中でいちばん新しい iOS の iPhone を使う。
-// - 結果は frontend/test-results/ios.xcresult に置く (CI はこのフォルダを成果物に上げる)。
+//   テストは iOS の画面 (通知のボタンなど) を日本語の名前で探すので、シミュレーターの言語を日本語にする。
+// - 結果は frontend/test-results/ios.xcresult に置く。
 
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -91,6 +92,39 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv = process.e
 	execFileSync(command, args, { stdio: 'inherit', env });
 }
 
+/** 中断されたか。合図を受けても node は落とさず、子 (同じ合図を受けて終わる) の後に片付けへ進む。 */
+let interrupted = false;
+
+/** シミュレーターを起動し、言語が日本語でなければ日本語にして起動し直す。 */
+function bootInJapanese(simulator: string): void {
+	run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
+	let languages = '';
+	try {
+		languages = execFileSync(
+			'xcrun',
+			['simctl', 'spawn', simulator, 'defaults', 'read', '-g', 'AppleLanguages'],
+			{ encoding: 'utf8' }
+		);
+	} catch {
+		// まだ一度も言語を決めていないシミュレーターには、値が無い。
+	}
+	if (/^\(\s*"?ja/.test(languages.trim())) return;
+	const write = (key: string, ...value: string[]) =>
+		run('xcrun', ['simctl', 'spawn', simulator, 'defaults', 'write', '-g', key, ...value]);
+	write('AppleLanguages', '-array', 'ja-JP');
+	write('AppleLocale', 'ja_JP');
+	run('xcrun', ['simctl', 'shutdown', simulator]);
+	run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
+}
+
+/** 公開版の画面に作り直す (`just app-sync` と同じ)。 */
+function restorePublicBuild(): void {
+	const env = { ...process.env };
+	delete env.VITE_APP_API_ORIGIN;
+	run('pnpm', ['run', 'build'], env);
+	run('pnpm', ['exec', 'cap', 'sync', 'ios'], env);
+}
+
 /** xcodebuild を流し、終了コードを返す。中断されたら止める。 */
 function runXcodebuild(args: string[]): Promise<number> {
 	return new Promise((resolve, reject) => {
@@ -108,7 +142,7 @@ function runXcodebuild(args: string[]): Promise<number> {
 		child.on('error', reject);
 		child.on('exit', (code) => {
 			for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.off(signal, stop);
-			resolve(code ?? 1);
+			resolve(interrupted ? 130 : (code ?? 1));
 		});
 	});
 }
@@ -150,7 +184,7 @@ async function main(): Promise<number> {
 		// アプリの Google・LINE の設定は、公開版と同じ値のまま (承認の画面まで進まないので変えなくてよい)。
 		run('pnpm', ['run', 'build'], { ...process.env, VITE_APP_API_ORIGIN: backend.baseURL });
 		run('pnpm', ['exec', 'cap', 'sync', 'ios']);
-		run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
+		bootInJapanese(simulator);
 		rmSync(RESULT_BUNDLE, { recursive: true, force: true });
 		mkdirSync(path.dirname(RESULT_BUNDLE), { recursive: true });
 		const code = await runXcodebuild([
@@ -166,19 +200,25 @@ async function main(): Promise<number> {
 			// `just app-e2e -only-testing:AppUITests/AppUITests/<テスト>` のように、xcodebuild の引数を足せる。
 			...process.argv.slice(2)
 		]);
-		if (code !== 0) {
+		if (code !== 0 && !interrupted) {
 			console.error(
-				'初めて起動したシミュレーターでは、アプリの起動 (does not have a process ID) で落ちることがある。' +
-					'そのときは、もう一度流す (docs/mobile-app.md「シミュレーターでの自動テスト」)。'
+				'落ちたのがアプリの起動 (does not have a process ID) なら、初めて起動したシミュレーターで起きることがある。' +
+					'もう一度流す (docs/mobile-app.md「シミュレーターでの自動テスト」)。'
 			);
 		}
 		return code;
 	} finally {
 		await backend.stop();
+		restorePublicBuild();
 	}
 }
 
 process.chdir(FRONTEND_DIR);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+	process.on(signal, () => {
+		interrupted = true;
+	});
+}
 main().then(
 	(code) => {
 		process.exitCode = code;

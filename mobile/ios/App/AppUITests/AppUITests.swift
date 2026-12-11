@@ -38,7 +38,7 @@ final class AppUITests: XCTestCase {
         element("登録").tap()
 
         XCTAssertTrue(
-            web.staticTexts.containing(NSPredicate(format: "label CONTAINS '128'")).firstMatch
+            web.staticTexts.containing(NSPredicate(format: "label CONTAINS '脈拍 66'")).firstMatch
                 .waitForExistence(timeout: 15),
             "登録した記録が一覧に出ない\n\(app.debugDescription)")
     }
@@ -94,7 +94,7 @@ final class AppUITests: XCTestCase {
 
         // StoreKit の購入は、サインインしていないシミュレーターでは Apple Account へのサインインから始まる。
         // ADR: StoreKit のテスト用の設定 (Products.storekit) は使わない。`xcodebuild test` では効かないことがある
-        // (Apple の開発者フォーラム 826971)。
+        // (docs/mobile-app.md「シミュレーターでの自動テスト」)。
         let signIn = springboard.alerts.firstMatch
         XCTAssertTrue(signIn.waitForExistence(timeout: 30), "購入の画面が出ない")
         dismiss(signIn, with: "キャンセル")
