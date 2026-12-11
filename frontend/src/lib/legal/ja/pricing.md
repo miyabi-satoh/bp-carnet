@@ -28,6 +28,6 @@ iPhone・iPad のアプリ（App Store のアプリ内課金）では、購入�
 
 ## 動作環境
 
-ウェブ: Chrome・Safari・Edge の最新版。
+Web: スマホ・タブレット・パソコンの Chrome・Safari・Edge・Firefox などのブラウザー（最新バージョン）。
 
 アプリ: iOS 16.4 以降・iPadOS 16.4 以降。

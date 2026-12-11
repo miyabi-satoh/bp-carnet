@@ -24,7 +24,7 @@ BP Carnet の開発の手順。Rust (axum) の backend が SvelteKit (SPA) の f
 コマンドランナーに [just](https://github.com/casey/just) を使う (`brew install just` または `cargo install just`)。
 
 ```sh
-just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium をインストール
+just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium・Firefox をインストール
 ```
 
 push の前に整形 (`just fmt-check`) を確かめる pre-push フックに

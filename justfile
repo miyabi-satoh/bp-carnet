@@ -13,11 +13,11 @@ dev_database_url := "sqlite:" + data_dir / "dev-runtime" / "bp-carnet.db"
 default:
     @just --list --unsorted
 
-[doc('frontend の依存と、E2E が使う Chromium を入れる')]
+[doc('frontend の依存と、E2E が使う Chromium・Firefox を入れる')]
 [group('セットアップ')]
 install:
     cd {{ frontend_dir }} && pnpm install
-    cd {{ frontend_dir }} && pnpm exec playwright install chromium
+    cd {{ frontend_dir }} && pnpm exec playwright install chromium firefox
 
 [doc('push 前に整形を確かめるフック (lefthook) を入れる')]
 [group('セットアップ')]

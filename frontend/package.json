@@ -17,7 +17,7 @@
 		"lint": "prettier --check . && eslint . --max-warnings 0 && node scripts/check-deprecated-css-properties.ts && node scripts/check-tailwind-arbitrary.ts && node scripts/check-wording.ts && node scripts/check-markup.ts && tsc -p tsconfig.scripts.json",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
-		"test:e2e": "playwright install chromium && playwright test",
+		"test:e2e": "playwright install chromium firefox && playwright test",
 		"generate:api-types": "openapi-typescript ../openapi.json -o src/lib/api/schema.d.ts"
 	},
 	"devDependencies": {

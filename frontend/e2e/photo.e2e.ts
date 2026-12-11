@@ -728,6 +728,12 @@ test('血圧計の読み取りで、同じ日時・同じ値の記録がすで�
 });
 
 // 写真の拡大 (全画面の photo-lightbox.svelte と、ページの写真の枠の photo-preview.svelte)。指の操作は Playwright のマウスとホイール、ピンチは CDP のタッチで送る。
+/**
+ * 2本の指は Chromium の CDP (`Input.dispatchTouchEvent`) でしか送れない (Playwright のタッチは1本のタップだけ)。
+ * 拡大は Pointer Events だけで組んでいて、ブラウザーで分ける処理を持たない (photo-zoom.svelte.ts)。
+ */
+const TWO_FINGER_SKIP_REASON = '2本の指の操作は Chromium の CDP でしか送れない';
+
 test.describe('写真の拡大', () => {
 	/** ダブルタップとみなす間隔 (photo-zoom.svelte.ts の DOUBLE_TAP_MS) より長く待つ時間。 */
 	const AFTER_DOUBLE_TAP_WINDOW_MS = 400;
@@ -771,6 +777,23 @@ test.describe('写真の拡大', () => {
 		});
 	}
 
+	/**
+	 * 写真の拡大率と移動量が `expected` になるのを待つ。移動量は 1px 未満の差を許す。拡大の中心にする指の位置を、
+	 * ブラウザーによっては整数の px に丸めて渡し (Firefox)、拡大率の分だけ広がった差が小数第1位の丸めを超えるため。
+	 */
+	async function expectTransform(
+		photo: Locator,
+		expected: { scale: number; x: number; y: number }
+	): Promise<void> {
+		await expect
+			.poll(async () => {
+				const actual = await photoTransform(photo);
+				const near = Math.abs(actual.x - expected.x) < 1 && Math.abs(actual.y - expected.y) < 1;
+				return near ? { ...actual, x: expected.x, y: expected.y } : actual;
+			})
+			.toEqual(expected);
+	}
+
 	async function photoCenter(photo: Locator) {
 		const box = await photo.boundingBox();
 		if (!box) throw new Error('写真が表示されていない');
@@ -786,10 +809,10 @@ test.describe('写真の拡大', () => {
 		// ダブルタップの拡大・縮小は動きで見せる。
 		await photo.dblclick();
 		await expect(photo).toHaveCSS('transition-duration', '0.3s');
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 2.5, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 2.5, x: 0, y: 0 });
 		await page.waitForTimeout(AFTER_DOUBLE_TAP_WINDOW_MS);
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 1, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 1, x: 0, y: 0 });
 
 		await closeButton.click();
 		await expect(lightbox).toBeHidden();
@@ -869,29 +892,35 @@ test.describe('写真の拡大', () => {
 
 		// 横幅いっぱいより少し大きく (左右が少しはみ出すくらいに) 拡大して開く。
 		const scale = await frameZoomScale(preview);
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale, x: 0, y: 0 });
+		await expectTransform(photo, { scale, x: 0, y: 0 });
 
 		// 写真の端より先へは動かない。
 		const limit = await panLimit(preview);
 		await page.mouse.move(center.x, center.y);
 		await page.mouse.down();
-		await page.mouse.move(center.x + 1000, center.y + 1000, { steps: 5 });
+		// 画面の右下の角まで動かす (画面の外の位置は、Firefox では指の位置として届かない)。
+		const viewport = page.viewportSize()!;
+		await page.mouse.move(viewport.width - 1, viewport.height - 1, { steps: 5 });
 		await page.mouse.up();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale, x: limit.x, y: limit.y });
+		await expectTransform(photo, { scale, x: limit.x, y: limit.y });
 
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 1, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 1, x: 0, y: 0 });
 		await page.waitForTimeout(AFTER_DOUBLE_TAP_WINDOW_MS);
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale, x: 0, y: 0 });
+		await expectTransform(photo, { scale, x: 0, y: 0 });
 	});
 
-	test('ページの写真の枠の中で、2本指で広げると、指の間の所を中心に拡大する', async ({ page }) => {
+	test('ページの写真の枠の中で、2本指で広げると、指の間の所を中心に拡大する', async ({
+		page,
+		browserName
+	}) => {
+		test.skip(browserName !== 'chromium', TWO_FINGER_SKIP_REASON);
 		const { photo } = await openPreview(page);
 		// 拡大して開くので、全体の表示に戻してから広げる。
 		await expect.poll(async () => (await photoTransform(photo)).scale).toBeGreaterThan(1);
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 1, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 1, x: 0, y: 0 });
 		const center = await photoCenter(photo);
 		const cdp = await page.context().newCDPSession(page);
 		// 中心から下へずらした所を挟む2本の指。
@@ -921,7 +950,7 @@ test.describe('写真の拡大', () => {
 		await page.setViewportSize({ width: 412, height: 560 });
 		const { preview, photo } = await openPreview(page);
 		const scale = await frameZoomScale(preview);
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale, x: 0, y: 0 });
+		await expectTransform(photo, { scale, x: 0, y: 0 });
 		const center = await photoCenter(photo);
 		await page.mouse.move(center.x, center.y);
 
@@ -961,14 +990,14 @@ test.describe('写真の拡大', () => {
 		const photo = sheet.photoPreview.image;
 		await expect(photo).toBeVisible();
 		const zoomed = await frameZoomScale(sheet.photoPreview);
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: zoomed, x: 0, y: 0 });
+		await expectTransform(photo, { scale: zoomed, x: 0, y: 0 });
 
 		// ダブルタップで全体に戻し、もう一度で最初の見え方に戻る。
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 1, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 1, x: 0, y: 0 });
 		await page.waitForTimeout(AFTER_DOUBLE_TAP_WINDOW_MS);
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: zoomed, x: 0, y: 0 });
+		await expectTransform(photo, { scale: zoomed, x: 0, y: 0 });
 	});
 
 	test('行を直すシートの写真の枠から開いた全画面は、中を触ってもシートを閉じず、戻る操作・Esc で閉じてシートは残る', async ({
@@ -1045,7 +1074,7 @@ test.describe('写真の拡大', () => {
 		// 指を離した後の捕捉の解除でタップの記録を消さず、ダブルタップは効く。
 		await page.waitForTimeout(AFTER_DOUBLE_TAP_WINDOW_MS);
 		await photo.dblclick();
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 2.5, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 2.5, x: 0, y: 0 });
 	});
 
 	test('ホイールで拡大・縮小し、拡大中はドラッグで写真を動かせる', async ({ page }) => {
@@ -1073,10 +1102,11 @@ test.describe('写真の拡大', () => {
 
 		// 等倍まで縮めると、動かした分も戻す。
 		await page.mouse.wheel(0, 2000);
-		await expect.poll(() => photoTransform(photo)).toEqual({ scale: 1, x: 0, y: 0 });
+		await expectTransform(photo, { scale: 1, x: 0, y: 0 });
 	});
 
-	test('2本指で広げると拡大する', async ({ page }) => {
+	test('2本指で広げると拡大する', async ({ page, browserName }) => {
+		test.skip(browserName !== 'chromium', TWO_FINGER_SKIP_REASON);
 		const { photo } = await openLightbox(page);
 		const center = await photoCenter(photo);
 		const cdp = await page.context().newCDPSession(page);

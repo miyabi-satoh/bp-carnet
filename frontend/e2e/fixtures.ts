@@ -68,7 +68,13 @@ export const test = base.extend<{
 	failOnCspViolation: [
 		async ({ context }, use) => {
 			const violations: string[] = [];
-			// Chromium は違反をコンソールのエラーに出す。
+			// Chromium は違反をコンソールのエラーに出すが、ほかのブラウザーは出し方が違うので、
+			// どのブラウザーでも起きる `securitypolicyviolation` を受けてコンソールのエラーに書く。
+			await context.addInitScript(() => {
+				document.addEventListener('securitypolicyviolation', (event) => {
+					console.error(`Content Security Policy: ${event.effectiveDirective} ${event.blockedURI}`);
+				});
+			});
 			context.on('console', (message) => {
 				if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
 					violations.push(message.text());
