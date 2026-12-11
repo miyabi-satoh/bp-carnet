@@ -33,7 +33,7 @@
 
 ## E2E で Firefox だけ違う所
 
-E2E は Chromium と Firefox で同じシナリオを流す (2026-12-11 に Firefox を足した)。Firefox で外す・確かめ方を変えるのは、Playwright の道具の都合だけで、アプリはブラウザーで分ける処理を持たない。
+E2E は Chromium と Firefox で同じシナリオを流す。Firefox で外す・確かめ方を変えるのは、Playwright の道具の都合だけで、アプリはブラウザーで分ける処理を持たない。
 
 - Playwright の Firefox はスマホの端末定義 (`isMobile`) を持たないので、デスクトップの定義に Pixel 7 の画面の大きさとタッチを重ねる。
 - 2本指の拡大は、Chromium の CDP でしか送れないので Chromium だけで流す。拡大は Pointer Events だけで組んでいる (`frontend/src/lib/photo-zoom.svelte.ts`)。
