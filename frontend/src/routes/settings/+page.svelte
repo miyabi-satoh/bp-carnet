@@ -507,7 +507,7 @@
 				>
 					{m.settings_export_csv_button()}
 					{#if exporting}
-						<Spinner class="text-subtle-foreground" aria-hidden="true" />
+						<Spinner class="shrink-0 text-subtle-foreground" aria-hidden="true" />
 					{/if}
 				</button>
 				<button type="button" class={LIST_ROW_CLASS} onclick={pickImportFile}>
@@ -624,7 +624,7 @@
 					class={cn(LIST_ROW_CLASS, 'justify-start text-coral-foreground')}
 					onclick={() => logoutDialog?.show()}
 				>
-					<LogOutIcon size={16} strokeWidth={2.2} aria-hidden="true" />
+					<LogOutIcon size={16} strokeWidth={2.2} class="shrink-0" aria-hidden="true" />
 					{m.common_logout_button()}
 				</button>
 			</div>
