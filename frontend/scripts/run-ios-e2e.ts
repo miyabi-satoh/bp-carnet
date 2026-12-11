@@ -3,7 +3,8 @@
 //
 // - アプリの画面は backend の URL を埋め込んでビルドし直し、`cap sync ios` で写す。終わったら (落ちても、
 //   Ctrl-C で止めても)、公開版の画面 (`just app-sync` と同じ) に作り直す。テストの URL のままアーカイブしないため。
-//   作り直せなかったときと、端末を閉じて止めたときは、`just app-sync` で作り直す。
+//   作り直しの途中の Ctrl-C で作り直しも止まる。作り直せなかったとき (知らせが出る) と、端末を閉じて止めた
+//   ときは、`just app-sync` で作り直す。
 // - Google・LINE・Apple のログインとアプリ内課金は、ボタンが出るよう仮の値で有効にする。テストは外の画面が
 //   出るところまでで、承認や支払いはしない (仮の値は外へ送られる前に止まる)。
 // - シミュレーターは `IOS_SIMULATOR_ID` で選べる。無ければ、入っている中でいちばん新しい iOS の iPhone を使う。
@@ -268,7 +269,7 @@ async function main(): Promise<number> {
 				'公開版の画面に戻せなかった。アーカイブの前に just app-sync で作り直す',
 				...(err instanceof Interrupted ? [] : [err])
 			);
-			if (code === 0) code = err instanceof Interrupted ? 130 : 1;
+			if (code === 0) code = signals > 0 ? 130 : 1;
 		}
 	}
 	// 中断したら、テストが通っていても 130 にする (落ちたテストの終了コードは残す)。
