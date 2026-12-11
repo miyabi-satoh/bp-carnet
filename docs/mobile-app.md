@@ -16,6 +16,26 @@
 - アプリの ID は `com.amiiby.bpcarnet`。対応は iOS 16.4 以降。
 - iPhone は縦向きだけにする (`Info.plist` の `UISupportedInterfaceOrientations`)。横向きは高さが足りず、シートやフォームが画面に収まらないため。iPad は全部の向きに対応する (`~ipad`)。
 
+## シミュレーターでの自動テスト
+
+`just app-e2e` (`frontend/scripts/run-ios-e2e.ts`) が、使い捨ての backend とユーザーを用意し、その URL を埋め込んだアプリを iOS のシミュレーターで UI テスト (`mobile/ios/App/AppUITests`) に通す。
+動作環境に載せるアプリの版の根拠になる (docs/supported-environments.md)。
+
+- 流すのは App Store に出す前。アプリは画面を同梱するので、アプリの中身が変わるのは版を出すときだけ。`just ci` と CI には入れない (macOS が要り、1回に十数分かかる)。
+- 要るもの: Xcode と、その Xcode と同じ版の iOS のシミュレーター (`xcodebuild -downloadPlatform iOS`)。版がずれると、テストを動かす側が iOS のアクセシビリティを読み込めずに落ちる (Xcode 27.2 と iOS 27.0 で、2026-12-11)。
+- 初めて起動したシミュレーターでは、テストからのアプリの起動が全部「does not have a process ID」で落ちることがある (Xcode 27.2・iOS 27.2、2026-12-11)。同じシミュレーターで流し直すと通る。先にアプリを入れて一度起動しておいても防げなかった。
+- シミュレーターは `IOS_SIMULATOR_ID` で選べる。無ければ、いちばん新しい iOS の iPhone を使う。結果は `frontend/test-results/ios.xcresult`。
+- 終わったら (落ちても、Ctrl-C で止めても)、公開版の画面 (`just app-sync` と同じ) に作り直す。テストの backend を指したままアーカイブしないため。作り直しの途中の Ctrl-C で作り直しも止まる。作り直せなかったとき (知らせが出る) と、端末を閉じて止めたときは、`just app-sync` で作り直す。
+- テストは iOS の画面 (通知のボタンなど) を日本語の名前で探すので、シミュレーターの言語が日本語でなければ、日本語にして起動し直す (戻さない。ふだん英語で使うシミュレーターなら、`IOS_SIMULATOR_ID` で別のものを選ぶ)。
+- 通すもの:
+  - ID とパスワードのログインと、記録の登録。
+  - Google のログイン: iOS の確かめ (ASWebAuthenticationSession) が出て、キャンセルで戻る。
+  - LINE のログイン: LINE SDK の画面 (LINE のアプリが無いので Safari の画面) が出て、キャンセルで戻る。
+  - Apple のサインイン: Apple Account にサインインしていないシミュレーターで、iOS がサインインを求め、閉じるとログインできなかった旨を出す。
+  - 購入: App Store から価格が引け、購入の画面 (Apple Account へのサインイン) が出て、キャンセルしても確かめのダイアログが残る。
+- 承認と支払いは、外部のアカウントが要るので通さない。backend は、ボタンが出るよう仮の値で Google・LINE・Apple とアプリ内課金を有効にする。
+- StoreKit のテスト用の設定 (`Products.storekit`) は使わない。`xcodebuild test` では効かず、本物の App Store に問い合わせることがある (Apple の開発者フォーラム 826971)。Xcode から手で動かすときの購入の確かめに使う。
+
 ## 画面は同梱する
 
 - 画面はアプリに同梱し、サーバーから読み込まない。通信が切れても画面は出る。
