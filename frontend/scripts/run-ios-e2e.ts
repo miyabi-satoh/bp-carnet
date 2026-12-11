@@ -9,7 +9,7 @@
 //   テストは iOS の画面 (通知のボタンなど) を日本語の名前で探すので、シミュレーターの言語を日本語にする。
 // - 結果は frontend/test-results/ios.xcresult に置く。
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -89,80 +89,89 @@ function seedUser(dbPath: string): void {
 	}
 }
 
-function run(command: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
-	execFileSync(command, args, { stdio: 'inherit', env });
-}
-
-/** 中断されたか。合図を受けても node は落とさず、子 (同じ合図を受けて終わる) の後に片付けへ進む。 */
+/** 中断の合図を受けたか。合図では node を落とさず、動いている子を止めて片付けへ進む。 */
 let interrupted = false;
-/** 公開版の画面に作り直している間か。このときの合図では、作り直しを諦めて終わる。 */
-let restoring = false;
+/** 動いている子。合図を受けたら止める。 */
+let current: ChildProcess | undefined;
+
+/** 中断で手順を打ち切ったことを示す。中断は落ちたのではないので、スタックを出さない。 */
+class Interrupted extends Error {}
 
 /**
- * 中断されていれば、次の手順へ進まずに片付けへ移る。同期で子を待つ間に届いた合図は、イベントループに
- * 戻るまで受け取られないので、先に一度戻る。
+ * 子を流して待ち、終了コードを返す。同期で待つと、待つ間に届いた合図を受け取れないため、非同期で待つ。
+ * `capture` なら標準出力を返す。
  */
-async function stopIfInterrupted(): Promise<void> {
-	await new Promise((resolve) => setImmediate(resolve));
-	if (!interrupted) return;
-	console.error('中断したので、残りの手順を飛ばして片付ける');
-	throw new Error('中断しました');
+function exec(
+	command: string,
+	args: string[],
+	options: { env?: NodeJS.ProcessEnv; capture?: boolean } = {}
+): Promise<{ code: number; stdout: string }> {
+	return new Promise((resolve, reject) => {
+		const child = spawn(command, args, {
+			stdio: ['inherit', options.capture ? 'pipe' : 'inherit', 'inherit'],
+			env: options.env ?? process.env
+		});
+		current = child;
+		let stdout = '';
+		child.stdout?.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+		child.on('error', reject);
+		child.on('exit', (code) => {
+			current = undefined;
+			resolve({ code: code ?? 1, stdout });
+		});
+	});
+}
+
+/** 子を流し、中断されていたら打ち切る。失敗したら例外にする。 */
+async function run(command: string, args: string[], env?: NodeJS.ProcessEnv): Promise<void> {
+	const { code } = await exec(command, args, { env });
+	if (interrupted) throw new Interrupted();
+	if (code !== 0) throw new Error(`${command} ${args.join(' ')} が ${code} で終わった`);
 }
 
 /** シミュレーターを起動し、言語が日本語でなければ日本語にして起動し直す。 */
-function bootInJapanese(simulator: string): void {
-	run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
-	let languages = '';
-	try {
-		languages = execFileSync(
-			'xcrun',
-			['simctl', 'spawn', simulator, 'defaults', 'read', '-g', 'AppleLanguages'],
-			{ encoding: 'utf8' }
-		);
-	} catch {
-		// まだ一度も言語を決めていないシミュレーターには、値が無い。
-	}
-	if (/^\(\s*"?ja/.test(languages.trim())) return;
+async function bootInJapanese(simulator: string): Promise<void> {
+	await run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
+	// まだ一度も言語を決めていないシミュレーターには値が無く、失敗で返る。
+	const { stdout } = await exec(
+		'xcrun',
+		['simctl', 'spawn', simulator, 'defaults', 'read', '-g', 'AppleLanguages'],
+		{ capture: true }
+	);
+	if (interrupted) throw new Interrupted();
+	if (/^\(\s*"?ja/.test(stdout.trim())) return;
 	const write = (key: string, ...value: string[]) =>
 		run('xcrun', ['simctl', 'spawn', simulator, 'defaults', 'write', '-g', key, ...value]);
-	write('AppleLanguages', '-array', 'ja-JP');
-	write('AppleLocale', 'ja_JP');
-	run('xcrun', ['simctl', 'shutdown', simulator]);
-	run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
+	await write('AppleLanguages', '-array', 'ja-JP');
+	await write('AppleLocale', 'ja_JP');
+	await run('xcrun', ['simctl', 'shutdown', simulator]);
+	await run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
 }
 
-/** 公開版の画面に作り直す (`just app-sync` と同じ)。 */
-function restorePublicBuild(): void {
+/** 公開版の画面に作り直す (`just app-sync` と同じ)。中断の合図を受けたら、作り直しを止めて失敗にする。 */
+async function restorePublicBuild(): Promise<void> {
 	const env = { ...process.env };
 	delete env.VITE_APP_API_ORIGIN;
-	run('pnpm', ['run', 'build'], env);
-	run('pnpm', ['exec', 'cap', 'sync', 'ios'], env);
+	for (const args of [
+		['run', 'build'],
+		['exec', 'cap', 'sync', 'ios']
+	]) {
+		const { code } = await exec('pnpm', args, { env });
+		if (code !== 0) throw new Error(`pnpm ${args.join(' ')} が ${code} で終わった`);
+	}
 }
 
-/** xcodebuild を流し、終了コードを返す。中断されて止めたら 130。 */
-function runXcodebuild(args: string[]): Promise<number> {
-	return new Promise((resolve, reject) => {
-		const child = spawn('xcodebuild', args, {
-			stdio: 'inherit',
-			env: {
-				...process.env,
-				// TEST_RUNNER_ の付いた環境変数は、頭を外してテストに渡る。
-				TEST_RUNNER_E2E_USERNAME: USERNAME,
-				TEST_RUNNER_E2E_PASSWORD: PASSWORD
-			}
-		});
-		let stopped = false;
-		const stop = () => {
-			stopped = true;
-			child.kill('SIGINT');
-		};
-		for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, stop);
-		child.on('error', reject);
-		child.on('exit', (code) => {
-			for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.off(signal, stop);
-			resolve(stopped ? 130 : (code ?? 1));
-		});
+/** xcodebuild を流し、終了コードを返す。中断して止めたら 130。 */
+async function runXcodebuild(args: string[]): Promise<number> {
+	const { code } = await exec('xcodebuild', args, {
+		env: {
+			...process.env,
+			// TEST_RUNNER_ の付いた環境変数は、頭を外してテストに渡る。
+			TEST_RUNNER_E2E_USERNAME: USERNAME,
+			TEST_RUNNER_E2E_PASSWORD: PASSWORD
+		}
 	});
+	return interrupted ? 130 : code;
 }
 
 async function main(): Promise<number> {
@@ -197,19 +206,16 @@ async function main(): Promise<number> {
 		},
 		{ extraConfig: OCR_CONFIG }
 	);
+	let code = 1;
 	try {
 		seedUser(backend.dbPath);
-		await stopIfInterrupted();
 		// アプリの Google・LINE の設定は、公開版と同じ値のまま (承認の画面まで進まないので変えなくてよい)。
-		run('pnpm', ['run', 'build'], { ...process.env, VITE_APP_API_ORIGIN: backend.baseURL });
-		await stopIfInterrupted();
-		run('pnpm', ['exec', 'cap', 'sync', 'ios']);
-		await stopIfInterrupted();
-		bootInJapanese(simulator);
-		await stopIfInterrupted();
+		await run('pnpm', ['run', 'build'], { ...process.env, VITE_APP_API_ORIGIN: backend.baseURL });
+		await run('pnpm', ['exec', 'cap', 'sync', 'ios']);
+		await bootInJapanese(simulator);
 		rmSync(RESULT_BUNDLE, { recursive: true, force: true });
 		mkdirSync(path.dirname(RESULT_BUNDLE), { recursive: true });
-		const code = await runXcodebuild([
+		code = await runXcodebuild([
 			'test',
 			'-project',
 			PROJECT,
@@ -228,31 +234,33 @@ async function main(): Promise<number> {
 					'もう一度流す (docs/mobile-app.md「シミュレーターでの自動テスト」)。'
 			);
 		}
-		return code;
+	} catch (err) {
+		if (!(err instanceof Interrupted)) throw err;
+		console.error('中断したので、残りの手順を飛ばして片付ける');
+		code = 130;
 	} finally {
-		// 片付けの失敗で、テストの結果を上書きしない。
+		// ADR: 片付けは、前の手順が落ちても中断されても、それぞれ試す。
 		try {
 			await backend.stop();
 		} catch (err) {
 			console.error('使い捨ての backend を止められなかった', err);
 		}
-		restoring = true;
 		try {
-			restorePublicBuild();
+			await restorePublicBuild();
 		} catch (err) {
-			console.error('公開版の画面に戻せなかった。just app-sync で作り直す', err);
+			// テストの URL のままアーカイブしないよう、テストが通っていても失敗で終わる。
+			console.error('公開版の画面に戻せなかった。アーカイブの前に just app-sync で作り直す', err);
+			if (code === 0) code = 1;
 		}
 	}
+	return code;
 }
 
 process.chdir(FRONTEND_DIR);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
 	process.on(signal, () => {
-		if (restoring) {
-			console.error('作り直しを途中で止めた。アーカイブの前に just app-sync で作り直す');
-			process.exit(130);
-		}
 		interrupted = true;
+		current?.kill('SIGINT');
 	});
 }
 main().then(
