@@ -56,13 +56,14 @@
 
 画面は `ui-preferences` skill に従う。このリポジトリでの差は次のとおり。
 
+- 題・ボタン・ラベルなどの短い文は、`layout.css` が要素と部品 (`data-slot`) で文節の切れ目で折る (`word-break: auto-phrase`)。タグや部品で決まらない短い文 (一覧の行のリンクなど) は、ユーティリティの `break-phrase` を付ける。説明文・本文には付けない。
 - 書き出しと読み込みのボタンは、体言止めにせず「CSVファイルへ書き出す」「ファイルから読み込む...」にする。macOS のアプリのメニューが「書き出す」「読み込む」の形で、体言止め (「書き出し」) は見慣れないため。
 
 `ui-preferences` の合格条件の「機械が見る」項目は、次の検査が見る (見る範囲と理由は各ファイルの冒頭)。
 
 - `pnpm run lint` の `frontend/scripts/check-wording.ts`: 括弧・外来語の語末の長音。
 - 単体テストの `frontend/src/lib/messages.spec.ts`: 数字と単位の間の空白。
-- `pnpm run lint` の `frontend/scripts/check-markup.ts`: `text-wrap: balance`・`pretty`・`word-break: auto-phrase`・`placeholder`。auto-phrase・placeholder を使うときは、スクリプトの中のそれぞれの許可リスト (`ALLOWED_AUTO_PHRASE`・`ALLOWED_PLACEHOLDERS`) に足す。
+- `pnpm run lint` の `frontend/scripts/check-markup.ts`: `text-wrap: balance`・`pretty`・`word-break: auto-phrase` (`break-phrase` を含む)・`placeholder`。auto-phrase・placeholder を使うときは、スクリプトの中のそれぞれの許可リスト (`ALLOWED_AUTO_PHRASE`・`ALLOWED_PLACEHOLDERS`) に足す。
 - アイコンと文字の縦のずれ (`ui-preferences` skill の `scripts/measure-icon-text.mjs`) は、画面を撮って測るので lint に入れない。アイコンと文字を並べる所を作る・変えたときに流す。
 
 ### E2E (Playwright)

@@ -231,6 +231,11 @@
 	@apply shadow-soft dark:border dark:shadow-none;
 }
 
+/* タグや部品で決まらない短い文 (一覧の行のリンク) を、文節の切れ目で折る。base 層の auto-phrase と同じ目的。 */
+@utility break-phrase {
+	word-break: auto-phrase;
+}
+
 /* 画面遷移中のインジケーター (navigation-progress.svelte)。残り時間は分からないため、
  * 進捗ではなく右へ流れ続けるバーにする。 */
 @keyframes nav-progress {
@@ -272,6 +277,41 @@
 	   左右の safe area をここでまとめて避ける。固定配置の要素 (body の余白が効かない) は各部品で避ける。 */
 	body {
 		@apply bg-background px-safe text-foreground;
+	}
+	/* 題・ボタン・ラベルなどの短い文だけ、語の途中で折り返さず文節の切れ目で折る (「パスワ／ード」にしない)。
+	   説明文などのまとまった文は、文節で折ると行ごとに右端が空いてでこぼこになるので、通常の折り返しのままにする。
+	   タグや部品で決まらない短い文 (一覧の行のリンク) は、下の `break-phrase` を付ける。
+	   auto-phrase は Chromium 系 (Android の Chrome・PC の Chrome と Edge) だけが効き、
+	   iPhone のアプリ (WKWebView) と Safari は通常の折り返しのまま。 */
+	:where(:lang(ja))
+		:where(
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			button,
+			label,
+			legend,
+			summary,
+			th,
+			dt,
+			option,
+			[role^='menuitem'],
+			[role='option'],
+			[data-slot$='-heading'],
+			[data-slot='button'],
+			[data-slot$='-title'],
+			[data-slot$='-label']
+		) {
+		word-break: auto-phrase;
+	}
+	/* 打っている欄は、打つたびに行の切れ目が動かないよう、label の中にあっても通常の折り返しのままにする。 */
+	textarea,
+	input,
+	[contenteditable] {
+		word-break: normal;
 	}
 	html {
 		@apply font-sans;

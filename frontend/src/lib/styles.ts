@@ -5,9 +5,9 @@ export const PAGE_CLASS = 'mx-auto flex max-w-2xl flex-col px-5';
  * 閲覧ページで使う。 */
 export const SECTION_TITLE_CLASS = 'mb-2 text-sm font-bold text-muted-foreground';
 
-/** カードの中の一覧の1行。設定画面と使い方の目次で使う。 */
+/** カードの中の一覧の1行。設定画面と使い方の目次で使う。行の文言は短い文なので、文節の切れ目で折る (`break-phrase`)。 */
 export const LIST_ROW_CLASS =
-	'flex min-h-13 w-full items-center justify-between gap-2 px-4 py-3 text-left text-base transition-colors outline-none hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50';
+	'flex min-h-13 w-full items-center justify-between gap-2 px-4 py-3 text-left text-base break-phrase transition-colors outline-none hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50';
 
 /** 入力欄 (`Input`) と同じ見た目のネイティブの select。幅は使う側で付ける。管理画面の OCR 上限と、
  * 写真で記録の手帳の年で使う。 */

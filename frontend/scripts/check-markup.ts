@@ -4,6 +4,7 @@
 //   使う所を残さない。shadcn-svelte の部品が既定で付けるので、`components/ui/` も見る。
 // - `word-break: auto-phrase`: 題・ボタン・ラベルなどの短い文の要素にだけ当てる。当たる要素は選択子から
 //   機械では決めきれないので、使う所を ALLOWED_AUTO_PHRASE に挙げ、足すときに人が確かめる。
+//   同じ指定のユーティリティ `break-phrase` (layout.css) も、付けた所を同じリストで見る。
 // - `placeholder`: 使わない。例外にする欄は ALLOWED_PLACEHOLDERS に、理由を AGENTS.md に書く。
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -13,13 +14,15 @@ import { REPO_ROOT } from './repo-paths.ts';
 const SRC_DIR = join(REPO_ROOT, 'frontend', 'src');
 const IGNORED_PREFIXES = ['lib/paraglide/', 'lib/api/schema.d.ts'];
 
-// `auto-phrase` を置いてよいファイル (src/ からのパス)。今は無い。
-const ALLOWED_AUTO_PHRASE: string[] = [];
+// `auto-phrase`・`break-phrase` を置いてよいファイル (src/ からのパス)。
+// - routes/layout.css: 見出し・ボタン・ラベル・メニューの項目などの要素と、`break-phrase` の定義。
+// - lib/styles.ts: 一覧の行 (LIST_ROW_CLASS)。行の文言は設定の項目名と使い方の題で、短い文だけ。
+const ALLOWED_AUTO_PHRASE: string[] = ['routes/layout.css', 'lib/styles.ts'];
 // `placeholder` を置いてよいファイル (src/ からのパス)。今は無い。
 const ALLOWED_PLACEHOLDERS: string[] = [];
 
 const TEXT_WRAP_RE = /\btext-(?:balance|pretty)\b|text-wrap(?:-style)?:\s*(?:balance|pretty)/g;
-const AUTO_PHRASE_RE = /auto-phrase/g;
+const AUTO_PHRASE_RE = /auto-phrase|\bbreak-phrase\b/g;
 // 要素の属性の `placeholder` (値の有無・引用符の有無・Svelte の省略形 `{placeholder}` を問わない)。
 // Tailwind の `placeholder:`・`data-[placeholder]:` と `data-placeholder` は除く。`<script>`・`<style>` の中は見ない (下で空白にする)。
 const PLACEHOLDER_RE = /(?<![\w$:.[-])placeholder(?![\w:\]-])/g;
@@ -55,8 +58,8 @@ for (const entry of readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' }))
 	if (!ALLOWED_AUTO_PHRASE.includes(path)) {
 		report(
 			AUTO_PHRASE_RE,
-			() =>
-				'auto-phrase (短い文の要素だけに当たるか確かめ、ALLOWED_AUTO_PHRASE に足す。全体や説明文には当てない)'
+			(match) =>
+				`${match} (短い文の要素だけに当たるか確かめ、ALLOWED_AUTO_PHRASE に足す。全体や説明文には当てない)`
 		);
 	}
 	if (/\.(svelte|html)$/.test(path) && !ALLOWED_PLACEHOLDERS.includes(path)) {
