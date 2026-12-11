@@ -603,7 +603,7 @@
 					<ChevronRightIcon
 						size={16}
 						strokeWidth={2.2}
-						class="text-subtle-foreground"
+						class="shrink-0 text-subtle-foreground"
 						aria-hidden="true"
 					/>
 				</a>
@@ -614,7 +614,7 @@
 						<ChevronRightIcon
 							size={16}
 							strokeWidth={2.2}
-							class="text-subtle-foreground"
+							class="shrink-0 text-subtle-foreground"
 							aria-hidden="true"
 						/>
 					</a>
@@ -681,7 +681,7 @@
 						<ChevronRightIcon
 							size={16}
 							strokeWidth={2.2}
-							class="text-subtle-foreground"
+							class="shrink-0 text-subtle-foreground"
 							aria-hidden="true"
 						/>
 					</a>
@@ -696,7 +696,7 @@
 						<ExternalLinkIcon
 							size={16}
 							strokeWidth={2.2}
-							class="text-subtle-foreground"
+							class="shrink-0 text-subtle-foreground"
 							aria-hidden="true"
 						/>
 					</a>
