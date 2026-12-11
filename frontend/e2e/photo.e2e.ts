@@ -778,17 +778,21 @@ test.describe('写真の拡大', () => {
 	}
 
 	/**
-	 * 写真の拡大率と移動量が `expected` になるのを待つ。移動量は 1px 未満の差を許す。拡大の中心にする指の位置を、
-	 * ブラウザーによっては整数の px に丸めて渡し (Firefox)、拡大率の分だけ広がった差が小数第1位の丸めを超えるため。
+	 * 写真の拡大率と移動量が `expected` になるのを待つ。Chromium 以外では移動量の 1px 未満の差を許す。拡大の中心にする
+	 * 指の位置を、Firefox は整数の px に丸めて渡し、拡大率の分だけ広がった差が小数第1位の丸めを超えるため。
 	 */
 	async function expectTransform(
 		photo: Locator,
 		expected: { scale: number; x: number; y: number }
 	): Promise<void> {
+		const tolerance = photo.page().context().browser()?.browserType().name() === 'chromium' ? 0 : 1;
 		await expect
 			.poll(async () => {
 				const actual = await photoTransform(photo);
-				const near = Math.abs(actual.x - expected.x) < 1 && Math.abs(actual.y - expected.y) < 1;
+				const near =
+					tolerance > 0 &&
+					Math.abs(actual.x - expected.x) < tolerance &&
+					Math.abs(actual.y - expected.y) < tolerance;
 				return near ? { ...actual, x: expected.x, y: expected.y } : actual;
 			})
 			.toEqual(expected);

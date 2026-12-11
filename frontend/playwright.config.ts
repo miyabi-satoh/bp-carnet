@@ -76,8 +76,8 @@ export default defineConfig({
 		{
 			name: 'e2e',
 			testMatch: '**/*.e2e.{ts,js}',
-			// ADR: 主な利用者はスマートフォンで使うため、スマホの幅を既定にする。Pixel なのは、
-			// iPhone の端末定義が WebKit を要し、ブラウザを Chromium だけで済ませられなくなるため。
+			// ADR: 主な利用者はスマートフォンで使うため、スマホの幅を既定にする。Pixel なのは、iPhone の端末定義が
+			// WebKit を要するため。WebKit の画面は、iOS のアプリの UI テストが通す (docs/supported-environments.md)。
 			use: {
 				...devices['Pixel 7'],
 				storageState: ADMIN_STORAGE_STATE,
