@@ -91,12 +91,12 @@ function seedUser(dbPath: string): void {
 
 /** 受けた中断の合図の数。合図では node を落とさず、動いている子を止めて片付けへ進む。 */
 let signals = 0;
-/** 片付けを始めた時点の `signals`。これより多ければ、片付けの途中で止められた。 */
+/** 作り直しを始めた時点の `signals`。これより多ければ、作り直しの途中で止められた。 */
 let signalsAtCleanup: number | undefined;
 /** 動いている子。合図を受けたら止める。 */
 let current: ChildProcess | undefined;
 
-/** 手順を打ち切るか。片付けの間は、片付けを始めてから届いた合図だけを見る。 */
+/** 手順を打ち切るか。作り直しの間は、作り直しを始めてから届いた合図だけを見る。 */
 function stopRequested(): boolean {
 	return signals > (signalsAtCleanup ?? 0);
 }
@@ -160,7 +160,7 @@ async function bootInJapanese(simulator: string): Promise<void> {
 	await run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
 }
 
-/** 公開版の画面に作り直す (`just app-sync` と同じ)。片付けの途中で合図を受けたら、作り直しを止めて失敗にする。 */
+/** 公開版の画面に作り直す (`just app-sync` と同じ)。途中で合図を受けたら、作り直しを止めて失敗にする。 */
 async function restorePublicBuild(): Promise<void> {
 	const env = { ...process.env };
 	delete env.VITE_APP_API_ORIGIN;
@@ -252,13 +252,13 @@ async function main(): Promise<number> {
 		console.error('中断したので、残りの手順を飛ばして片付ける');
 		code = 130;
 	} finally {
-		// ADR: 片付けは、前の手順が落ちても中断されても、それぞれ試す。片付けの途中の合図では、作り直しを止める。
-		signalsAtCleanup = signals;
+		// ADR: 片付けは、前の手順が落ちても中断されても、それぞれ試す。作り直しの途中の合図では、作り直しを止める。
 		try {
 			await backend.stop();
 		} catch (err) {
 			console.error('使い捨ての backend を止められなかった', err);
 		}
+		signalsAtCleanup = signals;
 		try {
 			await restorePublicBuild();
 		} catch (err) {
@@ -267,7 +267,8 @@ async function main(): Promise<number> {
 				'公開版の画面に戻せなかった。アーカイブの前に just app-sync で作り直す',
 				...(err instanceof Interrupted ? [] : [err])
 			);
-			if (code === 0) code = 1;
+			if (err instanceof Interrupted) code = 130;
+			else if (code === 0) code = 1;
 		}
 	}
 	return code;
@@ -277,8 +278,9 @@ process.chdir(FRONTEND_DIR);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
 	process.on(signal, () => {
 		signals += 1;
-		// 端末の Ctrl-C (SIGINT) は子にも届くので、送り直さない (二度届くと、xcodebuild は片付けずに止まる)。
-		if (signal !== 'SIGINT') current?.kill('SIGINT');
+		// ADR: 止め方は、端末の Ctrl-C と SIGTERM を扱う。端末の Ctrl-C (SIGINT) と端末を閉じたとき (SIGHUP) は
+		// 子にも届くので、送り直さない (二度届くと、xcodebuild は片付けずに止まる)。
+		if (signal === 'SIGTERM') current?.kill('SIGINT');
 	});
 }
 main().then(
