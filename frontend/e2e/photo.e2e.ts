@@ -735,6 +735,12 @@ test('血圧計の読み取りで、同じ日時・同じ値の記録がすで�
 const TWO_FINGER_SKIP_REASON = '2本の指の操作は Chromium の CDP でしか送れない';
 
 test.describe('写真の拡大', () => {
+	/** 流しているブラウザー。`expectTransform` が許す差を決める。 */
+	let currentBrowser = '';
+	test.beforeEach(({ browserName }) => {
+		currentBrowser = browserName;
+	});
+
 	/** ダブルタップとみなす間隔 (photo-zoom.svelte.ts の DOUBLE_TAP_MS) より長く待つ時間。 */
 	const AFTER_DOUBLE_TAP_WINDOW_MS = 400;
 
@@ -785,7 +791,7 @@ test.describe('写真の拡大', () => {
 		photo: Locator,
 		expected: { scale: number; x: number; y: number }
 	): Promise<void> {
-		const tolerance = photo.page().context().browser()?.browserType().name() === 'chromium' ? 0 : 1;
+		const tolerance = currentBrowser === 'chromium' ? 0 : 1;
 		await expect
 			.poll(async () => {
 				const actual = await photoTransform(photo);

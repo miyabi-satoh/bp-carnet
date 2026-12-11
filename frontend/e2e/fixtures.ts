@@ -66,11 +66,11 @@ export const test = base.extend<{
 	throwawayUser: ThrowawayUser;
 }>({
 	failOnCspViolation: [
-		async ({ context }, use) => {
+		async ({ context, browserName }, use) => {
 			const violations: string[] = [];
 			// Chromium は違反をコンソールのエラーに出す。ほかのブラウザーは出し方が違うので、
 			// `securitypolicyviolation` を受けてコンソールのエラーに書く (Chromium で足すと1件が2回数えられる)。
-			if (context.browser()?.browserType().name() !== 'chromium') {
+			if (browserName !== 'chromium') {
 				await context.addInitScript(() => {
 					document.addEventListener('securitypolicyviolation', (event) => {
 						console.error(

@@ -374,7 +374,7 @@ fly ssh console --app <app> --pty -C "setpriv --reuid=10001 --regid=10001 --clea
 ##### E2E を当てる
 
 Mac から、検証用の管理者で流す。検証用は 512MB なので、Playwright の既定の同時数だと OOM で強制終了される。`--workers=2` を付ける。
-ブラウザーの project は `--project` で1つずつ流す。検証用では接続元を project ごとに分けて数えないので、並べるとメールの送信などの回数の上限に、2つの分が合わせて当たる (`frontend/playwright.config.ts` の `CLIENT_IPS`)。
+ブラウザーの project は `--project` で1つずつ流す。検証用では接続元を project ごとに分けて数えないので、並べるとログインなどの回数の上限に、2つの分が合わせて当たる (`frontend/playwright.config.ts` の `CLIENT_IPS`)。
 パスワードはコマンドの引数に書かず、環境変数で渡す (`ps` に出るため)。
 
 ```sh
