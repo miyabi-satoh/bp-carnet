@@ -92,13 +92,13 @@ function seedUser(dbPath: string): void {
 /** 受けた中断の合図の数。合図では node を落とさず、動いている子を止めて片付けへ進む。 */
 let signals = 0;
 /** 作り直しを始めた時点の `signals`。これより多ければ、作り直しの途中で止められた。 */
-let signalsAtCleanup: number | undefined;
+let signalsAtRestore: number | undefined;
 /** 動いている子。合図を受けたら止める。 */
 let current: ChildProcess | undefined;
 
 /** 手順を打ち切るか。作り直しの間は、作り直しを始めてから届いた合図だけを見る。 */
 function stopRequested(): boolean {
-	return signals > (signalsAtCleanup ?? 0);
+	return signals > (signalsAtRestore ?? 0);
 }
 
 /** 中断で手順を打ち切ったことを示す。中断は落ちたのではないので、スタックを出さない。 */
@@ -258,7 +258,7 @@ async function main(): Promise<number> {
 		} catch (err) {
 			console.error('使い捨ての backend を止められなかった', err);
 		}
-		signalsAtCleanup = signals;
+		signalsAtRestore = signals;
 		try {
 			await restorePublicBuild();
 		} catch (err) {
@@ -267,19 +267,21 @@ async function main(): Promise<number> {
 				'公開版の画面に戻せなかった。アーカイブの前に just app-sync で作り直す',
 				...(err instanceof Interrupted ? [] : [err])
 			);
-			if (err instanceof Interrupted) code = 130;
-			else if (code === 0) code = 1;
+			if (code === 0) code = 1;
 		}
 	}
+	// 中断したら、テストが通っていても 130 にする (落ちたテストの終了コードは残す)。
+	if (signals > 0 && code === 0) code = 130;
 	return code;
 }
 
 process.chdir(FRONTEND_DIR);
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 	process.on(signal, () => {
 		signals += 1;
-		// ADR: 止め方は、端末の Ctrl-C と SIGTERM を扱う。端末の Ctrl-C (SIGINT) と端末を閉じたとき (SIGHUP) は
-		// 子にも届くので、送り直さない (二度届くと、xcodebuild は片付けずに止まる)。
+		// ADR: 止め方は、端末の Ctrl-C と SIGTERM を扱う。端末を閉じたとき (SIGHUP) は、片付けの出力を見る先が
+		// 無いので扱わず、既定どおり落ちる。端末の Ctrl-C は子にも届くので、送り直さない (二度届くと、xcodebuild
+		// は片付けずに止まる)。
 		if (signal === 'SIGTERM') current?.kill('SIGINT');
 	});
 }
