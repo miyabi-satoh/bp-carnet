@@ -55,7 +55,8 @@ function pickSimulator(): string {
 	const version = (runtime: string) =>
 		(runtime.match(/iOS-(\d+)-(\d+)/) ?? []).slice(1).map(Number);
 	const runtimes = Object.keys(list.devices)
-		.filter((runtime) => runtime.includes('.iOS-'))
+		// 機種ごとのランタイム (`iOS-27-2-iPhone19-4` など) は外し、ふつうのものから選ぶ。
+		.filter((runtime) => /\.iOS-\d+-\d+$/.test(runtime))
 		.sort((a, b) => {
 			const [am, an] = version(a);
 			const [bm, bn] = version(b);
@@ -94,6 +95,19 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv = process.e
 
 /** 中断されたか。合図を受けても node は落とさず、子 (同じ合図を受けて終わる) の後に片付けへ進む。 */
 let interrupted = false;
+/** 公開版の画面に作り直している間か。このときの合図では、作り直しを諦めて終わる。 */
+let restoring = false;
+
+/**
+ * 中断されていれば、次の手順へ進まずに片付けへ移る。同期で子を待つ間に届いた合図は、イベントループに
+ * 戻るまで受け取られないので、先に一度戻る。
+ */
+async function stopIfInterrupted(): Promise<void> {
+	await new Promise((resolve) => setImmediate(resolve));
+	if (!interrupted) return;
+	console.error('中断したので、残りの手順を飛ばして片付ける');
+	throw new Error('中断しました');
+}
 
 /** シミュレーターを起動し、言語が日本語でなければ日本語にして起動し直す。 */
 function bootInJapanese(simulator: string): void {
@@ -125,7 +139,7 @@ function restorePublicBuild(): void {
 	run('pnpm', ['exec', 'cap', 'sync', 'ios'], env);
 }
 
-/** xcodebuild を流し、終了コードを返す。中断されたら止める。 */
+/** xcodebuild を流し、終了コードを返す。中断されて止めたら 130。 */
 function runXcodebuild(args: string[]): Promise<number> {
 	return new Promise((resolve, reject) => {
 		const child = spawn('xcodebuild', args, {
@@ -137,12 +151,16 @@ function runXcodebuild(args: string[]): Promise<number> {
 				TEST_RUNNER_E2E_PASSWORD: PASSWORD
 			}
 		});
-		const stop = () => child.kill('SIGINT');
+		let stopped = false;
+		const stop = () => {
+			stopped = true;
+			child.kill('SIGINT');
+		};
 		for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, stop);
 		child.on('error', reject);
 		child.on('exit', (code) => {
 			for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.off(signal, stop);
-			resolve(interrupted ? 130 : (code ?? 1));
+			resolve(stopped ? 130 : (code ?? 1));
 		});
 	});
 }
@@ -181,10 +199,14 @@ async function main(): Promise<number> {
 	);
 	try {
 		seedUser(backend.dbPath);
+		await stopIfInterrupted();
 		// アプリの Google・LINE の設定は、公開版と同じ値のまま (承認の画面まで進まないので変えなくてよい)。
 		run('pnpm', ['run', 'build'], { ...process.env, VITE_APP_API_ORIGIN: backend.baseURL });
+		await stopIfInterrupted();
 		run('pnpm', ['exec', 'cap', 'sync', 'ios']);
+		await stopIfInterrupted();
 		bootInJapanese(simulator);
+		await stopIfInterrupted();
 		rmSync(RESULT_BUNDLE, { recursive: true, force: true });
 		mkdirSync(path.dirname(RESULT_BUNDLE), { recursive: true });
 		const code = await runXcodebuild([
@@ -208,14 +230,28 @@ async function main(): Promise<number> {
 		}
 		return code;
 	} finally {
-		await backend.stop();
-		restorePublicBuild();
+		// 片付けの失敗で、テストの結果を上書きしない。
+		try {
+			await backend.stop();
+		} catch (err) {
+			console.error('使い捨ての backend を止められなかった', err);
+		}
+		restoring = true;
+		try {
+			restorePublicBuild();
+		} catch (err) {
+			console.error('公開版の画面に戻せなかった。just app-sync で作り直す', err);
+		}
 	}
 }
 
 process.chdir(FRONTEND_DIR);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
 	process.on(signal, () => {
+		if (restoring) {
+			console.error('作り直しを途中で止めた。アーカイブの前に just app-sync で作り直す');
+			process.exit(130);
+		}
 		interrupted = true;
 	});
 }
@@ -225,6 +261,6 @@ main().then(
 	},
 	(err) => {
 		console.error(err);
-		process.exitCode = 1;
+		process.exitCode = interrupted ? 130 : 1;
 	}
 );
