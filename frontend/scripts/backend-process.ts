@@ -102,11 +102,12 @@ async function killAndWait(proc: ChildProcess, timeoutMs = 5000): Promise<void> 
  * `env` は実行環境の環境変数に上書きして渡す。
  * `extraConfig` は config.toml の末尾にそのまま足す TOML の断片
  * (写真の読み取り・買い足しに要る `[ocr]` を差し込むのに使う)。
+ * `serverConfig` は `[server]` の表の末尾に足す TOML の行。
  */
 export async function startBackend(
 	tmpPrefix: string,
 	env: Record<string, string> = {},
-	{ extraConfig }: { extraConfig?: string } = {}
+	{ extraConfig, serverConfig }: { extraConfig?: string; serverConfig?: string } = {}
 ): Promise<Backend> {
 	const port = await getFreePort();
 	const home = mkdtempSync(path.join(tmpdir(), tmpPrefix));
@@ -119,7 +120,7 @@ export async function startBackend(
 		mailSink = await startMailSink(mailDir);
 		writeFileSync(
 			path.join(home, 'config.toml'),
-			`[server]\nbind = "127.0.0.1"\nport = ${port}\npublic_url = "${baseURL}"\ncontact_url = "https://example.com/contact/"\n\n[log]\nfilter = "info"\noutput = "stdout"\n\n[session]\nsecret = ""\nsecure_cookie = false\nexpiry_days = 14\n\n[mail]\nhost = "127.0.0.1"\nport = ${mailSink.port}\ntls = "none"\nfrom = "BP Carnet <noreply@example.com>"\n\n${extraConfig ?? ''}`
+			`[server]\nbind = "127.0.0.1"\nport = ${port}\npublic_url = "${baseURL}"\ncontact_url = "https://example.com/contact/"\n${serverConfig ? `${serverConfig}\n` : ''}\n[log]\nfilter = "info"\noutput = "stdout"\n\n[session]\nsecret = ""\nsecure_cookie = false\nexpiry_days = 14\n\n[mail]\nhost = "127.0.0.1"\nport = ${mailSink.port}\ntls = "none"\nfrom = "BP Carnet <noreply@example.com>"\n\n${extraConfig ?? ''}`
 		);
 		proc = spawn(BIN_PATH, [], {
 			env: { ...process.env, ...env, BP_CARNET_HOME: home },

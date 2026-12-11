@@ -18,6 +18,14 @@ function ignoreHTTPSErrors(): boolean {
 	return process.env.E2E_IGNORE_HTTPS_ERRORS === '1';
 }
 
+/**
+ * ブラウザーの project ごとに名乗る接続元 (文書用のアドレス、RFC 5737)。backend は接続元ごとにメールの送信などの
+ * 回数を数えるので、project が同じ backend に並んで当たると、合わせた回数で上限に届く。使い捨ての backend
+ * (`just e2e-local`) は 127.0.0.1 を信頼済みのプロキシとして `X-Forwarded-For` を読み、project ごとに分けて数える。
+ * 起動済みのサーバー (`just e2e`) は読まないので、上限に当たるときは `--project` で1つずつ流す。
+ */
+const CLIENT_IPS = { chromium: '192.0.2.1', firefox: '192.0.2.2' } as const;
+
 export default defineConfig({
 	// 落ちたテストを2回まで流し直す (`npm init playwright` のひな形が CI で使う回数)。手元の検査もエージェントが流すので CI と分けない。
 	// 流し直して通ったテストは、list の最後の集計に `N flaky` と出る。GitHub Actions では github の reporter が注記にする
@@ -60,13 +68,37 @@ export default defineConfig({
 	// setupプロジェクトが一度だけログインしてstorageStateを保存し、e2eプロジェクトはそれを使い回す
 	// (未ログイン状態が要るテストはファイル側でstorageStateを空に上書きする、→ auth.e2e.ts)。
 	projects: [
-		{ name: 'setup', testMatch: '**/*.setup.ts' },
+		{
+			name: 'setup',
+			testMatch: '**/*.setup.ts',
+			use: { extraHTTPHeaders: { 'X-Forwarded-For': CLIENT_IPS.chromium } }
+		},
 		{
 			name: 'e2e',
 			testMatch: '**/*.e2e.{ts,js}',
-			// ADR: 主な利用者はスマートフォンで使うため、スマホの幅を既定にする。Pixel なのは、
-			// iPhone の端末定義が WebKit を要し、ブラウザを Chromium だけで済ませられなくなるため。
-			use: { ...devices['Pixel 7'], storageState: ADMIN_STORAGE_STATE },
+			// ADR: 主な利用者はスマートフォンで使うため、スマホの幅を既定にする。Pixel なのは、iPhone の端末定義が
+			// WebKit を要し、WebKit の project を足さずにスマホの幅で流せるため。
+			use: {
+				...devices['Pixel 7'],
+				storageState: ADMIN_STORAGE_STATE,
+				extraHTTPHeaders: { 'X-Forwarded-For': CLIENT_IPS.chromium }
+			},
+			dependencies: ['setup']
+		},
+		{
+			// ADR: 載せるブラウザーのうち Firefox は、Chromium・WebKit とエンジン (Gecko) が違うため、同じ e2e を通す
+			// (docs/supported-environments.md「今の動作環境」)。Playwright の Firefox はスマホの端末定義
+			// (`isMobile`) を持たないので、デスクトップの定義に Pixel 7 の画面の大きさとタッチを重ねて、上と同じ幅で流す。
+			name: 'e2e-firefox',
+			testMatch: '**/*.e2e.{ts,js}',
+			use: {
+				...devices['Desktop Firefox'],
+				viewport: devices['Pixel 7'].viewport,
+				deviceScaleFactor: devices['Pixel 7'].deviceScaleFactor,
+				hasTouch: true,
+				storageState: ADMIN_STORAGE_STATE,
+				extraHTTPHeaders: { 'X-Forwarded-For': CLIENT_IPS.firefox }
+			},
 			dependencies: ['setup']
 		}
 	]

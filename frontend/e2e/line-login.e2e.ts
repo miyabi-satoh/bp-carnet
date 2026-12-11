@@ -122,11 +122,26 @@ test.describe('LINE の内蔵ブラウザで開いたとき (docs/authentication
 	test.use({
 		userAgent:
 			'Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.0.0',
-		permissions: ['clipboard-read', 'clipboard-write']
+		// Playwright の Firefox は、クリップボードの読み取りの許可を与えられない。
+		permissions: async ({ browserName }, use) =>
+			use(browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [])
 	});
 
-	test('LINE・Google のボタンの代わりに案内を出し、リンクをコピーできる', async ({ page }) => {
+	test('LINE・Google のボタンの代わりに案内を出し、リンクをコピーできる', async ({
+		page,
+		browserName
+	}) => {
 		await mockAuthProviders(page, { lineEnabled: true, googleEnabled: true });
+		// クリップボードを読めないブラウザーでは、書き込んだ文字列を控えて確かめる。書き込み自体は本物に通す。
+		if (browserName !== 'chromium') {
+			await page.addInitScript(() => {
+				const writeText = navigator.clipboard.writeText.bind(navigator.clipboard);
+				navigator.clipboard.writeText = async (text) => {
+					await writeText(text);
+					(window as unknown as { copiedText: string }).copiedText = text;
+				};
+			});
+		}
 		const login = new LoginPage(page);
 		await login.open();
 
@@ -136,8 +151,9 @@ test.describe('LINE の内蔵ブラウザで開いたとき (docs/authentication
 
 		await login.copyLinkButton.click();
 		await expect(login.copiedNotice).toBeVisible();
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-			new URL('/login', page.url()).href
+		const copied = await page.evaluate(() =>
+			'copiedText' in window ? String(window.copiedText) : navigator.clipboard.readText()
 		);
+		expect(copied).toBe(new URL('/login', page.url()).href);
 	});
 });

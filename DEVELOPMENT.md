@@ -24,7 +24,7 @@ BP Carnet の開発の手順。Rust (axum) の backend が SvelteKit (SPA) の f
 コマンドランナーに [just](https://github.com/casey/just) を使う (`brew install just` または `cargo install just`)。
 
 ```sh
-just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium をインストール
+just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium・Firefox をインストール
 ```
 
 push の前に整形 (`just fmt-check`) を確かめる pre-push フックに
@@ -374,12 +374,14 @@ fly ssh console --app <app> --pty -C "setpriv --reuid=10001 --regid=10001 --clea
 ##### E2E を当てる
 
 Mac から、検証用の管理者で流す。検証用は 512MB なので、Playwright の既定の同時数だと OOM で強制終了される。`--workers=2` を付ける。
+ブラウザーの project は `--project` で1つずつ流す。検証用では接続元を project ごとに分けて数えないので、並べるとログインなどの回数の上限に、2つの分が合わせて当たる (`frontend/playwright.config.ts` の `CLIENT_IPS`)。
 パスワードはコマンドの引数に書かず、環境変数で渡す (`ps` に出るため)。
 
 ```sh
 cd frontend
 export E2E_BASE_URL=https://<検証用の app>.fly.dev E2E_ADMIN_USER=<管理者のユーザー ID> E2E_ADMIN_PASSWORD=<管理者のパスワード>
-pnpm exec playwright test --workers=2
+pnpm exec playwright test --workers=2 --project=e2e
+pnpm exec playwright test --workers=2 --project=e2e-firefox
 ```
 
 - `pwa.e2e.ts`「Service Worker が有効になり…」は、起動直後の Machine (512MB) だと 5 秒以内に有効にならず失敗することがある。本番の Chrome の DevTools で Service Worker が有効なら、時間がかかっただけと見てよい。

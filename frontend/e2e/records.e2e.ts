@@ -1,6 +1,6 @@
 // 記録の登録・編集・削除と、入力の誤り。共有の管理者で流す。
 // 既存の環境の記録と見分けるため、テストが作る記録のメモには一意な値を入れる。
-import type { Page, Response } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 import {
 	createRecordByApi,
 	deleteRecordByApi,
@@ -372,8 +372,11 @@ test('必須の欄が空のままでは送れず、ブラウザの検証が止�
 
 	// シートは開いたままで、空の欄が未入力として弾かれている (吹き出しは操作できないので validity で見る)。
 	await expect(sheet.root).toBeVisible();
-	await expect(sheet.fields.systolic).toHaveJSProperty('validity.valueMissing', true);
-	await expect(sheet.fields.diastolic).toHaveJSProperty('validity.valueMissing', false);
+	// FIX: `toHaveJSProperty('validity.valueMissing', ...)` は、Playwright の Firefox ではページごと落ちる。
+	const valueMissing = (field: Locator) =>
+		field.evaluate((input: HTMLInputElement) => input.validity.valueMissing);
+	expect(await valueMissing(sheet.fields.systolic)).toBe(true);
+	expect(await valueMissing(sheet.fields.diastolic)).toBe(false);
 	// ブラウザが送信の前に止めるので、送信してから出す自前のエラーには届かない。
 	await expect(sheet.fields.systolic).not.toHaveAttribute('aria-invalid', 'true');
 	await expect(

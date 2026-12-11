@@ -66,9 +66,19 @@ export const test = base.extend<{
 	throwawayUser: ThrowawayUser;
 }>({
 	failOnCspViolation: [
-		async ({ context }, use) => {
+		async ({ context, browserName }, use) => {
 			const violations: string[] = [];
-			// Chromium は違反をコンソールのエラーに出す。
+			// Chromium は違反をコンソールのエラーに出す。ほかのブラウザーは出し方が違うので、
+			// `securitypolicyviolation` を受けてコンソールのエラーに書く (Chromium で足すと1件が2回数えられる)。
+			if (browserName !== 'chromium') {
+				await context.addInitScript(() => {
+					document.addEventListener('securitypolicyviolation', (event) => {
+						console.error(
+							`Content Security Policy: ${event.effectiveDirective} ${event.blockedURI}`
+						);
+					});
+				});
+			}
 			context.on('console', (message) => {
 				if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
 					violations.push(message.text());

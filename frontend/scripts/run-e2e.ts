@@ -78,7 +78,13 @@ function runPlaywright(baseURL: string, storageState: string, mailDir: string): 
 				...(HELP_SHOTS ? { E2E_HELP_SHOTS: '1' } : {})
 			}
 		};
-		const args = ['exec', 'playwright', 'test', ...(HELP_SHOTS ? ['e2e/help.e2e.ts'] : [])];
+		// 使い方の画像は、既定の端末 (スマホの幅の Chromium) の e2e プロジェクトでだけ撮る。
+		const args = [
+			'exec',
+			'playwright',
+			'test',
+			...(HELP_SHOTS ? ['e2e/help.e2e.ts', '--project=e2e'] : [])
+		];
 		// Windows の pnpm は pnpm.cmd なので、shell を通さないと解決できない。shell を通すときに
 		// 引数を配列で渡すと Node が DEP0190 で警告するので、1本のコマンドにする (引数は固定)。
 		const child = IS_WINDOWS
@@ -184,7 +190,11 @@ async function runWithBackend(): Promise<number> {
 			OCR_OUTPUT_USD_PER_MILLION_TOKENS: '',
 			OCR_JPY_PER_USD: ''
 		},
-		{ extraConfig: E2E_OCR_CONFIG }
+		{
+			extraConfig: E2E_OCR_CONFIG,
+			// ブラウザーの project ごとに接続元を分けて数えさせる (playwright.config.ts の CLIENT_IPS)。
+			serverConfig: 'trusted_proxies = ["127.0.0.1"]'
+		}
 	);
 	try {
 		seedAdmin(backend.dbPath);
