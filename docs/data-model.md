@@ -5,16 +5,16 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 ## 全体の約束
 
 - 接続の設定 (`src/db.rs`)
-  - WAL・`synchronous = NORMAL`・`foreign_keys = ON`・`secure_delete = ON` (消した行の中身を 0 で上書きする)。
+  - WAL・`synchronous = NORMAL`・`foreign_keys = ON`・`secure_delete = ON` (消した行の内容を 0 で上書きする)。
   - 外部キーの `ON DELETE CASCADE` / `SET NULL` は、この `foreign_keys = ON` を前提にしている。
 - 日時は TEXT に UTC の RFC3339 文字列で持つ。期限・期間の判定は文字列の大小で比べる。
   - `bp_records.measured_at` は秒精度 (`2026-09-06T22:15:00Z`)。書き込みは `src/local_time.rs` を通す。
-  - ほかの日時はミリ秒精度 (`2026-09-06T22:15:00.000Z`)。SQL では `strftime('%Y-%m-%dT%H:%M:%fZ', ...)`、Rust では `payments::format_sql` で作る。
+  - ほかの日時はミリ秒精度 (`2026-09-06T22:15:00.000Z`)。SQL では `strftime('%Y-%m-%dT%H:%M:%fZ', ...)`、Rust では `payments::format_sql` で作成する。
   - 大小で比べるので、同じ列に秒とミリ秒の形を混ぜない。
 - 真偽値は INTEGER の 0 / 1。
 - 金額は INTEGER の円 (`*_yen`) か、1/1000 円 (`*_milli_yen`)。読み取りの費用は1回が数円未満なので、累計や残りは milli-yen で持つ。
 - ユーザーのタイムゾーンでの日付・時刻は DB に持たない。API の入出力でだけ `users.timezone` で変換する。
-- セッションのテーブルは `tower-sessions-sqlx-store` が作る (`migrations/` には無い)。
+- セッションのテーブルは `tower-sessions-sqlx-store` が作成する (`migrations/` にはない)。
 
 ## テーブル
 
@@ -52,8 +52,8 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
   - `ocr_budget_yen`: 無料の枠の上限 (円)。NULL は設定の既定値、負の値は無制限、0 は使えない。
   - `ocr_spent_milli_yen`: 無料の枠から使った累計。
   - `ocr_consented_at`: 写真を外部の API に送ることへの同意。NULL は未同意。
-  - `apple_app_account_token`: アプリ内課金の appAccountToken (小文字の UUID)。初めて買うときに作る。
-- `terms_version`・`terms_agreed_at`: 同意した利用規約・プライバシーポリシーの版と日時。
+  - `apple_app_account_token`: アプリ内課金の appAccountToken (小文字の UUID)。初めて買うときに作成する。
+- `terms_version`・`terms_agreed_at`: 同意した利用規約・プライバシーポリシーのバージョンと日時。
 - `role` は `user` / `admin`。`frozen = 1` は管理者による凍結。
 
 ### `bp_records`
@@ -62,8 +62,8 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 - 記録が「どの日のものか」は、読むときの `users.timezone` で決まる。タイムゾーンを変えると、日付の境目に近い記録の日付が変わる。
 - `pulse` は NULL 可 (未入力)。`memo` は空文字列が既定で、NULL にしない。
 - 値域 (収縮期 60〜260・拡張期 30〜180・脈拍 30〜220・収縮期 > 拡張期) は DB の制約でなく、`src/validation.rs` で全経路に掛ける。
-- `version`: 直すたびに増やす版番号。直す・消す・取り込むときに、画面を開いた時点の値を送り、合わなければ止める (楽観的な排他)。
-- 消すときは行ごと消す (論理削除は無い)。
+- `version`: 直すたびに増やすバージョン番号。直す・消す・取り込むときに、画面を開いた時点の値を送り、合わなければ止める (楽観的な排他)。
+- 消すときは行ごと消す (論理削除はない)。
 
 ### `oauth_identities`
 
@@ -74,7 +74,7 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 
 - ログインの成功 (`login`) と失敗 (`login_failed`) を1回1行で残す (→ docs/authentication.md「ログインの記録と知らせ」)。90日を過ぎた行は定期処理で消す。
 - `user_id` は、実在しないユーザーIDへの失敗では NULL。
-- `device_hash` は、ウェブの成功だけ。端末の印の Cookie の値の SHA-256。
+- `device_hash` は、ウェブの成功だけ。端末の目印の Cookie の値の SHA-256。
 
 ### `admin_totp`
 
@@ -100,10 +100,10 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
   - 決済の識別子は `stripe_checkout_session_id` か `apple_transaction_id` のどちらか一方だけ (CHECK)。`apple_*` の列はアプリ内課金の行だけが持つ。
   - `revoked_milli_yen` が NULL でなければ、返金などで取り消した購入。
   - `domestic` は買い手が国内か。分からなければ NULL。
-  - ユーザーを消すと `user_id` が NULL になり、トリガー `ocr_quota_grants_clear_orphaned_remaining` が残りを 0 にする。持ち主の無い行は、保存期間を過ぎると定期タスクが消す。
+  - ユーザーを消すと `user_id` が NULL になり、トリガー `ocr_quota_grants_clear_orphaned_remaining` が残りを 0 にする。持ち主のない行は、保存期間を過ぎると定期タスクが消す。
 - `ocr_usage_records`: 読み取りで枠を使うたびに1行。
   - `kind` は `paid` (買った枠) / `sandbox` (Apple の Sandbox で買った枠) / `free` (無料の枠)。
-  - `grant_id` は減らした購入の行。購入の行より長く残ることがあるので外部キーにしない。`domestic` は購入の行から写す。
+  - `grant_id` は減らした購入の行。購入の行より長く残ることがあるので外部キーにしない。`domestic` は購入の行からコピーする。
   - `used_milli_yen` は使った量、`sales_milli_yen` はそれを売値に直した額 (`paid` だけ。ほかは 0)。
   - ユーザーの列は持たない。保存期間を過ぎた行は定期タスクが消す。
 

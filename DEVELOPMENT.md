@@ -27,9 +27,9 @@ BP Carnet の開発の手順。Rust (axum) の backend が SvelteKit (SPA) の f
 just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium・Firefox をインストール
 ```
 
-push の前に整形 (`just fmt-check`) を確かめる pre-push フックに
+push の前に整形 (`just fmt-check`) を確認する pre-push フックに
 [lefthook](https://github.com/evilmartians/lefthook) を使う (`brew install lefthook`)。
-全部の検査 (`just ci`) は、GitHub Actions が PR ごとに流す。
+すべての検査 (`just ci`) は、GitHub Actions が PR ごとに実行する。
 
 ```sh
 just hooks-install   # pre-push フックをセットアップ
@@ -46,53 +46,53 @@ just dev-mail      # backend が送るメールを 127.0.0.1:1025 で受け、da
 
 - `BP_CARNET_HOME` に `data/dev-runtime/` がセットされる (git worktree の中でも元の clone のもの)。
 - `dev-backend` は引数をそのまま bp-carnet 本体に渡す (例: `just dev-backend -v`)。
-- 手元で `just ci` を流すと、`just dev-backend` と同じ debug の実行ファイルと `frontend/build` を作り直す (`e2e-local`)。動かしている dev-backend が落ちることがあるので、流す前に止める。
-- `--create-user` は二重起動のロック (`data/dev-runtime/` を共有した2つ目の起動を止めるもの) より前に処理するので、サーバーが動いていても使える。
+- 手元で `just ci` を実行すると、`just dev-backend` と同じ debug の実行ファイルと `frontend/build` を作成し直す (`e2e-local`)。動かしている dev-backend が落ちることがあるので、実行する前に止める。
+- `--create-user` は二重起動のロック (`data/dev-runtime/` を共有した2つ目の起動を止めるもの) より前に処理するので、サーバーが実行中でも使える。
 
 ### モバイルアプリ (iPhone・iPad)
 
-Xcode と iOS のシミュレータのランタイム (`xcodebuild -downloadPlatform iOS`) が要る。
+Xcode と iOS のシミュレータのランタイム (`xcodebuild -downloadPlatform iOS`) が必要。
 
 ```sh
-just app-sync       # frontend をビルドして mobile/ios へ写す (呼び先は公開 URL)
+just app-sync       # frontend をビルドして mobile/ios へコピーする (呼び先は公開 URL)
 just app-sync-dev   # シミュレータから開発用の backend につなぐ (Google・LINE は .env の開発用のもの)
 ```
 
-写したあとは `mobile/ios/App/App.xcodeproj` を Xcode で開くか、`xcodebuild` でビルドする。
+コピーしたあとは `mobile/ios/App/App.xcodeproj` を Xcode で開くか、`xcodebuild` でビルドする。
 開発用の backend には `localhost` ではなく `127.0.0.1` でつなぐ (`localhost` では読み込めなかった)。
 
-シミュレータで動いている Debug ビルドの画面は、`mobile/scripts/wir.py` で JS を評価して操作・観察できる (Web Inspector のソケットに直接つなぐ。追加のインストールは要らない)。
+シミュレータで実行中の Debug ビルドの画面は、`mobile/scripts/wir.py` で JS を評価して操作・観察できる (Web Inspector のソケットに直接つなぐ。追加のインストールは必要ない)。
 
 ```sh
 mobile/scripts/wir.py 'location.pathname'
 mobile/scripts/wir.py '__h.click("印刷用レポート"); __h.wait(2000).then(() => document.body.innerText)'
-xcrun simctl io booted screenshot shot.png   # 見た目はスクリーンショットで確かめる
+xcrun simctl io booted screenshot shot.png   # 見た目はスクリーンショットで確認する
 ```
 
 - 使える関数 (`__h.click`・`fill`・`pick`・`go`・`wait`) は `mobile/scripts/wir-helpers.js`。
 - iOS の写真・ファイルの選択画面、共有シート、印刷の画面は JS から操作できない。ファイルは `__h.pick` で選んだことにできる。渡すファイルは `mobile/ios/App/App/public/` に置けばアプリから読める (次の `cap sync` で消える)。
 - Xcode 27 のシミュレータでは、座標でタップするツール (AXe 1.8.0) のタップが届かなかった (2026-09-25)。
-- 起動して間もないシミュレータでは、`wir.py` が「時間切れ (app=None …)」で終わることがある。Web Inspector がアプリの一覧を返さないため。数分おいてから流し直すと通った (2026-10-05。その間に Safari の「開発」メニューでシミュレータを開いたので、どちらで通ったかは分けていない)。
+- 起動して間もないシミュレータでは、`wir.py` が「時間切れ (app=None …)」で終わることがある。Web Inspector がアプリの一覧を返さないため。数分おいてから再実行すると通った (2026-10-05。その間に Safari の「開発」メニューでシミュレータを開いたので、どちらで通ったかは分けていない)。
 
 ### sqlx (コンパイル時クエリチェック)
 
 DB アクセスは `sqlx::query!`/`query_as!` 系マクロで書いている。`just sqlx-prepare`
 を実行したときに実際の DB へ接続して SQL を検証し、結果を `.sqlx/` (コミット対象) にオフライン
 キャッシュする。通常のビルド・テスト (`just build`/`just test`/`just ci` 等) はこのキャッシュを
-読むだけなので `.env` 無しで動く (実行時の dotenvy 読み込みも、ファイルが無ければ単に無視される)。
-`.env` があるとマクロは DB を直接読むので、CI の `just ci` は `SQLX_OFFLINE=true` で流し
+読むだけなので `.env` なしで動く (実行時の dotenvy 読み込みも、ファイルがなければ単に無視される)。
+`.env` があるとマクロは DB を直接読むので、CI の `just ci` は `SQLX_OFFLINE=true` で実行し
 (`.github/workflows/ci.yml`)、キャッシュの再生成漏れを止める。
 
-クエリを足す・変えるときは、開発用の DB にマイグレーションを当ててからキャッシュを作り直す:
+クエリを追加する・変えるときは、開発用の DB にマイグレーションを当ててからキャッシュを作成し直す:
 
 ```sh
 mkdir -p "$(just --evaluate data_dir)/dev-runtime"
-just db-migrate    # migrations/ を当てた開発用 DB を作る (新しいマイグレーションを足したときも)
+just db-migrate    # migrations/ を当てた開発用 DB を作成する (新しいマイグレーションを足したときも)
 just sqlx-prepare  # .sqlx/ を再生成する (クエリ変更のたびに実行してコミット)
 ```
 
-作りたての DB では、先に `just dev-backend` を一度起動して止める。セッションの表 (`tower_sessions`) は
-`migrations/` に無く、サーバーの起動時に作られる。無いと、それを読むテストのクエリで `sqlx-prepare` が落ちる。
+作成直後の DB では、先に `just dev-backend` を一度起動して止める。セッションの表 (`tower_sessions`) は
+`migrations/` になく、サーバーの起動時に作成される。ないと、それを読むテストのクエリで `sqlx-prepare` が落ちる。
 
 どちらも `.env` は読まず、`just dev-backend` と同じ DB を渡す。`.env` の `DATABASE_URL` は、
 ビルド (`just dev-backend`・`just test`・`cargo build` など) のときにマクロが読む。git worktree の中でも
@@ -107,26 +107,26 @@ SQL 文字列自体は変えなかった場合、`.sqlx/` が古いままでも�
 (`BP_CARNET_HOME=data/dev-runtime`) と共用する (開発時に触るDBを1つにするため)。
 git worktree の中でも、`just` のコマンドは元の clone の `data/` を使う (`justfile` の `data_dir`)。
 マイグレーションファイルの追加は `cargo sqlx migrate add <name>`。sqlx-cli 自体の
-インストールは `cargo install sqlx-cli --version <版> --locked --no-default-features --features sqlite`。
-`<版>` は `Cargo.lock` の `sqlx` と同じものにする (版を付けないと最新が入り、`sqlx` と食い違う)。
+インストールは `cargo install sqlx-cli --version <バージョン> --locked --no-default-features --features sqlite`。
+`<バージョン>` は `Cargo.lock` の `sqlx` と同じものにする (バージョンを付けないと最新が入り、`sqlx` と一致しない)。
 
-開発用の DB は使い捨てでよい。次のときは、DB を消して `just db-migrate` で作り直す。
+開発用の DB は使い捨てでよい。次のときは、DB を消して `just db-migrate` で作成し直す。
 
 - マイグレーションを含むブランチを取り下げたとき。適用の記録だけが残り、main の起動が `was previously applied but is missing in the resolved migrations` で落ちる。
-- 適用した後にマイグレーションのファイルを直したとき。起動が `was previously applied but has been modified` で落ちる。作り直したくなければ、`_sqlx_migrations` のその行の `checksum` を、ファイルの SHA-384 に直す。
+- 適用した後にマイグレーションのファイルを直したとき。起動が `was previously applied but has been modified` で落ちる。作成し直したくなければ、`_sqlx_migrations` のその行の `checksum` を、ファイルの SHA-384 に直す。
 
 ## テスト
 
 ```sh
 just test        # テスト実行 (cargo test + vitest)
-just e2e <URL> <管理者パスワード> [管理者ID] # 起動済みの環境に E2E (Playwright) を流す
-just e2e-local   # 使い捨ての backend (管理者1人) と、メールを受け取る SMTP の受け口を立てて E2E を流す
-just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作り、iOS のシミュレーターで UI テストを流す
+just e2e <URL> <管理者パスワード> [管理者ID] # 起動済みの環境に E2E (Playwright) を実行する
+just e2e-local   # 使い捨ての backend (管理者1人) と、メールを受け取る SMTP の受け口を立てて E2E を実行する
+just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作成し、iOS のシミュレーターで UI テストを実行する
 ```
 
-`just app-e2e` は `just ci` に入れていない。流し方と、何を確かめるかは docs/mobile-app.md「シミュレーターでの自動テスト」。
+`just app-e2e` は `just ci` に入れていない。実行のしかたと、何を確認するかは docs/mobile-app.md「シミュレーターでの自動テスト」。
 
-vitest と Playwright は、落ちたテストを2回まで流し直す。流し直して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、流し直して済ませず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures` に上げる。
+vitest と Playwright は、落ちたテストを2回まで再実行する。再実行して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、再実行して終わりにせず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures` に上げる。
 
 ## ビルド
 
@@ -148,13 +148,13 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
   - Volume は1台のサーバーのディスクにあり、そのサーバーが壊れると失われるため。
 - app は2つ。同じイメージを載せる。
   - 本番 (`deploy/cloud/fly.toml`)
-  - 検証用 (`deploy/cloud/fly.staging.toml`): 本番の前に載せて確かめる。アクセスでは起きないので、使うときに `just staging-start` で起こす。
+  - 検証用 (`deploy/cloud/fly.staging.toml`): 本番の前に載せて確認する。アクセスでは起きないので、使うときに `just staging-start` で起動する。
   - 以下の `<本番の app>`・`<検証用の app>` は、それぞれの `fly.toml` の `app`。
-- どちらの app も、しばらく通信が無いと Machine が一時停止する (`auto_stop_machines = "suspend"`)。本番は次のアクセスで再開し、1日に1回、起動し直す (→「毎日の再起動」)。
-- イメージは GitHub Actions (`.github/workflows/deploy.yml`) が作り、`registry.fly.io` へ送って載せる (→「更新」)。
+- どちらの app も、しばらく通信がないと Machine が一時停止する (`auto_stop_machines = "suspend"`)。本番は次のアクセスで再開し、1日に1回、起動し直す (→「毎日の再起動」)。
+- イメージは GitHub Actions (`.github/workflows/deploy.yml`) が作成し、`registry.fly.io` へ送って載せる (→「更新」)。
   - frontend と Rust のビルドは `deploy/cloud/Dockerfile` の中で行う。
 - `deploy/cloud/` のファイル:
-  - `config.production.toml`・`config.staging.toml`: アプリの設定。イメージに入れ、起動のたびに `start.sh` が `/data/config.toml` へ写す。
+  - `config.production.toml`・`config.staging.toml`: アプリの設定。イメージに入れ、起動のたびに `start.sh` が `/data/config.toml` へコピーする。
   - `litestream.yml`: 複製の設定。Litestream が bp-carnet を子プロセスとして起動する。
   - `start.sh`: コンテナの入口。Volume の所有者を直し、UID 10001 に切り替えて Litestream を起動する。
 - API キーなどの秘密は Fly のシークレット (環境変数) で渡す。
@@ -173,10 +173,10 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
 
 #### 2. Cloudflare R2 の準備
 
-1. Cloudflare で R2 を有効にし、バケットを2つ作る。Location は Asia-Pacific (`apac`) を選ぶ。
+1. Cloudflare で R2 を有効にし、バケットを2つ作成する。Location は Asia-Pacific (`apac`) を選ぶ。
    - 場所は保証されない (優先するだけ)。プライバシーポリシーの「外的環境の把握」に、国を特定できないことと、この指定を書いている。
    - 本番用と検証用。名前は `fly.toml`・`fly.staging.toml` の `R2_BUCKET` に合わせる。
-2. R2 の「API Tokens」で、権限「Object Read & Write」をそれぞれのバケットだけに絞ったトークンを1つずつ作る。
+2. R2 の「API Tokens」で、権限「Object Read & Write」をそれぞれのバケットだけに絞ったトークンを1つずつ作成する。
    表示された Access Key ID と Secret Access Key はその場でしか見られないので、5. のシークレットにすぐ入れる。
    - バケットとトークンを分けるのは、検証用の Machine から本番の複製を書き換えられないようにするため。
 3. アカウント ID (R2 の Overview に出る) を控える。
@@ -184,7 +184,7 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
 #### 3. Gemini API の準備
 
 写真の読み取り用。5. のシークレット `GEMINI_API_KEY` に入れる API キーを用意する。
-アプリの上限は1人ごとの累計の金額 (無料枠。5. のシークレット `OCR_FREE_BUDGET_YEN`) で、全員を合わせた上限は無い。同じ人の読み取りは1件ずつにする (→ docs/ocr.md)。
+アプリの上限は1人ごとの累計の金額 (無料枠。5. のシークレット `OCR_FREE_BUDGET_YEN`) で、全員を合わせた上限はない。同じ人の読み取りは1件ずつにする (→ docs/ocr.md)。
 費用の歯止めは Google 側で掛ける。
 
 本番と検証用で Google Cloud のプロジェクトと API キーを分ける (支出の上限と回数の上限はプロジェクト単位のため)。
@@ -195,7 +195,7 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
    - 上限に達すると、その月の残りは全員が読み取れなくなる (数値の入力による記録はできる)。
    - 課金の反映が約10分遅れるので、その分は超えることがある。
 3. 前払いの自動チャージは使わないか、使うなら月の上限を付ける。
-4. Cloud Billing の予算とアラート (Budgets & alerts) を、Gemini API に絞って作る (例: 50%・90%・100% で通知)。アラートは通知するだけで、止めはしない。
+4. Cloud Billing の予算とアラート (Budgets & alerts) を、Gemini API に絞って作成する (例: 50%・90%・100% で通知)。アラートは通知するだけで、止めはしない。
 5. API キーに「Gemini API だけ」の制限を付ける。
 
 #### 4. メール送信 (Resend) の準備
@@ -206,7 +206,7 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
 - 送信元: `BP Carnet <noreply@amiiby.com>`。
   - Resend のドメインは、同じ運営者のほかの製品と共有する `amiiby.com` (リージョンは東京 ap-northeast-1)。無料のプランで登録できるドメインの数に限りがあり、製品ごとのサブドメインに分けると足りなくなるため。
   - Resend で送れる差出人は、登録したドメインそのもののアドレスだけ (`amiiby.com` を登録しても `@bp.amiiby.com` からは送れない)。
-- `amiiby.com` の DNS は Cloudflare。Resend の Domains の **Records** に出る値を、そのまま Cloudflare に足す。
+- `amiiby.com` の DNS は Cloudflare。Resend の Domains の **Records** に出る値を、そのまま Cloudflare に追加する。
 
   | TYPE | ホスト名 | 役割 |
   | --- | --- | --- |
@@ -214,7 +214,7 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
   | CNAME | `send` | 送信 (`send.forge.rmta.net`) |
   | CNAME | `rsend` | 送信 (`rsend-apne1.forge.rmta.net`) |
 
-  - DMARC は `amiiby.com` の `v=DMARC1; p=none;`。`p=none` は検査に落ちたメールも弾かない。
+  - DMARC は `amiiby.com` の `v=DMARC1; p=none;`。`p=none` は検査に失敗したメールも弾かない。
   - 認証は Resend の Domains で **Verify** を押す。通らなければ DNS の値を見直して **Restart verification**。
 - Sign in with Apple でメールを隠した人 (Apple の転送用アドレス) に届けるには、Apple Developer の「Sign in with Apple for Email Communication」の Email Sources に `amiiby.com` (DKIM の d= と From のドメイン) と `send.amiiby.com` (エンベロープの送信元) を登録する。
 - API キー: Resend の **API Keys** で **Sending access**、ドメインを `amiiby.com` に絞って発行する。表示は1回だけなので、パスワード管理ソフトに保存する (リポジトリ・チャットには貼らない)。
@@ -230,7 +230,7 @@ fly apps create <app>
 fly volumes create bp_data --app <app> --region nrt --size 1
 ```
 
-- Volume が1つだけの構成になるため、`fly volumes create` は確かめのプロンプトを出す。1台で動かす前提 (→「構成」) なので、そのまま進める。
+- Volume が1つだけの構成になるため、`fly volumes create` は確認のプロンプトを出す。1台で動かす前提 (→「構成」) なので、そのまま進める。
 - Volume のスナップショットの保持日数は、`fly.toml` の `[mounts]` の `snapshot_retention` (本番 7日、検証用 1日) に揃う。
 
 シークレットを入れる。値がコマンドの履歴に残らないよう、`fly secrets import` に標準入力から `NAME=VALUE` の行で渡す (Windows では入力の終わりに Ctrl+Z → Enter)。
@@ -278,12 +278,12 @@ OCR_OUTPUT_USD_PER_MILLION_TOKENS=...
 OCR_JPY_PER_USD=...
 ```
 
-- `OCR_*` は写真の読み取りの無料枠・買い足し1回の量・Gemini の単価 (→「写真の読み取りの無料枠・単価を変える」)。`GEMINI_API_KEY` があるのに無料枠か単価が無い、または Stripe かアプリ内課金が有効なのに買い足しの量が無いと、アプリが起動しない。
-- `SMTP_PASSWORD` は Resend の API キー (→ 4.)。`config.production.toml`・`config.staging.toml` どちらも `[mail]` に `username` があるため、無いとアプリが起動しない。
+- `OCR_*` は写真の読み取りの無料枠・買い足し1回の量・Gemini の単価 (→「写真の読み取りの無料枠・単価を変える」)。`GEMINI_API_KEY` があるのに無料枠か単価がない、または Stripe かアプリ内課金が有効なのに買い足しの量がないと、アプリが起動しない。
+- `SMTP_PASSWORD` は Resend の API キー (→ 4.)。`config.production.toml`・`config.staging.toml` どちらも `[mail]` に `username` があるため、ないとアプリが起動しない。
 - Stripe (OCR 枠の買い足し。→ docs/payments.md):
   - 製品の設定: Product (目印 `metadata[product]=bp-carnet`・税コード)、300円の Price (`tax_behavior` は `inclusive`)、Webhook の送り先 `https://<ホスト>/api/v1/payments/stripe/webhook` (`checkout.session.completed`・`checkout.session.async_payment_succeeded`・`checkout.session.async_payment_failed`・`charge.refunded`・`charge.dispute.created` を送らせる)。
   - アカウント全体の設定: 手動の税率「消費税 10%・税込み」、「送信メール」の「決済成功時」(購入者に領収書を送る)。
-  - Price の ID を `STRIPE_OCR_TOPUP_PRICE_ID` に、Webhook の署名のシークレットを `STRIPE_WEBHOOK_SECRET` に、税率の ID を `STRIPE_TAX_RATE_ID` に入れる。税率は課税事業者になる 2026-12-01 から Checkout に付け、無いとその日から買い足しを止める (起動ログに警告が出る)。
+  - Price の ID を `STRIPE_OCR_TOPUP_PRICE_ID` に、Webhook の署名のシークレットを `STRIPE_WEBHOOK_SECRET` に、税率の ID を `STRIPE_TAX_RATE_ID` に入れる。税率は課税事業者になる 2026-12-01 から Checkout に付け、ないとその日から買い足しを止める (起動ログに警告が出る)。
   - Managed Payments は使わない (→ docs/payments.md)。Checkout Session ごとに外すので、同じアカウントのほかの製品が使っていても効かない。
   - シークレットがそろい、`config.*.toml` の `[payments.stripe]` の `enabled = true` のときだけ有効になる (起動ログに「OCR 枠買い足し (Stripe) 機能が有効です」)。
 - Google Cloud Console の OAuth クライアントには、承認済みのリダイレクト URI として `https://bp.amiiby.com/api/v1/auth/google/callback` を登録する。
@@ -291,14 +291,14 @@ OCR_JPY_PER_USD=...
   - チャネルシークレットは、保存した LINE のトークンの暗号の鍵も兼ねる。発行し直すと、それまでのトークンでは連携を取り消せなくなる (次に LINE でログインした人の分から戻る)。
   - チャネルが「開発中」の間は、チャネルの Admin・Tester だけがログインできる。
 - Apple Developer では、アプリの App ID で Sign in with Apple を有効にし (primary)、ウェブのサービス ID をそこにまとめる。サービス ID の Return URL に `https://bp.amiiby.com/api/v1/auth/apple/callback` を登録する (docs/authentication.md)。
-  - `APPLE_PRIVATE_KEY` は、Sign in with Apple を有効にした鍵 (.p8) の中身。保存した Apple のトークンの暗号の鍵も兼ねるので、鍵を作り直すと、それまでのトークンでは取り消せなくなる。
+  - `APPLE_PRIVATE_KEY` は、Sign in with Apple を有効にした鍵 (.p8) の内容。保存した Apple のトークンの暗号の鍵も兼ねるので、鍵を作成し直すと、それまでのトークンでは取り消せなくなる。
   - 転送用アドレス (`@privaterelay.appleid.com`) へメールを届けるため、送信元のドメインを「Private Email Relay Service」に登録する。
 - アプリ内課金 (docs/payments.md) は、App Store Connect で次を用意する。`APP_STORE_*` と `APPLE_APP_BUNDLE_ID` がそろったときだけ有効になる (起動ログに「アプリ内課金 (App Store) が有効です」)。
-  - アプリ内課金の鍵を作り、Issuer ID・キー ID・鍵 (.p8) の中身を `APP_STORE_ISSUER_ID`・`APP_STORE_KEY_ID`・`APP_STORE_PRIVATE_KEY` に入れる。Sign in with Apple の鍵とは別のもの。
+  - アプリ内課金の鍵を作成し、Issuer ID・キー ID・鍵 (.p8) の内容を `APP_STORE_ISSUER_ID`・`APP_STORE_KEY_ID`・`APP_STORE_PRIVATE_KEY` に入れる。Sign in with Apple の鍵とは別のもの。
   - App Store Server Notifications (V2) の URL を、本番・サンドボックスとも `https://bp.amiiby.com/api/v1/payments/apple/notifications` にする。送り元が Apple の範囲 (17.0.0.0/8) でない通知は 403 で断るので、`[server] proxy_headers` で本当の接続元が取れている必要がある。
 - 検証用は Google ログインは試さない。
 
-#### 6. 検証用に載せて確かめる
+#### 6. 検証用に載せて確認する
 
 GitHub のシークレットに検証用の app のトークンを入れてから、GitHub Actions で載せる。
 
@@ -308,9 +308,9 @@ gh workflow run deploy.yml -f target=staging
 gh run watch   # 一覧から、いま流した実行を選ぶ
 ```
 
-- イメージを作り、`registry.fly.io/<検証用の app>:<コミット>` として送り、`fly deploy --image` で載せる。
-- 止まっていた Machine は、載せた後も止まったまま。この節の確かめの前に `just staging-start` で起こす。
-- 起動したかはログで確かめる。
+- イメージを作成し、`registry.fly.io/<検証用の app>:<コミット>` として送り、`fly deploy --image` で載せる。
+- 止まっていた Machine は、載せた後も止まったまま。この節の確認の前に `just staging-start` で起動する。
+- 起動したかはログで確認する。
   ```sh
   fly logs --app <検証用の app>
   ```
@@ -320,7 +320,7 @@ gh run watch   # 一覧から、いま流した実行を選ぶ
 初回に行う。Fly.io の構成が変わったと感じたときにも、やり直す。
 
 `trusted_proxies = ["172.16.0.0/12"]` は、fly-proxy が Machine へつなぐ接続元のアドレスに合わせてある。
-これは Fly.io の社員のフォーラムでの回答だけが根拠なので、実際の接続元を見て確かめる。
+これは Fly.io の社員のフォーラムでの回答だけが根拠なので、実際の接続元を見て確認する。
 
 ブラウザで `https://<検証用の app>.fly.dev` を開いたまま、Machine の中で TCP の接続の一覧を見る。
 
@@ -332,25 +332,25 @@ fly ssh console --app <検証用の app> -C "cat /proc/net/tcp"
   アドレスは16進・リトルエンディアンで出る (例: `0A0010AC` は 172.16.0.10)。
 - 外れていたら、ログインの試行回数の制限が全員まとめて数えられる (接続元を取り違える)。`config.*.toml` の `trusted_proxies` を直す。
 
-##### ヘッダーを詐称できないか確かめる
+##### ヘッダーを詐称できないか確認する
 
 初回だけ行う。
 
-`Fly-Client-IP` と `Fly-Forwarded-Proto` を、利用者が送った値で上書きできないことを確かめる。
-`Fly-Forwarded-Proto` は Fly.io の公式ドキュメントのヘッダーの一覧に無く、付くことは実測だけが根拠のため (→ docs/architecture.md)。
+`Fly-Client-IP` と `Fly-Forwarded-Proto` を、利用者が送った値で上書きできないことを確認する。
+`Fly-Forwarded-Proto` は Fly.io の公式ドキュメントのヘッダーの一覧になく、付くことは実測だけが根拠のため (→ docs/architecture.md)。
 
 ```sh
 curl -sS -H "Fly-Client-IP: 192.0.2.1" -H "Fly-Forwarded-Proto: http" -H "Origin: http://<検証用の app>.fly.dev" -H "Content-Type: application/json" -d "{}" https://<検証用の app>.fly.dev/api/v1/auth/login
 ```
 
 - 403 (`csrf_rejected`) なら、`Fly-Forwarded-Proto` は fly-proxy の値 (`https`) で上書きされている。400 などそれ以外なら、詐称が通っているか、fly-proxy がこのヘッダーを付けていない。
-- `Fly-Client-IP` は `fly logs` では見えないので、`Fly-Client-IP` を付けたままログインを試行の上限まで失敗させ、別の回線 (スマホのモバイル通信など) からはログインの試行が止められないことで確かめる。
+- `Fly-Client-IP` は `fly logs` では見えないので、`Fly-Client-IP` を付けたままログインを試行の上限まで失敗させ、別の回線 (スマホのモバイル通信など) からはログインの試行が止められないことで確認する。
   詐称が通るなら、同じ値を送った全員がまとめて数えられる。
 - どちらかが通っていたら、公開の前に `src/forwarded.rs` の Fly.io の読み方を見直す。
 
 ##### 管理者を作る
 
-最初の管理者は、Machine の中から `--create-user` で作る。パスワードは対話で入力する。
+最初の管理者は、Machine の中から `--create-user` で作成する。パスワードは対話で入力する。
 ```sh
 fly ssh console --app <app> --pty -C "setpriv --reuid=10001 --regid=10001 --clear-groups env BP_CARNET_HOME=/data bp-carnet --create-user <ユーザー ID> --admin"
 ```
@@ -373,8 +373,8 @@ fly ssh console --app <app> --pty -C "setpriv --reuid=10001 --regid=10001 --clea
 
 ##### E2E を当てる
 
-Mac から、検証用の管理者で流す。検証用は 512MB なので、Playwright の既定の同時数だと OOM で強制終了される。`--workers=2` を付ける。
-ブラウザーの project は `--project` で1つずつ流す。検証用では接続元を project ごとに分けて数えないので、並べるとログインなどの回数の上限に、2つの分が合わせて当たる (`frontend/playwright.config.ts` の `CLIENT_IPS`)。
+Mac から、検証用の管理者で実行する。検証用は 512MB なので、Playwright の既定の同時数だと OOM で強制終了される。`--workers=2` を付ける。
+ブラウザーの project は `--project` で1つずつ実行する。検証用では接続元を project ごとに分けて数えないので、並べるとログインなどの回数の上限に、2つの分が合わせて当たる (`frontend/playwright.config.ts` の `CLIENT_IPS`)。
 パスワードはコマンドの引数に書かず、環境変数で渡す (`ps` に出るため)。
 
 ```sh
@@ -386,7 +386,7 @@ pnpm exec playwright test --workers=2 --project=e2e-firefox
 
 - `pwa.e2e.ts`「Service Worker が有効になり…」は、起動直後の Machine (512MB) だと 5 秒以内に有効にならず失敗することがある。本番の Chrome の DevTools で Service Worker が有効なら、時間がかかっただけと見てよい。
 
-##### 複製を確かめる
+##### 複製を確認する
 
 R2 のダッシュボードで、検証用のバケットにファイルが増えていることを見る。
 復元も試すときは、運用「複製と復元」の手順を検証用で行う。
@@ -402,17 +402,17 @@ gh workflow run deploy.yml -f target=production
 
 初回だけ、続けて次を行う。
 
-1. 管理者を作る (→ 6.「管理者を作る」、`<app>` は `<本番の app>`)。公開 (DNS を向ける) より先に作る。
-2. 証明書を作る。
+1. 管理者を作成する (→ 6.「管理者を作る」、`<app>` は `<本番の app>`)。公開 (DNS を向ける) より先に作成する。
+2. 証明書を作成する。
    ```sh
    fly certs add bp.amiiby.com --app <本番の app>
    ```
    表示された DNS のレコード (AAAA・A、または `_acme-challenge` の CNAME) を控える。
 3. amiiby.com の DNS (Cloudflare) に、表示されたレコード (種別・名前・値。`_acme-challenge` などがあればそれも) をそのまま足す。
    - Cloudflare のプロキシ (オレンジの雲) は使わず、DNS のみにする。証明書の発行と接続元の判定 (`Fly-Client-IP`) が単純なままになるため。
-4. `fly certs show bp.amiiby.com --app <本番の app>` で発行を確かめ、`https://bp.amiiby.com` を開く。
+4. `fly certs show bp.amiiby.com --app <本番の app>` で発行を確認し、`https://bp.amiiby.com` を開く。
 
-公開後に確かめる。
+公開後に確認する。
 
 - `https://bp.amiiby.com/sitemap.xml` と `/robots.txt` (Sitemap の行) を開く。
   Search Console に `bp.amiiby.com/sitemap.xml` を送る。
@@ -424,18 +424,18 @@ gh workflow run deploy.yml -f target=production
 
 #### 更新
 
-検証用で確かめてから本番に載せる。
+検証用で確認してから本番に載せる。
 
 ```sh
 gh workflow run deploy.yml -f target=staging
 gh run watch         # 一覧から、いま流した実行を選ぶ
 just staging-start   # 止まっていた Machine は、載せた後も止まったまま
-# 検証用で確かめてから
+# 検証用で確認してから
 gh workflow run deploy.yml -f target=production
 ```
 
-- 載せるのは main。マージの前に検証用で確かめるときは、`--ref <ブランチ>` を付ける (本番には付けられない)。
-- 同じコミットを検証用と本番に続けて載せると、本番のビルドは検証用のときのキャッシュを使い、短く済む。
+- 載せるのは main。マージの前に検証用で確認するときは、`--ref <ブランチ>` を付ける (本番には付けられない)。
+- 同じコミットを検証用と本番に続けて載せると、本番のビルドは検証用のときのキャッシュを使い、短く完了する。
 - 載せたイメージのタグは、実行の Summary に出る (→「前の版に戻す」)。
 - DB のマイグレーションは起動時に自動で適用される。
 - 載せ替えの間 (数十秒) は止まる。Volume が1つなので、新旧を並べて切り替えられない。
@@ -450,24 +450,24 @@ GitHub Actions (`.github/workflows/daily-restart.yml`) が、毎日 3時すぎ (
   - Litestream の日ごとのスナップショット。間隔が延びると、戻せる期間が7日より短くなる。
 - メンテナンスモードの作業 (→「ある時点へ戻す」) が3時すぎにかかるときは、先に `gh workflow disable daily-restart.yml` で止め、終わったら `gh workflow enable daily-restart.yml` で戻す。
 - GitHub のシークレット `FLY_API_TOKEN` (本番の app だけを操作できるトークン。→ 初回セットアップ 7.) を使う。
-- 失敗すると、GitHub からメールが届く。手で流すときは `gh workflow run daily-restart.yml`。
-- GitHub は、リポジトリに60日動きが無いと定期実行を止める。止まったら、Actions の画面で有効に戻す。
+- 失敗すると、GitHub からメールが届く。手で実行するときは `gh workflow run daily-restart.yml`。
+- GitHub は、リポジトリに60日動きがないと定期実行を止める。止まったら、Actions の画面で有効に戻す。
 
 #### 複製と復元
 
 - 変更は1秒ごとに R2 へ送られる。日ごとのスナップショットを7日分残し、それより古い分は消える (`litestream.yml`)。
 - Fly.io の Volume のスナップショットも7日分残る (`fly.toml` の `snapshot_retention`)。
 - 消した記録や削除したアカウントは、複製とスナップショットに、おおむね8日残る (スナップショットの間隔 24時間 + 保持 7日)。プライバシーポリシーにこの日数を書いているので、保持の日数を変えるときはポリシーも直す。
-  - DB は `secure_delete` で消した行を上書きするので、空きページにも残らない (`src/db.rs`)。効くのは設定した後に消した行だけ。本番の DB は Fly.io で新しく作るので問題ないが、既存の DB を移すときは、先に `VACUUM` で空きページを消しておく。
+  - DB は `secure_delete` で消した行を上書きするので、空きページにも残らない (`src/db.rs`)。効くのは設定した後に消した行だけ。本番の DB は Fly.io で新しく作成するので問題ないが、既存の DB を移動するときは、先に `VACUUM` で空きページを消しておく。
 - `[ocr] dump_dir` (Gemini とのやりとりを残す設定) は本番では設定しない。写真を保存しないとプライバシーポリシーに書いているため。
-- セッションの署名鍵 (`/data/session.key`) は複製しない。Volume を失うと作り直され、全員がログインし直すことになる。
-- Volume を失った (Machine を作り直した) ときは、起動時に複製から自動で戻す (`restore-if-db-not-exists`)。この動作は、Fly.io の検証用でも確かめてある。
+- セッションの署名鍵 (`/data/session.key`) は複製しない。Volume を失うと作成し直され、全員がログインし直すことになる。
+- Volume を失った (Machine を作成し直した) ときは、起動時に複製から自動で戻す (`restore-if-db-not-exists`)。この動作は、Fly.io の検証用でも確認してある。
 
 ##### Volume を失ったときの復元を試す
 
 検証用で行う。`<app>` は `<検証用の app>`。
 
-**手順 3 は取り消せない (Machine と Volume を削除する)。app 名が検証用であることを確かめてから実行する。**
+**手順 3 は取り消せない (Machine と Volume を削除する)。app 名が検証用であることを確認してから実行する。**
 
 1. Machine と Volume の ID を控える。
    ```sh
@@ -483,7 +483,7 @@ GitHub Actions (`.github/workflows/daily-restart.yml`) が、毎日 3時すぎ (
    fly machine destroy <machine-id> --app <app> --force
    fly volumes destroy <volume-id> --app <app> --yes
    ```
-4. 空の Volume を作る (`fly deploy` は Volume を自動で作らない)。
+4. 空の Volume を作成する (`fly deploy` は Volume を自動で作成しない)。
    ```sh
    fly volumes create bp_data --app <app> --region nrt --size 1 --yes
    ```
@@ -491,7 +491,7 @@ GitHub Actions (`.github/workflows/daily-restart.yml`) が、毎日 3時すぎ (
    ```sh
    fly deploy --image registry.fly.io/<app>:<タグ> --config deploy/cloud/fly.staging.toml --ha=false --app <app>
    ```
-6. Machine が止まっていたら `just staging-start` で起こす。`fly logs` に `attempting restore before replication` → `restore completed` が出て、復元した DB で起動し、複製が再開することを確かめる。
+6. Machine が止まっていたら `just staging-start` で起動する。`fly logs` に `attempting restore before replication` → `restore completed` が出て、復元した DB で起動し、複製が再開することを確認する。
 
 ##### ある時点へ戻す
 
@@ -512,13 +512,13 @@ Machine を止めると `fly ssh console` で入れず、中で DB を消して�
    ```
 
 3. 戻せる時点を見る。DB のファイル名は改名前の `bp-tracker.db` のまま (複製先も同じ)。以下のコマンドも `bp-tracker.db` で書いてある。
-   - Volume も複製先も空の新しい環境は例外。アプリが `bp-carnet.db` を作り、`bp-tracker.db` の複製の対象から外れる。その環境の `litestream.yml` は `bp-carnet.db` にし、以下も `bp-carnet.db` に読み替える。
+   - Volume も複製先も空の新しい環境は例外。アプリが `bp-carnet.db` を作成し、`bp-tracker.db` の複製の対象から外れる。その環境の `litestream.yml` は `bp-carnet.db` にし、以下も `bp-carnet.db` に読み替える。
 
    ```sh
    $U litestream ltx -config /etc/litestream.yml -level all /data/bp-tracker.db
    ```
 
-4. 戻したい時点 (RFC3339、例: `2026-09-17T13:53:30Z`) の DB を別の名前で作り、差し替える。
+4. 戻したい時点 (RFC3339、例: `2026-09-17T13:53:30Z`) の DB を別の名前で作成し、差し替える。
 
    ```sh
    $U litestream restore -config /etc/litestream.yml -timestamp <時点> -o /data/restored.db /data/bp-tracker.db
@@ -543,23 +543,23 @@ Machine を止めると `fly ssh console` で入れず、中で DB を消して�
 - メンテナンス中はアプリが応答しないので、ヘルスチェックが落ち、画面も開けない。
   - 1 の `fly secrets set` は、ヘルスチェックを待って時間切れのエラーで終わることがある。Machine が起動し直していれば、メンテナンスモードには入っている (`fly logs` に「MAINTENANCE=1 のため」が出る)。
 - `fly secrets set MAINTENANCE=1` が時間切れになっても、Fly.io 側の処理は続き、Machine のリースが残る。その間の `fly secrets unset` は「lease currently held」で失敗するので、リースの期限 (最長で数分) を待ってからやり直す。
-- 通信が無いと Machine が一時停止する (`auto_stop_machines`。本番と検証用の両方)。一時停止したら `fly machine start <machine-id> --app <app>` (検証用は `just staging-start`) で再開し、途中だった手順からやり直す。
-  - 4 の途中で止まったら、`rm -f /data/restored.db*` で作りかけの DB を消してから 4 をやり直す。
-  - 5 を済ませる前に 6 へ進まない。
+- 通信がないと Machine が一時停止する (`auto_stop_machines`。本番と検証用の両方)。一時停止したら `fly machine start <machine-id> --app <app>` (検証用は `just staging-start`) で再開し、途中だった手順からやり直す。
+  - 4 の途中で止まったら、`rm -f /data/restored.db*` で作成途中の DB を消してから 4 をやり直す。
+  - 5 を完了する前に 6 へ進まない。
 - 戻した DB の権限は、アプリが起動時に 600 に直す (`src/db.rs`)。
 
 #### 前の版に戻す
 
-戻したい版のコミットのタグを指定して載せ直す。送ったイメージは `registry.fly.io` に残っている。
+戻したいバージョンのコミットのタグを指定して載せ直す。送ったイメージは `registry.fly.io` に残っている。
 
 ```sh
 fly releases --app <app> --image
-fly deploy --ha=false --config deploy/cloud/fly.toml --image registry.fly.io/<app>:<戻したい版のタグ>
+fly deploy --ha=false --config deploy/cloud/fly.toml --image registry.fly.io/<app>:<戻したいバージョンのタグ>
 ```
 
-- 検証用では `--config deploy/cloud/fly.staging.toml` にする。止まっていた Machine は載せた後も止まったままなので、`just staging-start` で起こす。
+- 検証用では `--config deploy/cloud/fly.staging.toml` にする。止まっていた Machine は載せた後も止まったままなので、`just staging-start` で起動する。
 
-マイグレーションを含む版から戻す場合は、DB も更新前の時点に戻す必要がある (→「ある時点へ戻す」)。
+マイグレーションを含むバージョンから戻す場合は、DB も更新前の時点に戻す必要がある (→「ある時点へ戻す」)。
 
 #### 稼働・利用状況を見る
 
@@ -573,9 +573,9 @@ just staging-start && just report --url https://<検証用の app>.fly.dev --app
 - 出るもの:
   - Fly: Machine の状態、起動・再開・一時停止・停止の回数、最後の終了。
   - アプリ: 起動を待った時間、確認済みのユーザー数、最終アクセスごとの人数、OCR の使用額、削除予約。
-- **アプリへの問い合わせは Machine を起こす** (本番だけ。検証用は起きない)。 起こす前の回数を見たいときは、先に `--no-wake` で見る。
+- **アプリへの問い合わせは Machine を起動する** (本番だけ。検証用は起きない)。 起動する前の回数を見たいときは、先に `--no-wake` で見る。
 - パスワードは環境変数で渡す (引数に書くと `ps` に出るため)。管理者は ID/PW でログインできる必要がある (Google 専用のアカウントでは使えない)。
-- 日ごとの推移 (新規登録・記録件数) は出ない。管理 API が返さないため。要るときは、集計用の管理 API を足す。
+- 日ごとの推移 (新規登録・記録件数) は出ない。管理 API が返さないため。必要なときは、集計用の管理 API を追加する。
 - Fly の Event Logs は直近の数件しか残らないので、回数は「見えた範囲」の数。
 
 #### DB の中を見る
@@ -586,9 +586,9 @@ Machine に入っている `sqlite3` で、読み取り専用で開く。DB の�
 fly ssh console --app <app> -C "sqlite3 -readonly /data/bp-tracker.db 'select version, success from _sqlx_migrations order by version desc limit 3;'"
 ```
 
-- 手で書き換えない。アプリの確かめを通らない変更になる。直すのはアプリ・管理画面・マイグレーションで行う。
+- 手で書き換えない。アプリの確認を通らない変更になる。直すのはアプリ・管理画面・マイグレーションで行う。
 - どうしても書くときは、`setpriv --reuid=10001 --regid=10001 --clear-groups` を前に付けてアプリと同じ UID で開く (root で書くと、アプリが DB の一時ファイルを読めなくなる)。
-- Machine が起きていない (一時停止・停止) と入れない。先に `fly machine start <machine-id> --app <app>` (検証用は `just staging-start`) で起こす。
+- Machine が起きていない (一時停止・停止) と入れない。先に `fly machine start <machine-id> --app <app>` (検証用は `just staging-start`) で起動する。
 
 #### 写真の読み取りの無料枠・単価を変える
 
@@ -618,17 +618,17 @@ fly secrets set --app <app> OCR_INPUT_USD_PER_MILLION_TOKENS=<値> OCR_OUTPUT_US
 | ログイン画面に Google のボタンが出ない | `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` が未設定 (起動ログに理由が出る) |
 | ログイン画面に LINE のボタンが出ない | `LINE_LOGIN_CHANNEL_ID` / `_SECRET` が未設定 (起動ログに理由が出る) |
 | 写真から読み取れない | `GEMINI_API_KEY` が未設定 (起動ログに理由が出る) |
-| 起動直後に「写真の読み取り (GEMINI_API_KEY) が有効ですが、… がありません」などで終了する | シークレットに `OCR_*` が無い (→「写真の読み取りの無料枠・単価を変える」) |
+| 起動直後に「写真の読み取り (GEMINI_API_KEY) が有効ですが、… がありません」などで終了する | シークレットに `OCR_*` がない (→「写真の読み取りの無料枠・単価を変える」) |
 | 「既に起動しています」で終了する | 同じデータディレクトリで二重に起動している |
-| 起動直後に「設定ファイルに … がありません」で終了する | 必須の設定 (`[server] public_url`・`contact_url`、`[mail] host`・`from`) が `config.*.toml` に無い |
+| 起動直後に「設定ファイルに … がありません」で終了する | 必須の設定 (`[server] public_url`・`contact_url`、`[mail] host`・`from`) が `config.*.toml` にない |
 | 起動直後に「設定ファイルの解析に失敗しました」で終了する | `config.*.toml` の書き間違い。`fly logs` に行番号が出る |
-| 起動直後に「CLOUD_ENV」のエラーで終了する | `fly.toml` の `[env]` に `CLOUD_ENV` が無い |
-| 起動直後に「環境変数 SMTP_PASSWORD も設定してください」で終了する | そのアプリ (本番・検証用とも) のシークレットに `SMTP_PASSWORD` (Resend の API キー) が無い |
+| 起動直後に「CLOUD_ENV」のエラーで終了する | `fly.toml` の `[env]` に `CLOUD_ENV` がない |
+| 起動直後に「環境変数 SMTP_PASSWORD も設定してください」で終了する | そのアプリ (本番・検証用とも) のシークレットに `SMTP_PASSWORD` (Resend の API キー) がない |
 | 起動を繰り返して落ち続け、ログに Litestream の復元のエラーが出る | Volume を失った後の起動で、複製から戻せていない。シークレットの `LITESTREAM_*`・`R2_ACCOUNT_ID`、R2 の障害 |
 | ログに Litestream の R2 への送信のエラーが出る | シークレットの `LITESTREAM_*`・`R2_ACCOUNT_ID`、`fly.toml` の `R2_BUCKET`、トークンがそのバケットに絞られているか |
 | ログインの試行がすぐ上限に達する | 接続元を取り違えている (→ 初回セットアップ 6.「接続元を確かめる」) |
 | 記録の登録などが 403 になる | `config.*.toml` の `proxy_headers = "fly"`。Cloudflare のプロキシを挟んでいないか |
-| サインアップの確認メールが届かない | Resend でドメインの確認が済んでいるか (DKIM の TXT・`send`・`rsend` の CNAME。→ 初回セットアップ 4.)、`fly logs` に送信のエラーが出ていないか |
+| サインアップの確認メールが届かない | Resend でドメインの確認が完了しているか (DKIM の TXT・`send`・`rsend` の CNAME。→ 初回セットアップ 4.)、`fly logs` に送信のエラーが出ていないか |
 | `fly deploy` が Machine を2台作ろうとする | `--ha=false` を付けたか (`deploy.yml` は付けている) |
 
 ## 設定とデータの置き場所
@@ -636,16 +636,16 @@ fly secrets set --app <app> OCR_INPUT_USD_PER_MILLION_TOKENS=<値> OCR_OUTPUT_US
 設定ファイル (`config.toml`)・DB・セッション鍵・ログ・シングルインスタンスロックは以下の場所に置かれる。
 
 - 環境変数 `BP_CARNET_HOME` が設定されていれば、すべてそのディレクトリ直下
-  (Docker / systemd のように HOME が無い、あるいは配置場所を固定したい運用向け)
+  (Docker / systemd のように HOME がない、あるいは配置場所を固定したい運用向け)
 - それ以外は OS 標準のアプリデータディレクトリ
   - macOS: `~/Library/Application Support/com.amiiby.bp-carnet/`
   - Linux: 設定は `~/.config/bp-carnet/`、データは `~/.local/share/bp-carnet/`
   - Windows: 設定は `%APPDATA%\amiiby\bp-carnet\config\`、データは `%LOCALAPPDATA%\amiiby\bp-carnet\data\`
 
-DB は `bp-carnet.db`。これが無く改名前の `bp-tracker.db` があれば、そちらを使う (本番の DB はこの名前のまま、→「デプロイ」)。
+DB は `bp-carnet.db`。これがなく改名前の `bp-tracker.db` があれば、そちらを使う (本番の DB はこの名前のまま、→「デプロイ」)。
 
-`config.toml` が無いと起動しない。`[server]` `public_url`・`contact_url` と `[mail]` `host`・`from` も必須。
-開発では `config.example.toml` をそのまま写せば動く (メールは `just dev-mail` で受ける)。それ以外の項目は、書かなければ `config.example.toml` に示す既定値になる。
+`config.toml` がないと起動しない。`[server]` `public_url`・`contact_url` と `[mail]` `host`・`from` も必須。
+開発では `config.example.toml` をそのままコピーすれば動く (メールは `just dev-mail` で受ける)。それ以外の項目は、書かなければ `config.example.toml` に示す既定値になる。
 
 - `[server]` `bind` / `port` (既定: `0.0.0.0:3000`。dev では `frontend/vite.config.ts` の
   `/api` プロキシ先もこの `port` を直接読む)
@@ -686,8 +686,8 @@ just openapi     # openapi.json を生成
 just api-types   # openapi.json から frontend 用の TypeScript 型を生成
 just api-types-check # 上記2ファイルの再生成漏れを検査 (書き換えない)
 just sqlx-prepare # sqlx::query! 系マクロのオフラインキャッシュ (.sqlx/) を再生成
-just licenses    # iPhone アプリの部品のライセンス表示を作り直す (要ネット。→ docs/third-party-licenses.md)
-just licenses-check # ライセンス表示が今の依存と合っているかと、サーバーの依存に AGPL などが無いかを検査 (書き換えない)
+just licenses    # iPhone アプリの部品のライセンス表示を作成し直す (要ネット。→ docs/third-party-licenses.md)
+just licenses-check # ライセンス表示が現在の依存と合っているかと、サーバーの依存に AGPL などがないかを検査 (書き換えない)
 just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift は書き換える)
 just spec <dir>  # 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する (要: mo。原稿はリポジトリの外)
 just fmt         # コード整形 (cargo fmt + prettier)

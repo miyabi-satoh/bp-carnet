@@ -8,12 +8,12 @@
 - Backend: Rust + Axum 0.8 + SQLite (sqlx) + tower-sessions
 - Frontend: SvelteKit の SPA (`ssr = false`、`adapter-static`)。Svelte 5 (runes)・Tailwind CSS 4・shadcn-svelte (`bits-ui`)・layerchart (グラフ)
 - API は REST で、すべて `/api/v1` の下 (`src/api/mod.rs`)。`/api/v1` の下の未知のパスは SPA に落とさず 404 を返す。
-- 型は backend から frontend へ一方向に流す。
-  - `utoipa` で OpenAPI を生成し (`bp-carnet --openapi` → `openapi.json`)、`openapi-typescript` で `frontend/src/lib/api/schema.d.ts` を作る。
-  - frontend は `openapi-fetch` の型付きクライアント (`frontend/src/lib/api/client.ts`) で呼ぶ。`just api-types-check` が生成物のずれを拾う。
-- 配るものは実行ファイル1つ。`rust-embed` が `frontend/build/` を埋め込み (`src/static_files.rs`)、API 以外のパスは埋め込んだファイルか、無ければ `index.html` を返す。
+- 型は backend から frontend へ一方向に実行する。
+  - `utoipa` で OpenAPI を生成し (`bp-carnet --openapi` → `openapi.json`)、`openapi-typescript` で `frontend/src/lib/api/schema.d.ts` を作成する。
+  - frontend は `openapi-fetch` の型付きクライアント (`frontend/src/lib/api/client.ts`) で呼ぶ。`just api-types-check` が生成物のずれを検出する。
+- 配るものは実行ファイル1つ。`rust-embed` が `frontend/build/` を埋め込み (`src/static_files.rs`)、API 以外のパスは埋め込んだファイルか、なければ `index.html` を返す。
   - `_app/immutable/` (ハッシュ付き) だけを長くキャッシュさせ、ほかは `no-cache`。
-- 置き場所 (`src/config.rs` の `AppDirs`): 環境変数 `BP_CARNET_HOME` があれば、設定 (`config.toml`)・DB・セッション鍵・ログ・二重起動防止のロックをすべてそこに置く。無ければ OS 標準のディレクトリ。
+- 置き場所 (`src/config.rs` の `AppDirs`): 環境変数 `BP_CARNET_HOME` があれば、設定 (`config.toml`)・DB・セッション鍵・ログ・二重起動防止のロックをすべてそこに置く。なければ OS 標準のディレクトリ。
 - 設定は `config.toml` (項目と既定値は `config.example.toml`)。外部サービスの秘密の値は環境変数で渡す (`.env` も `dotenvy` が読む。`.env.example`)。
 
 ## リクエストが通る層
@@ -23,7 +23,7 @@
 1. `security_headers::add`: すべての応答にセキュリティヘッダーを付ける (下の「セキュリティヘッダー」)。外側の層の断りにも付けるため、いちばん外に置く。
 2. `forwarded::extract`: 信頼済みプロキシの伝えた scheme・host・接続元を解釈する (下の「リバースプロキシ配下」)。
 3. CORS: モバイルアプリの出どころ (`capacitor://localhost`) だけを許す。preflight にはここで答える。
-4. `app_version::require_supported`: 古い版のアプリの API 呼び出しを 426 で断る。
+4. `app_version::require_supported`: 古いバージョンのアプリの API 呼び出しを 426 で断る。
 5. `csrf::same_origin_check`: GET 以外の別オリジンからのリクエストを 403 で断る。
 6. セッション (`tower-sessions`、SQLite に保存) と、`__Host-` Cookie の削除を直す層。
 7. gzip 圧縮、リクエストのログ (`TraceLayer`)。
@@ -31,7 +31,7 @@
 ## 機能の有効化条件
 
 - 本番で必ず入る設定 (`[server] public_url`・`contact_url`、`[mail] host`・`from`) は必須で、空なら起動しない (`Config::check_required`)。
-  - 未設定のときの画面を作らないため。開発とテストでは見本の値と手元のメールの受け口 (`just dev-mail`) を使う。
+  - 未設定のときの画面を作成しないため。開発とテストでは見本の値と手元のメールの受け口 (`just dev-mail`) を使う。
 - 外部サービスの鍵は、ダミーの値では呼んだ時点で失敗するので、有無で機能ごと切る。起動時のログに有効・無効が出る (`src/main.rs`)。
 
 | 機能                             | 有効になる条件                                                                                                                                |
@@ -44,28 +44,28 @@
 | OCR 枠の買い足し (Stripe)        | `[payments.stripe] enabled`・戻り先の URL と `STRIPE_*` (→ docs/payments.md)                                                                  |
 | アプリ内課金 (App Store)         | `APP_STORE_ISSUER_ID`・`APP_STORE_KEY_ID`・`APP_STORE_PRIVATE_KEY`・`APPLE_APP_BUNDLE_ID` (→ docs/payments.md)                                |
 | 放置アカウントの自動退会         | `[inactivity] delete_after_days` が 0 より大きい                                                                                              |
-| 古い版のアプリに更新を促す       | `[mobile_app] min_version` (→ docs/mobile-app.md)                                                                                             |
+| 古いバージョンのアプリに更新を促す       | `[mobile_app] min_version` (→ docs/mobile-app.md)                                                                                             |
 | 「オープンβテスト中」の表示      | `[server] beta_notice = true`                                                                                                                 |
 | ログイン画面の紹介へのリンク     | `[server] intro_url` (ウェブだけ。アプリには出さない)                                                                                         |
 | アクセス解析                     | `[server] cloudflare_analytics_token` (ウェブのログインしていない画面だけ。下の「アクセス解析」)                                              |
-| ログインの失敗の運営者への知らせ | `[alerts] to` (→ docs/authentication.md「ログインの記録と知らせ」)                                                                            |
+| ログインの失敗の運営者への通知 | `[alerts] to` (→ docs/authentication.md「ログインの記録と知らせ」)                                                                            |
 | 管理画面の確認コード             | `ADMIN_TOTP_KEY` (→ docs/authentication.md「管理者の確認コード」)                                                                             |
 
 - 画面は、未ログインで叩ける `GET /api/v1/auth/providers` (ログイン方式・β表示) と `GET /api/v1/ocr/status` (読み取り・買い足し) で、どれが使えるかを知る。
-- ログインには常にパスワードか外部の提供元の確認が要る。パスワード無しで入れるモードは無い。
+- ログインには常にパスワードか外部の提供元の確認が必要。パスワードなしで入れるモードはない。
 
 ## 検索エンジンへの見せ方
 
 SPA の素の `index.html` はどのパスも同じ枠なので、`src/seo.rs` が `index.html` を返すときに `</head>` の直前へタグを差し込む (フロントのビルドは触らない)。
 
 - 索引させるのは `/`・`/terms`・`/privacy`・`/pricing`・`/help`・`/help/<slug>` だけ。title・description・canonical (`public_url` + パス)・OGP を出し、`/sitemap.xml` に載せる。
-- それ以外 (ログインが要る画面・`/login`・存在しないパス) は `<meta name="robots" content="noindex">` と `X-Robots-Tag: noindex`。
+- それ以外 (ログインが必要な画面・`/login`・存在しないパス) は `<meta name="robots" content="noindex">` と `X-Robots-Tag: noindex`。
   - 存在しないパスも 200 で `index.html` を返す。ルーティングはブラウザ側にあり、サーバーは有効なパスの一覧を持たないため。
   - `/login` は、未ログインの `/` がログイン画面になるのと重複するので索引させない。
-- `robots.txt` は全許可で、Sitemap の行だけを足す。`/api/` を塞ぐと `X-Robots-Tag` が読まれなくなるので塞がない。
-- 使い方の slug と title は `src/seo.rs` と `frontend/src/lib/help.ts`・`frontend/messages/ja.json` に二重に持つ。食い違うとテストが落ちる。
+- `robots.txt` は全許可で、Sitemap の行だけを追加する。`/api/` を塞ぐと `X-Robots-Tag` が読まれなくなるので塞がない。
+- 使い方の slug と title は `src/seo.rs` と `frontend/src/lib/help.ts`・`frontend/messages/ja.json` に二重に持つ。一致しないとテストが失敗する。
 - title は、描画後の DOM でも効くよう、クライアント (`frontend/src/lib/page-title.ts`) でも同じ文言を出す。
-- 記録の中身が検索に出ることは構造上ない。API は未ログインで 401 を返し、ログインが要る画面の HTML は中身の無い枠だけ。
+- 記録の内容が検索に出ることは構造上ない。API は未ログインで 401 を返し、ログインが必要な画面の HTML は内容のない枠だけ。
 
 ## アクセス解析
 
@@ -91,10 +91,10 @@ SPA の素の `index.html` はどのパスも同じ枠なので、`src/seo.rs` �
 
 ## CSRF
 
-- GET 以外のリクエストは、`Origin` (無ければ `Referer`) の authority がリクエスト自身の host と一致しなければ 403 (`src/csrf.rs`)。
-  - 自身の host は、信頼済みプロキシの伝えた host があればそれ、無ければ `Host`。
-  - scheme は、信頼済みプロキシが proto を伝えたときだけ比べる。それが無いと、backend は接続が https かを知れないため。
-  - `Origin`・`Referer` がどちらも無いリクエストは通す (ブラウザ以外のクライアントのため)。読めない値 (`Origin: null` など) は不一致として断る。
+- GET 以外のリクエストは、`Origin` (なければ `Referer`) の authority がリクエスト自身の host と一致しなければ 403 (`src/csrf.rs`)。
+  - 自身の host は、信頼済みプロキシの伝えた host があればそれ、なければ `Host`。
+  - scheme は、信頼済みプロキシが proto を伝えたときだけ比べる。それがないと、backend は接続が https かを知れないため。
+  - `Origin`・`Referer` がどちらもないリクエストは通す (ブラウザ以外のクライアントのため)。読めない値 (`Origin: null` など) は不一致として断る。
 - 例外は2つ。モバイルアプリの出どころ (Cookie を使わずトークンで認証するため。→ docs/mobile-app.md) と、Apple のログインの戻り (Apple のサイトからの POST で、`state` の照合で守る)。
 - セッション Cookie の `SameSite=Strict` だけでは同じサイトの別のホストを防げないので、このチェックで補う。
 
@@ -105,10 +105,10 @@ SPA の素の `index.html` はどのパスも同じ枠なので、`src/seo.rs` �
 - `X-Content-Type-Options: nosniff`・`Referrer-Policy: strict-origin-when-cross-origin`。`[session] secure_cookie` のときは `Strict-Transport-Security` (2年) も。
 - Content-Security-Policy は、画面 (静的ファイル) と API で分ける。
   - 画面は `default-src 'self'` を基に、ほかのサイトの枠に入れさせず (`frame-ancestors 'none'`)、プラグイン・`<base>`・ほかのサイトへのフォームの送信を断る。外へ許すのは、アクセス解析を有効にしたときの Cloudflare のスクリプトと送信先、プロフィール画像 (`img-src` の `https:`) だけ。スタイルは `'unsafe-inline'` を許す (Svelte が要素に直接書くため)。
-  - index.html のインラインスクリプト (テーマの先読み・SvelteKit の起動) は、返すたびに中身のハッシュを求めて `script-src` に入れる。起動のスクリプトがビルドのたびに変わるため。
+  - index.html のインラインスクリプト (テーマの先読み・SvelteKit の起動) は、返すたびに内容のハッシュを求めて `script-src` に入れる。起動のスクリプトがビルドのたびに変わるため。
   - Service Worker のスクリプトにも同じ CSP を付ける。Worker の中の通信は、スクリプトの応答の CSP に従うため。
   - API は `default-src 'none'; frame-ancestors 'none'`。
-- `X-Frame-Options` は付けない (今のブラウザは `frame-ancestors` を読む)。
+- `X-Frame-Options` は付けない (現在のブラウザは `frame-ancestors` を読む)。
 - E2E は、CSP の違反が出たら失敗にする (`frontend/e2e/fixtures.ts`)。開発サーバー (Vite) は backend を通らず、違反に気づけないため。
 
 ## リバースプロキシ配下
@@ -123,7 +123,7 @@ SPA の素の `index.html` はどのパスも同じ枠なので、`src/seo.rs` �
 
 - プロセス内のメモリで数える (`AttemptRateLimiter`、`src/auth.rs`)。再起動や複数台をまたいだ制限はしない。
 - 接続元は、IPv4 はアドレスごと、IPv6 は先頭 /64 ごとに数える (`forwarded::rate_limit_key`)。
-- ログインは「接続元 + ユーザー名」・接続元・全体の3つで制限する。ユーザー名だけで数えると、第三者が本人の名前で試し続けて本人を締め出せるため。
+- ログインは「接続元 + ユーザー名」・接続元・全体の3つで制限する。ユーザー名だけで数えると、第三者が本人の名前で試し続けて本人をブロックできるため。
 - メールを送らせる申し込み (サインアップ・パスワードの再設定・メールアドレスの変更) は、接続元ごとと全体で制限する。
 - 回数と窓は `AttemptRateLimiter` の各コンストラクタ (`for_logins` など) にある。
 
@@ -134,5 +134,5 @@ SPA の素の `index.html` はどのパスも同じ枠なので、`src/seo.rs` �
 
 ## 表示言語 (i18n)
 
-- 文言は Paraglide JS でキーにしてある (`frontend/messages/ja.json`、`frontend/project.inlang`)。今の言語は日本語だけ。
+- 文言は Paraglide JS でキーにしてある (`frontend/messages/ja.json`、`frontend/project.inlang`)。現在の言語は日本語だけ。
 - 言語は、ブラウザに残した言語 (`localStorage`) → ブラウザの表示言語 → 日本語 の順で決める。最初に決まった言語が `localStorage` に残るので、あとでブラウザの表示言語を変えても追従しない。
