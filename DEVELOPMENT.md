@@ -128,6 +128,58 @@ just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作�
 
 vitest と Playwright は、落ちたテストを2回まで再実行する。再実行して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、再実行して終わりにせず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures` に上げる。
 
+### e2e の並列の数
+
+Playwright のワーカーの数は、`frontend/playwright.config.ts` の `MEASURED_WORKERS` に、機械と対象ごとに測った数を書く。次の最初に当たるものを使う。
+
+1. 環境変数 `E2E_WORKERS` (測るときや、その回だけ変えるとき)
+2. 測った表の、実行している機械 (CI なら `ci`、ほかは `node -p 'require("os").hostname()'` の値) と対象の値。対象は、`E2E_BASE_URL` の宛先が手元の機械 (`127.0.0.1`・`localhost`・`[::1]`) なら `local`、ほかは `remote`
+3. どれもなければ 2
+
+Playwright の既定 (論理 CPU の半分) はメモリを見ないので使わない。ブラウザーのワーカーはメモリを多く使い、メモリが尽きると、待ちの時間切れでまとめて落ち、flaky が増える。合う数は機械と対象で違い、機械の大きさからは決まらない。
+
+| 機械 | 対象 | 値 | 根拠 |
+| --- | --- | --- | --- |
+| `mac-mini-2020.local` | local | 4 | 下の「手元 (`just e2e-local`)」 |
+| `mac-mini-2020.local` | remote | 測っていない (2) | 下の「検証用」。サーバーの CPU で頭打ちになり、測れなかった |
+| `ci` (GitHub Actions の `ubuntu-latest`) | local | 2 | 下の「CI」 |
+| ほかの機械 | local・remote | 測っていない (2) | |
+
+測り直すのは、e2e が待ちの時間切れでまとめて落ちる・flaky が増える・遅くなるようになったとき、テストや画面が増えたとき、機械のメモリや CPU が変わったとき。測り直したら、ここの表と設定の表を直す。
+
+#### 手元 (`just e2e-local`)
+
+- 機械: `mac-mini-2020.local` (Mac mini 2020、Apple M1、論理 CPU 8、メモリ 8 GB)。始めたときの空きは約 1.5 GB で、スワップを 1.6 GB 使っていた (ほかのセッションが動いていた)。
+- 対象: 使い捨ての backend を同じ機械で起動。`e2e`・`e2e-firefox` の 423 件 (うち 2 件はスキップ)。
+- 測った日: 2026-12-12 (21:40〜22:17)。6 回・36 分。
+
+| ワーカー | 秒 | 落ちた | flaky | 使えるメモリの底 (MB) |
+| --- | --- | --- | --- | --- |
+| 2 | 362.8 | 0 | 0 | 1143 |
+| 4 | 327.5・317.7・334.6 | 0 | 0 | 1109〜1237 |
+| 6 | 383.4 | 0 | 0 | 1106 |
+| 8 | 436.8 | 2 | 0 (流し直し 4) | 1103 |
+
+4 が最も速く、3 回とも落ちなかったので 4 にした。6 から遅くなり、8 では Firefox の管理画面のテストが待ちの時間切れで落ちた。測っている間にスワップは 1.6 GB から 2.6 GB に増えた。
+
+#### 検証用
+
+- 機械: 上と同じ。始めたときの空きは約 1.9 GB で、スワップを 2.5 GB 使っていた。
+- 対象: 検証用の app (`shared-cpu-1x`、512 MB)。`e2e` と `e2e-firefox` を順に実行 (下の「E2E を当てる」)、423 件 (うち 8 件はスキップ)。
+- 測った日: 2026-12-13 (00:28〜02:15)。6 回・108 分。
+
+| ワーカー | 秒 | 落ちた | flaky |
+| --- | --- | --- | --- |
+| 1 | 1306.8・1360.3・1270.7 | 0 | 1〜2 |
+| 2 | 581.2・1353.2 | 0 | 1・10 |
+| 4 | 594.2 | 1 | 2 |
+
+崩れない数はなかった。検証用の Machine は、始めて約 7 分で CPU を連続で使える分 (Fly.io の `fly_instance_cpu_balance`) を使い切り、その後は終わるまで CPU を抑えられていた (`fly_instance_cpu_throttle`)。ここで測れたのは手元の機械の数でなく、抑えられたサーバーの速さなので、表には書かず 2 のままにした。サーバーのメモリは、使っている分が 40〜100 MB で、増え続けなかった。
+
+#### CI
+
+CI では測っていない。2026-11-03〜12-12 の直近 40 回のうち e2e まで進んだ 34 回は、どれも出力が `Running N tests using 2 workers` で、落ちた回も flaky もなかった。所要時間は 212 件で 3〜6 分、Firefox を加えた後の 423 件で 8.8〜10.1 分。この記録から 2 にした。
+
 ## ビルド
 
 ```sh
@@ -373,15 +425,15 @@ fly ssh console --app <app> --pty -C "setpriv --reuid=10001 --regid=10001 --clea
 
 ##### E2E を当てる
 
-Mac から、検証用の管理者で実行する。検証用は 512MB なので、Playwright の既定の同時数だと OOM で強制終了される。`--workers=2` を付ける。
+Mac から、検証用の管理者で実行する。ワーカーの数は設定が決める (「e2e の並列の数」)。検証用は `shared-cpu-1x` なので、続けて当てると数分で CPU を抑えられ、遅くなる。
 ブラウザーの project は `--project` で1つずつ実行する。検証用では接続元を project ごとに分けて数えないので、並べるとログインなどの回数の上限に、2つの分が合わせて当たる (`frontend/playwright.config.ts` の `CLIENT_IPS`)。
 パスワードはコマンドの引数に書かず、環境変数で渡す (`ps` に出るため)。
 
 ```sh
 cd frontend
 export E2E_BASE_URL=https://<検証用の app>.fly.dev E2E_ADMIN_USER=<管理者のユーザー ID> E2E_ADMIN_PASSWORD=<管理者のパスワード>
-pnpm exec playwright test --workers=2 --project=e2e
-pnpm exec playwright test --workers=2 --project=e2e-firefox
+pnpm exec playwright test --project=e2e
+pnpm exec playwright test --project=e2e-firefox
 ```
 
 - `pwa.e2e.ts`「Service Worker が有効になり…」は、起動直後の Machine (512MB) だと 5 秒以内に有効にならず失敗することがある。本番の Chrome の DevTools で Service Worker が有効なら、時間がかかっただけと見てよい。

@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 import { ADMIN_STORAGE_STATE } from './e2e/auth';
 import { KEEP_DATA } from './e2e/kept-data';
@@ -13,6 +14,22 @@ if (!baseURL) {
 	);
 }
 
+// ADR: 機械と対象ごとに測った数。測った結果と測り直す条件は DEVELOPMENT.md「e2e の並列の数」。測っていない機械は 2
+const MEASURED_WORKERS: Record<string, { remote?: number; local?: number }> = {
+	ci: { local: 2 },
+	'mac-mini-2020.local': { local: 4 }
+};
+const machine = process.env.CI ? 'ci' : os.hostname();
+// URL は手元のときも渡す (`just e2e-local` の使い捨ての backend) ので、宛先が手元の機械かで分ける
+const target = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(baseURL).hostname)
+	? 'local'
+	: 'remote';
+const override = process.env.E2E_WORKERS;
+if (override && !/^[1-9]\d*$/.test(override)) {
+	throw new Error(`E2E_WORKERS は 1 以上の整数で指定してください: ${override}`);
+}
+const workers = override ? Number(override) : (MEASURED_WORKERS[machine]?.[target] ?? 2);
+
 /** 証明書の検証を省くか。自己署名の証明書の環境に当てるときに `E2E_IGNORE_HTTPS_ERRORS=1` で明示する。 */
 function ignoreHTTPSErrors(): boolean {
 	return process.env.E2E_IGNORE_HTTPS_ERRORS === '1';
@@ -27,6 +44,7 @@ function ignoreHTTPSErrors(): boolean {
 const CLIENT_IPS = { chromium: '192.0.2.1', firefox: '192.0.2.2' } as const;
 
 export default defineConfig({
+	workers,
 	// 落ちたテストを2回まで流し直す (`npm init playwright` のひな形が CI で使う回数)。手元の検査もエージェントが流すので CI と分けない。
 	// 流し直して通ったテストは、list の最後の集計に `N flaky` と出る。GitHub Actions では github の reporter が注記にする
 	retries: 2,
