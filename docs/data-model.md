@@ -72,7 +72,7 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 
 ### `auth_events`
 
-- ログインの成功 (`login`) と失敗 (`login_failed`) を1回1行で残す (→ docs/authentication.md「ログインの記録と知らせ」)。90日を過ぎた行は定期処理で消す。
+- ログインの成功 (`login`) と失敗 (`login_failed`) を1回1行で残す (→ docs/authentication.md「ログインの記録と通知」)。90日を過ぎた行は定期処理で消す。
 - `user_id` は、実在しないユーザーIDへの失敗では NULL。
 - `device_hash` は、ウェブの成功だけ。端末の目印の Cookie の値の SHA-256。
 
