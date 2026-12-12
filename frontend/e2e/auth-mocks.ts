@@ -3,7 +3,7 @@
 // 仕様書のスクリーンショット (scripts/shots.ts) も使い、Node で直接読むので、相対 import は `.ts` まで書く。
 import type { BrowserContext, Page } from '@playwright/test';
 import type { components } from '../src/lib/api/schema.d.ts';
-import { errorResponse } from './helpers.ts';
+import { errorResponse, fetchRoute } from './helpers.ts';
 
 type AuthProvidersResponse = components['schemas']['AuthProvidersResponse'];
 
@@ -53,7 +53,7 @@ export async function mockLinkedProviders(
 	let { linkedProviders } = initial;
 	const unlinkRequests: string[] = [];
 	await page.route('**/api/v1/auth/me', async (route) => {
-		const response = await route.fetch();
+		const response = await fetchRoute(route);
 		const me: MeResponse = await response.json();
 		await route.fulfill({ response, json: { ...me, passwordUsable, linkedProviders } });
 	});

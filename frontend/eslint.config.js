@@ -48,6 +48,21 @@ export default defineConfig(
 		}
 	},
 	{
+		// e2e と画面の撮影 (scripts/shots.ts) で差し止めたリクエストは `fetchRoute` (e2e/helpers.ts) で送る。`route.fetch()` は、
+		// Firefox で検証用に当てると zstd の応答を圧縮されたままページに渡すため (→ fetchRoute のコメント)。
+		files: ['e2e/**/*.ts', 'scripts/**/*.ts'],
+		ignores: ['e2e/helpers.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: "CallExpression[callee.property.name='fetch'][callee.object.name='route']",
+					message: 'route.fetch() でなく fetchRoute(route) を使う (e2e/helpers.ts)。'
+				}
+			]
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

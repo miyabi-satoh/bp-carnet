@@ -25,6 +25,14 @@ const PLAYWRIGHT_STOP_TIMEOUT_MS = 10_000;
 
 const IS_WINDOWS = process.platform === 'win32';
 const HELP_SHOTS = process.argv.includes('--help-shots');
+/** `--help-shots` のほかの引数は、そのまま Playwright に渡す (`--workers=2`・`--project=e2e` など)。 */
+const PLAYWRIGHT_ARGS = process.argv.slice(2).filter((arg) => arg !== '--help-shots');
+// Windows では引数を1本のコマンドにつないでシェルに渡す (下の spawn) ので、シェルが分けたり読んだりする文字を含む引数は断る。
+const UNSAFE_ARG = PLAYWRIGHT_ARGS.find((arg) => !/^[\w=.,:/\\@+-]+$/.test(arg));
+if (IS_WINDOWS && UNSAFE_ARG !== undefined) {
+	console.error(`空白や記号を含む引数は Windows では渡せません: ${UNSAFE_ARG}`);
+	process.exit(2);
+}
 
 let interrupted = false;
 /** 実行中の Playwright を止める。`runPlaywright` の間だけ入る。 */
@@ -83,10 +91,11 @@ function runPlaywright(baseURL: string, storageState: string, mailDir: string): 
 			'exec',
 			'playwright',
 			'test',
-			...(HELP_SHOTS ? ['e2e/help.e2e.ts', '--project=e2e'] : [])
+			...(HELP_SHOTS ? ['e2e/help.e2e.ts', '--project=e2e'] : []),
+			...PLAYWRIGHT_ARGS
 		];
 		// Windows の pnpm は pnpm.cmd なので、shell を通さないと解決できない。shell を通すときに
-		// 引数を配列で渡すと Node が DEP0190 で警告するので、1本のコマンドにする (引数は固定)。
+		// 引数を配列で渡すと Node が DEP0190 で警告するので、1本のコマンドにする (引数は固定か、呼び出し側が渡したもの)。
 		const child = IS_WINDOWS
 			? spawn(`pnpm ${args.join(' ')}`, { ...options, shell: true })
 			: spawn('pnpm', args, options);

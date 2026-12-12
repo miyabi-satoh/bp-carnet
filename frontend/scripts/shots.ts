@@ -19,7 +19,7 @@ import {
 	mockLinkedProviders,
 	PRODUCTION_AUTH_PROVIDERS
 } from '../e2e/auth-mocks.ts';
-import { errorResponse, requiredLabel } from '../e2e/helpers.ts';
+import { errorResponse, fetchRoute, requiredLabel } from '../e2e/helpers.ts';
 import {
 	freeQuota,
 	mockOcrStatus,
@@ -596,7 +596,7 @@ export const shots: Record<string, ShotEntry> = {
 		async run(page, ctx) {
 			await login(page, ctx.baseURL, 'admin', 'zxcvbnm1');
 			await page.route('**/api/v1/auth/me', async (route) => {
-				const response = await route.fetch();
+				const response = await fetchRoute(route);
 				const me = await response.json();
 				await route.fulfill({
 					response,

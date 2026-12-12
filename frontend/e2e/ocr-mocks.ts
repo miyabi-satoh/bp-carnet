@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import type { components } from '../src/lib/api/schema.d.ts';
 import { withExif, type ExifFields } from '../src/lib/photo-taken-at.test-data.ts';
-import { drawInBlankPage, type errorResponse } from './helpers.ts';
+import { drawInBlankPage, fetchRoute, type errorResponse } from './helpers.ts';
 
 type OcrResult = components['schemas']['OcrResult'];
 type OcrReading = components['schemas']['OcrReading'];
@@ -51,7 +51,7 @@ export async function overrideOcrStatus(
 	overrides: Partial<OcrStatusResponse>
 ): Promise<void> {
 	await page.route('**/api/v1/ocr/status', async (route) => {
-		const response = await route.fetch();
+		const response = await fetchRoute(route);
 		await route.fulfill({ response, json: { ...(await response.json()), ...overrides } });
 	});
 }

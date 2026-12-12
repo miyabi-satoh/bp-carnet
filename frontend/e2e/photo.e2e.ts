@@ -4,7 +4,14 @@ import type { Locator, Page } from '@playwright/test';
 import { createRecordByApi, fetchTimeZone } from './api-helpers';
 import { addDays, todayIn, weekLabel } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
-import { chooseFile, errorResponse, ja, settledBox, waitForApiResponse } from './helpers';
+import {
+	chooseFile,
+	errorResponse,
+	fetchRoute,
+	ja,
+	settledBox,
+	waitForApiResponse
+} from './helpers';
 import { HomePage } from './pages/home-page';
 import { PhotoPage } from './pages/photo-page';
 import type { PhotoPreview } from './pages/photo-preview';
@@ -372,7 +379,7 @@ test('ホーム画面を開いた後にサーバーへ届かなくなっても�
 		if (blocked) return route.abort();
 		inFlight++;
 		try {
-			const response = await route.fetch();
+			const response = await fetchRoute(route);
 			if (route.request().url().includes('/_app/immutable/nodes/')) {
 				nodes.add(route.request().url());
 			}

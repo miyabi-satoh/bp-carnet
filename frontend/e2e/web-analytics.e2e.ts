@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { mockAuthProviders } from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
+import { fetchRoute } from './helpers';
 import { HomePage } from './pages/home-page';
 import { LoginPage } from './pages/login-page';
 
@@ -15,7 +16,7 @@ async function allowAnalyticsInCsp(page: Page): Promise<void> {
 		(url) => !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/_app/'),
 		async (route) => {
 			if (route.request().resourceType() !== 'document') return route.fallback();
-			const response = await route.fetch();
+			const response = await fetchRoute(route);
 			const csp = (response.headers()['content-security-policy'] ?? '')
 				.replace(/script-src ([^;]*)/, 'script-src $1 https://static.cloudflareinsights.com')
 				.replace(/connect-src ([^;]*)/, 'connect-src $1 https://cloudflareinsights.com');

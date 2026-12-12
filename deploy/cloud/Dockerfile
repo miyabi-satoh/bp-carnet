@@ -53,6 +53,11 @@ COPY deploy/cloud/litestream.yml /etc/litestream.yml
 COPY deploy/cloud/config.production.toml deploy/cloud/config.staging.toml /etc/bp-carnet/
 
 ENV BP_CARNET_HOME=/data
+# FIX: glibc の malloc は、mmap で取った大きなブロックを解放すると、mmap に回すしきい値をその大きさまで
+# 自動で上げる (上限 32 MiB、mallopt(3))。すると2回目からのパスワードのハッシュ (Argon2id、1回約 19 MiB) は
+# スレッドごとのアリーナの中に取られ、解放しても OS に返らず、ログインのたびに積み上がって 512 MB の
+# Machine がメモリ不足で落ちる。しきい値を初期値 (128 KiB) に固定して自動の引き上げを止め、毎回 mmap で取って返させる。
+ENV MALLOC_MMAP_THRESHOLD_=131072
 EXPOSE 3000
 # root で起動し、Volume の所有者を直してから UID 10001 に切り替える (→ start.sh)。
 ENTRYPOINT ["start.sh"]

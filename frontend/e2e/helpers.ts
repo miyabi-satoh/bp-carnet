@@ -1,5 +1,12 @@
 // 画面を Playwright で操作する共通の知識。
-import { expect, type Locator, type Page, type Response } from '@playwright/test';
+import {
+	expect,
+	type APIResponse,
+	type Locator,
+	type Page,
+	type Response,
+	type Route
+} from '@playwright/test';
 import ja from '../messages/ja.json' with { type: 'json' };
 // `.ts` まで書くのは、ocr-mocks.ts 経由で scripts/shots.ts が Node で直接読むため。
 import { requiredLabel } from '../src/lib/required-label.ts';
@@ -16,6 +23,19 @@ export function errorResponse(status: number, code: string) {
 /** `method` の API への応答か。`apiPath` は `/api/v1` を除いたパス (`send` と同じ、→ api-helpers.ts)。 */
 export function isApiResponse(res: Response, method: string, apiPath: string): boolean {
 	return res.request().method() === method && new URL(res.url()).pathname === `/api/v1${apiPath}`;
+}
+
+/**
+ * 差し止めたリクエストを、サーバーへそのまま送って応答を受け取る (`route.fetch()` の代わり)。
+ * FIX: `route.fetch()` はブラウザの Accept-Encoding をそのまま送るが、Playwright (1.65) が解凍できるのは
+ * gzip・br・deflate だけで、zstd の応答は圧縮されたまま返す。Firefox は zstd を求め、Fly.io の
+ * プロキシは backend が圧縮しない小さな応答を zstd で圧縮するので、検証用に当てると壊れた本文を
+ * ページに渡してしまう。Playwright が解凍できるものだけを求める。
+ */
+export function fetchRoute(route: Route): Promise<APIResponse> {
+	return route.fetch({
+		headers: { ...route.request().headers(), 'accept-encoding': 'gzip, deflate, br' }
+	});
 }
 
 /** 画面の操作が送る API の応答を待つ。操作の前に呼び、返った Promise を操作の後に待つ。 */
