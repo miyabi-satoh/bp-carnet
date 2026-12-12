@@ -1,4 +1,4 @@
-//! ログインの記録と知らせ (docs/authentication.md「ログインの記録と通知」)。決まりの中身は
+//! ログインの記録と通知 (docs/authentication.md「ログインの記録と通知」)。決まりの中身は
 //! `src/login_events.rs`・`src/login_notice.rs`・`src/login_alert.rs` の単体テストで確かめ、ここでは入口を通して
 //! 記録・端末の印・メールがつながることを確かめる。
 
