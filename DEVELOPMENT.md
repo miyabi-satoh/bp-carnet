@@ -629,7 +629,7 @@ fly secrets set --app <app> OCR_INPUT_USD_PER_MILLION_TOKENS=<値> OCR_OUTPUT_US
 | ログインの試行がすぐ上限に達する | 接続元を取り違えている (→ 初回セットアップ 6.「接続元を確認する」) |
 | 記録の登録などが 403 になる | `config.*.toml` の `proxy_headers = "fly"`。Cloudflare のプロキシを挟んでいないか |
 | サインアップの確認メールが届かない | Resend でドメインの確認が完了しているか (DKIM の TXT・`send`・`rsend` の CNAME。→ 初回セットアップ 4.)、`fly logs` に送信のエラーが出ていないか |
-| `fly deploy` が Machine を2台作ろうとする | `--ha=false` を付けたか (`deploy.yml` は付けている) |
+| `fly deploy` が Machine を2台作成しようとする | `--ha=false` を付けたか (`deploy.yml` は付けている) |
 
 ## 設定とデータの置き場所
 
