@@ -782,7 +782,7 @@ pub struct InactivityConfig {
     pub delete_after_days: u32,
 }
 
-/// 運営者への知らせ (docs/authentication.md「ログインの記録と知らせ」)。
+/// 運営者への知らせ (docs/authentication.md「ログインの記録と通知」)。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AlertsConfig {

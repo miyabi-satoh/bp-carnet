@@ -120,7 +120,7 @@ from = "BP Carnet <noreply@example.com>"
 delete_after_days = 0
 
 [alerts]
-# ログインの失敗が増えたときに知らせる運営者のメールアドレス。空なら送らない (docs/authentication.md「ログインの記録と知らせ」)。
+# ログインの失敗が増えたときに知らせる運営者のメールアドレス。空なら送らない (docs/authentication.md「ログインの記録と通知」)。
 to = ""
 # 直近1時間のログインの失敗がこの件数以上になったら知らせる (1時間に1通まで)。
 login_failures_per_hour = 20

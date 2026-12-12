@@ -79,7 +79,7 @@
   - ユーザーごとに送る回数の上限があり、超えると 429。
 - 応答の `status` と、アプリが取引を完了する (`finish()`) か:
   - `granted` (足した)・`already_granted` (足し済み)・`rejected` (ずっと足さない): 完了する。
-  - 503 (`app_store_unavailable`: 通信の失敗・Apple の 401・429・5xx・両方の環境で見つからない) や 429: 終えない。
+  - 503 (`app_store_unavailable`: 通信の失敗・Apple の 401・429・5xx・両方の環境で見つからない) や 429: 完了しない。
 - 取りこぼし: アプリはログイン後に1回、完了していない取引 (`Transaction.unfinished`) を送り、以後は届く取引 (`Transaction.updates`) を送る。完了していない取引は、アプリに戻るたび (`resume`) にも送る。
 
 ## App Store Server Notifications V2 (`POST /payments/apple/notifications`)

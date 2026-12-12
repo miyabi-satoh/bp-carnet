@@ -87,7 +87,7 @@ export default defineConfig({
 		},
 		{
 			// ADR: 載せるブラウザーのうち Firefox は、Chromium・WebKit とエンジン (Gecko) が違うため、同じ e2e を通す
-			// (docs/supported-environments.md「今の動作環境」)。Playwright の Firefox はスマホの端末定義
+			// (docs/supported-environments.md「現在の動作環境」)。Playwright の Firefox はスマホの端末定義
 			// (`isMobile`) を持たないので、デスクトップの定義に Pixel 7 の画面の大きさとタッチを重ねて、上と同じ幅で流す。
 			name: 'e2e-firefox',
 			testMatch: '**/*.e2e.{ts,js}',

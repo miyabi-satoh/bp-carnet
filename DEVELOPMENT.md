@@ -221,7 +221,7 @@ bp.amiiby.com を Fly.io の東京リージョン (`nrt`) で動かす手順。
   - 5. の本番・検証用それぞれの `SMTP_PASSWORD` (Fly のシークレット) に入れる。
 - 出典: [ドメインの追加](https://resend.com/docs/add-a-domain)・[認証が通らないとき](https://resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying)・[API キー](https://resend.com/docs/create-an-api-key)・[DMARC](https://resend.com/docs/dashboard/domains/dmarc)
 
-#### 5. Fly.io の app を作る
+#### 5. Fly.io の app を作成する
 
 本番と検証用のそれぞれで、`<app>` を `<本番の app>`・`<検証用の app>` に読み替えて実行する。
 
@@ -315,7 +315,7 @@ gh run watch   # 一覧から、いま流した実行を選ぶ
   fly logs --app <検証用の app>
   ```
 
-##### 接続元を確かめる
+##### 接続元を確認する
 
 初回に行う。Fly.io の構成が変わったと感じたときにも、やり直す。
 
@@ -348,7 +348,7 @@ curl -sS -H "Fly-Client-IP: 192.0.2.1" -H "Fly-Forwarded-Proto: http" -H "Origin
   詐称が通るなら、同じ値を送った全員がまとめて数えられる。
 - どちらかが通っていたら、公開の前に `src/forwarded.rs` の Fly.io の読み方を見直す。
 
-##### 管理者を作る
+##### 管理者を作成する
 
 最初の管理者は、Machine の中から `--create-user` で作成する。パスワードは対話で入力する。
 ```sh
@@ -402,7 +402,7 @@ gh workflow run deploy.yml -f target=production
 
 初回だけ、続けて次を行う。
 
-1. 管理者を作成する (→ 6.「管理者を作る」、`<app>` は `<本番の app>`)。公開 (DNS を向ける) より先に作成する。
+1. 6.「管理者を作成する」の手順を、`<app>` を `<本番の app>` にして実行する。公開 (DNS を向ける) より先に行う。
 2. 証明書を作成する。
    ```sh
    fly certs add bp.amiiby.com --app <本番の app>
@@ -436,7 +436,7 @@ gh workflow run deploy.yml -f target=production
 
 - 載せるのは main。マージの前に検証用で確認するときは、`--ref <ブランチ>` を付ける (本番には付けられない)。
 - 同じコミットを検証用と本番に続けて載せると、本番のビルドは検証用のときのキャッシュを使い、短く完了する。
-- 載せたイメージのタグは、実行の Summary に出る (→「前の版に戻す」)。
+- 載せたイメージのタグは、実行の Summary に出る (→「前のバージョンに戻す」)。
 - DB のマイグレーションは起動時に自動で適用される。
 - 載せ替えの間 (数十秒) は止まる。Volume が1つなので、新旧を並べて切り替えられない。
 - `fly secrets set` や `fly secrets import` でシークレットを変えても、Machine が起動し直す。
@@ -548,7 +548,7 @@ Machine を止めると `fly ssh console` で入れず、中で DB を消して�
   - 5 を完了する前に 6 へ進まない。
 - 戻した DB の権限は、アプリが起動時に 600 に直す (`src/db.rs`)。
 
-#### 前の版に戻す
+#### 前のバージョンに戻す
 
 戻したいバージョンのコミットのタグを指定して載せ直す。送ったイメージは `registry.fly.io` に残っている。
 
@@ -626,10 +626,10 @@ fly secrets set --app <app> OCR_INPUT_USD_PER_MILLION_TOKENS=<値> OCR_OUTPUT_US
 | 起動直後に「環境変数 SMTP_PASSWORD も設定してください」で終了する | そのアプリ (本番・検証用とも) のシークレットに `SMTP_PASSWORD` (Resend の API キー) がない |
 | 起動を繰り返して落ち続け、ログに Litestream の復元のエラーが出る | Volume を失った後の起動で、複製から戻せていない。シークレットの `LITESTREAM_*`・`R2_ACCOUNT_ID`、R2 の障害 |
 | ログに Litestream の R2 への送信のエラーが出る | シークレットの `LITESTREAM_*`・`R2_ACCOUNT_ID`、`fly.toml` の `R2_BUCKET`、トークンがそのバケットに絞られているか |
-| ログインの試行がすぐ上限に達する | 接続元を取り違えている (→ 初回セットアップ 6.「接続元を確かめる」) |
+| ログインの試行がすぐ上限に達する | 接続元を取り違えている (→ 初回セットアップ 6.「接続元を確認する」) |
 | 記録の登録などが 403 になる | `config.*.toml` の `proxy_headers = "fly"`。Cloudflare のプロキシを挟んでいないか |
 | サインアップの確認メールが届かない | Resend でドメインの確認が完了しているか (DKIM の TXT・`send`・`rsend` の CNAME。→ 初回セットアップ 4.)、`fly logs` に送信のエラーが出ていないか |
-| `fly deploy` が Machine を2台作ろうとする | `--ha=false` を付けたか (`deploy.yml` は付けている) |
+| `fly deploy` が Machine を2台作成しようとする | `--ha=false` を付けたか (`deploy.yml` は付けている) |
 
 ## 設定とデータの置き場所
 

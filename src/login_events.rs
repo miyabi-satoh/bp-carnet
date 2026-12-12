@@ -1,4 +1,4 @@
-//! ログインの成功と失敗の記録 (`auth_events`、docs/authentication.md「ログインの記録と知らせ」)。
+//! ログインの成功と失敗の記録 (`auth_events`、docs/authentication.md「ログインの記録と通知」)。
 //!
 //! 不正なログインに本人と運営者が気づき、後から、いつ・どこから入られたかを調べられるようにするため。
 //! 本人への知らせは [`crate::login_notice`]、運営者への知らせは [`crate::login_alert`]。
