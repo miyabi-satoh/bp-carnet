@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { createRecordByApi, createRecordsByApi, fetchTimeZone } from './api-helpers';
 import { todayIn } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
-import { ja, waitForApiResponse } from './helpers';
+import { fetchRoute, ja, waitForApiResponse } from './helpers';
 import { HomePage } from './pages/home-page';
 import { SettingsPage } from './pages/settings-page';
 
@@ -77,7 +77,7 @@ test('設定画面を開いた後にサーバーへ届かなくなっても、�
 		if (blocked) return route.abort();
 		inFlight++;
 		try {
-			const response = await route.fetch();
+			const response = await fetchRoute(route);
 			if (route.request().url().includes('/_app/immutable/nodes/')) {
 				nodes.add(route.request().url());
 			}
