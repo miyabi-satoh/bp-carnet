@@ -402,7 +402,7 @@ gh workflow run deploy.yml -f target=production
 
 初回だけ、続けて次を行う。
 
-1. 6.「管理者を作成する」の手順で、管理者を作成する (`<app>` は `<本番の app>`)。公開 (DNS を向ける) より先に行う。
+1. 6.「管理者を作成する」の手順を、`<app>` を `<本番の app>` にして実行する。公開 (DNS を向ける) より先に行う。
 2. 証明書を作成する。
    ```sh
    fly certs add bp.amiiby.com --app <本番の app>
