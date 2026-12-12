@@ -14,7 +14,7 @@
 
 ## 購入ごとの枠
 
-- 1回の購入で、環境変数 `OCR_TOPUP_GRANT_YEN` (円、なければ `[ocr] topup_grant_yen`) の量の枠を1行足す。Stripe かアプリ内課金が有効なのになければ、起動しない。買い手が払った額は `price_yen` に残す。
+- 1回の購入で、環境変数 `OCR_TOPUP_GRANT_YEN` (円、なければ `[ocr] topup_grant_yen`) の量の枠を1行追加する。Stripe かアプリ内課金が有効なのになければ、起動しない。買い手が払った額は `price_yen` に残す。
 - 枠は失効しない。読み取りでは買い足した枠を購入の順 (`id`) に先に使い、無料の枠は最後 (→ docs/ocr.md「枠と上限」)。
 - 取り消した行は `revoked_milli_yen` が `NULL` でない。取り消したときの残りをここへ移動し、残り (`remaining_milli_yen`) は 0 にする。
 - アカウントを消すと、行の `user_id` を `NULL` にして残し、トリガーが残りを 0 にする。決済の ID・購入日時・金額・取り消したかだけが残り、保存期間を過ぎると定期タスクが消す (`purge_orphaned`)。

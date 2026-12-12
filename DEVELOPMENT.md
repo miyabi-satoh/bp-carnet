@@ -91,7 +91,7 @@ just db-migrate    # migrations/ を当てた開発用 DB を作成する (新�
 just sqlx-prepare  # .sqlx/ を再生成する (クエリ変更のたびに実行してコミット)
 ```
 
-作成したての DB では、先に `just dev-backend` を一度起動して止める。セッションの表 (`tower_sessions`) は
+作成直後の DB では、先に `just dev-backend` を一度起動して止める。セッションの表 (`tower_sessions`) は
 `migrations/` になく、サーバーの起動時に作成される。ないと、それを読むテストのクエリで `sqlx-prepare` が落ちる。
 
 どちらも `.env` は読まず、`just dev-backend` と同じ DB を渡す。`.env` の `DATABASE_URL` は、
