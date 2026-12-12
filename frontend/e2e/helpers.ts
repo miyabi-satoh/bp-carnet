@@ -1,5 +1,12 @@
 // 画面を Playwright で操作する共通の知識。
-import { expect, type APIResponse, type Locator, type Page, type Response, type Route } from '@playwright/test';
+import {
+	expect,
+	type APIResponse,
+	type Locator,
+	type Page,
+	type Response,
+	type Route
+} from '@playwright/test';
 import ja from '../messages/ja.json' with { type: 'json' };
 // `.ts` まで書くのは、ocr-mocks.ts 経由で scripts/shots.ts が Node で直接読むため。
 import { requiredLabel } from '../src/lib/required-label.ts';
