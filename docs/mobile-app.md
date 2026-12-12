@@ -1,12 +1,12 @@
 # モバイルアプリ (iPhone・iPad)
 
 ウェブ版の SPA を Capacitor で包んだ iOS アプリ。
-ウェブ版の仕組みは変えず、アプリ用の受け付け方をサーバーの横に足している。
+ウェブ版の仕組みは変えず、アプリ用の受け付け方をサーバーの横に追加している。
 ビルドとシミュレータでの動かし方は DEVELOPMENT.md。
 
 ## 置き場所
 
-- `mobile/ios`: Xcode のプロジェクト。`mobile/ios/App/App/public` (同梱する画面) は `cap sync` が `frontend/build` から写す生成物。
+- `mobile/ios`: Xcode のプロジェクト。`mobile/ios/App/App/public` (同梱する画面) は `cap sync` が `frontend/build` からコピーする生成物。
 - `frontend/capacitor.config.ts`: Capacitor の設定。`ios.path` で `mobile/ios` を指す。
   - 設定とプラグインの依存は `frontend/package.json` の側に置く。Capacitor は `cap sync` を走らせる側の `package.json` からプラグインを探すため。
   - プラグインを上げたら、`cap sync ios` が書く `mobile/ios/App/CapApp-SPM/Package.swift` と、Xcode が解決し直す `Package.resolved` もコミットする。`just ci` の `ios-packages-check` が、どちらかの入れ漏れを止める。
@@ -14,27 +14,27 @@
 - `mobile/plugins/app-store-purchase`: アプリ内課金 (StoreKit 2)。JS 側は `frontend/src/lib/app-store-purchase.ts` (→ docs/payments.md)。
 - `frontend/src/lib/native-app.ts`: アプリの中かどうかの判定と、ネイティブの機能の呼び分け。
 - アプリの ID は `com.amiiby.bpcarnet`。対応は iOS 16.4 以降。
-- iPhone は縦向きだけにする (`Info.plist` の `UISupportedInterfaceOrientations`)。横向きは高さが足りず、シートやフォームが画面に収まらないため。iPad は全部の向きに対応する (`~ipad`)。
+- iPhone は縦向きだけにする (`Info.plist` の `UISupportedInterfaceOrientations`)。横向きは高さが足りず、シートやフォームが画面に収まらないため。iPad はすべての向きに対応する (`~ipad`)。
 
 ## シミュレーターでの自動テスト
 
 `just app-e2e` (`frontend/scripts/run-ios-e2e.ts`) が、使い捨ての backend とユーザーを用意し、その URL を埋め込んだアプリを iOS のシミュレーターで UI テスト (`mobile/ios/App/AppUITests`) に通す。
-動作環境に載せるアプリの版の根拠になる (docs/supported-environments.md)。
+動作環境に載せるアプリのバージョンの根拠になる (docs/supported-environments.md)。
 
-- 流すのは App Store に出す前。アプリは画面を同梱するので、アプリの中身が変わるのは版を出すときだけ。`just ci` と CI には入れない (macOS が要り、1回に十数分かかる)。
-- 要るもの: Xcode と、その Xcode と同じ版の iOS のシミュレーター (`xcodebuild -downloadPlatform iOS`)。版がずれると、テストを動かす側が iOS のアクセシビリティを読み込めずに落ちる (Xcode 27.2 と iOS 27.0 で、2026-12-11)。
-- 初めて起動したシミュレーターでは、テストからのアプリの起動が全部「does not have a process ID」で落ちることがある (Xcode 27.2・iOS 27.2、2026-12-11)。同じシミュレーターで流し直すと通る。先にアプリを入れて一度起動しておいても防げなかった。
-- シミュレーターは `IOS_SIMULATOR_ID` で選べる。無ければ、いちばん新しい iOS の iPhone を使う。結果は `frontend/test-results/ios.xcresult`。
-- 終わったら (落ちても、Ctrl-C で止めても)、公開版の画面 (`just app-sync` と同じ) に作り直す。テストの backend を指したままアーカイブしないため。作り直しの途中の Ctrl-C で作り直しも止まる。作り直せなかったとき (知らせが出る) と、端末を閉じて止めたときは、`just app-sync` で作り直す。
+- 実行するのは App Store に出す前。アプリは画面を同梱するので、アプリの内容が変わるのはバージョンを出すときだけ。`just ci` と CI には入れない (macOS が要り、1回に十数分かかる)。
+- 必要なもの: Xcode と、その Xcode と同じバージョンの iOS のシミュレーター (`xcodebuild -downloadPlatform iOS`)。バージョンがずれると、テストを動かす側が iOS のアクセシビリティを読み込めずに落ちる (Xcode 27.2 と iOS 27.0 で、2026-12-11)。
+- 初めて起動したシミュレーターでは、テストからのアプリの起動がすべて「does not have a process ID」で落ちることがある (Xcode 27.2・iOS 27.2、2026-12-11)。同じシミュレーターで再実行すると通る。先にアプリを入れて一度起動しておいても防げなかった。
+- シミュレーターは `IOS_SIMULATOR_ID` で選べる。なければ、いちばん新しい iOS の iPhone を使う。結果は `frontend/test-results/ios.xcresult`。
+- 終わったら (落ちても、Ctrl-C で止めても)、公開版の画面 (`just app-sync` と同じ) に作成し直す。テストの backend を指したままアーカイブしないため。作成し直しの途中の Ctrl-C で作成し直しも止まる。作成し直せなかったとき (通知が出る) と、端末を閉じて止めたときは、`just app-sync` で作成し直す。
 - テストは iOS の画面 (通知のボタンなど) を日本語の名前で探すので、シミュレーターの言語が日本語でなければ、日本語にして起動し直す (戻さない。ふだん英語で使うシミュレーターなら、`IOS_SIMULATOR_ID` で別のものを選ぶ)。
 - 通すもの:
   - ID とパスワードのログインと、記録の登録。
-  - Google のログイン: iOS の確かめ (ASWebAuthenticationSession) が出て、キャンセルで戻る。
-  - LINE のログイン: LINE SDK の画面 (LINE のアプリが無いので Safari の画面) が出て、キャンセルで戻る。
+  - Google のログイン: iOS の確認 (ASWebAuthenticationSession) が出て、キャンセルで戻る。
+  - LINE のログイン: LINE SDK の画面 (LINE のアプリがないので Safari の画面) が出て、キャンセルで戻る。
   - Apple のサインイン: Apple Account にサインインしていないシミュレーターで、iOS がサインインを求め、閉じるとログインできなかった旨を出す。
-  - 購入: App Store から価格が引け、購入の画面 (Apple Account へのサインイン) が出て、キャンセルしても確かめのダイアログが残る。
-- 承認と支払いは、外部のアカウントが要るので通さない。backend は、ボタンが出るよう仮の値で Google・LINE・Apple とアプリ内課金を有効にする。
-- StoreKit のテスト用の設定 (`Products.storekit`) は使わない。`xcodebuild test` では効かず、本物の App Store に問い合わせることがある (Apple の開発者フォーラム 826971)。Xcode から手で動かすときの購入の確かめに使う。
+  - 購入: App Store から価格が引け、購入の画面 (Apple Account へのサインイン) が出て、キャンセルしても確認のダイアログが残る。
+- 承認と支払いは、外部のアカウントが必要なので通さない。backend は、ボタンが出るよう仮の値で Google・LINE・Apple とアプリ内課金を有効にする。
+- StoreKit のテスト用の設定 (`Products.storekit`) は使わない。`xcodebuild test` では効かず、本物の App Store に問い合わせることがある (Apple の開発者フォーラム 826971)。Xcode から手で動かすときの購入の確認に使う。
 
 ## 画面は同梱する
 
@@ -43,30 +43,30 @@
 - アプリの中かどうかは `Capacitor.isNativePlatform()` で見る (`isNativeApp`)。アプリの中では:
   - API の呼び先を公開 URL にする (`API_ORIGIN`)。`VITE_APP_API_ORIGIN` で開発用のサーバーに差し替えられる (`just app-sync-dev`)。
   - Service Worker を登録しない。
-- 画面のオリジンは `capacitor://localhost` になる。サーバーから見ると別のサイトで、これが下の認証の作りを決めている。
+- 画面のオリジンは `capacitor://localhost` になる。サーバーから見ると別のサイトで、これが下の認証のつくりを決めている。
 
 ## 認証: Cookie の代わりにトークン
 
 アプリの画面は別のサイトなので、`SameSite=Strict` のセッション Cookie は送られず、同一オリジンのチェック (docs/architecture.md「CSRF」) でも弾かれる。
 そのためアプリはトークンで認証する。
 
-- ログインが済むと、サーバーはトークンを返す (`src/app_token.rs`)。
+- ログインが完了すると、サーバーはトークンを返す (`src/app_token.rs`)。
   - アプリはキーチェーンにしまい (`whenUnlockedThisDeviceOnly`。バックアップから別の端末へは移らない)、毎回 `Authorization: Bearer` で送る (`frontend/src/lib/api/client.ts`)。
   - サーバーは SHA-256 のハッシュだけを `app_tokens` に持つ (ユーザー・`session_generation`・作成日時・最終利用日時)。
 - 失効はセッションとそろえる。
   - 最終利用から `[session] expiry_days` 日 (既定 30)。
   - パスワードの変更で `users.session_generation` がずれたとき。変更した端末のトークンだけは新しい世代に載せ替える。
   - 凍結・アカウントの削除 (`ON DELETE CASCADE`)・ログアウト (`POST /api/v1/app/auth/logout`)。
-- `AuthUser` (`src/auth.rs`) は、`Authorization: Bearer` があればトークンで、無ければセッションで判定する。両方あるときはトークンだけを見る。
+- `AuthUser` (`src/auth.rs`) は、`Authorization: Bearer` があればトークンで、なければセッションで判定する。両方あるときはトークンだけを見る。
 
 ### CORS と同一オリジンのチェック
 
-- CORS は `capacitor://localhost` だけを許し、`Authorization`・`Content-Type`・`X-App-Version` を通す。Cookie は許さない (credentials 無し)。
+- CORS は `capacitor://localhost` だけを許し、`Authorization`・`Content-Type`・`X-App-Version` を通す。Cookie は許さない (credentials なし)。
 - preflight (OPTIONS) には、同一オリジンのチェックより外側の CORS の層で答える。
 - `Origin: capacitor://localhost` のリクエストは、同一オリジンのチェックから外す。
   - ログインの入口はまだトークンを持たないので、トークンの有無ではなく出どころで見る。
-  - アプリの WebView はサーバーの Cookie を送らず、ログインの証しはアプリが自分で付けるトークンだけなので、なりすましの操作に使われる Cookie が無い。
-- `Origin` は偽れるので、出どころの判定 (`app_token::is_from_app`) は表示を変えることと版の確認にだけ使う。
+  - アプリの WebView はサーバーの Cookie を送らず、ログインの証しはアプリが自分で付けるトークンだけなので、なりすましの操作に使われる Cookie がない。
+- `Origin` は偽れるので、出どころの判定 (`app_token::is_from_app`) は表示を変えることとバージョンの確認にだけ使う。
 
 ## ログインの入口
 
@@ -76,30 +76,30 @@
 
 - ID とパスワード (`/app/auth/login`): ウェブと同じ照合とレートリミット。
 - Google (`/app/auth/google`): Google Sign-In を offline モードで使い、サーバー用の認可コード (`serverAuthCode`) を受け取る。
-  - 認可コードはウェブ用のクライアントに宛てて発行される。サーバーはウェブ用のクライアント ID・シークレットで引き換え、ウェブと同じく ID トークンで本人を確かめる。
+  - 認可コードはウェブ用のクライアントに宛てて発行される。サーバーはウェブ用のクライアント ID・シークレットで引き換え、ウェブと同じく ID トークンで本人を確認する。
   - アプリには iOS 用のクライアント ID と、宛先のウェブ用のクライアント ID を埋め込む (どちらも秘密ではない)。
-  - ID トークンをアプリから受け取って確かめる形にしないのは、手元で署名を確かめる必要が出るため。認可コードは使い捨てで、引き換えにシークレットが要るので `nonce` も要らない。
-- LINE (`/app/auth/line`): LINE SDK の ID トークンを、ウェブと同じ LINE の検証エンドポイントで確かめる。
+  - ID トークンをアプリから受け取って確認する形にしないのは、手元で署名を確認する必要が出るため。認可コードは使い捨てで、引き換えにシークレットが必要なので `nonce` も必要ない。
+- LINE (`/app/auth/line`): LINE SDK の ID トークンを、ウェブと同じ LINE の検証エンドポイントで確認する。
   - SDK はリフレッシュトークンを渡さないので、一緒に受け取るアクセストークンを、退会や連携の解除のときの連携の取り消しに使う。
-  - 保存する前に、アクセストークンの持ち主 (`/v2/profile`) が ID トークンの `sub` と同じか確かめる。別の人のものを保存すると、その人の連携を取り消してしまうため。
+  - 保存する前に、アクセストークンの持ち主 (`/v2/profile`) が ID トークンの `sub` と同じか確認する。別の人のものを保存すると、その人の連携を取り消してしまうため。
 - Apple (`/app/auth/apple`): iOS 標準の Sign in with Apple で得た認可コードを、`client_id` をアプリの Bundle ID にして引き換える (`redirect_uri` は付けない)。
   - 名前は最初の承認のときだけ Apple が渡すので、アプリが名・姓を一緒に送る。
-  - アプリに `com.apple.developer.applesignin` の entitlement を付けている。ボタンは `/auth/providers` の `appleAppEnabled` で出す (ウェブの `appleEnabled` とは要る設定が違う)。
+  - アプリに `com.apple.developer.applesignin` の entitlement を付けている。ボタンは `/auth/providers` の `appleAppEnabled` で出す (ウェブの `appleEnabled` とは必要な設定が違う)。
 - `nonce` (LINE・Apple): ID トークンの使い回しを防ぐ。
   - ログインを始めるたびにアプリが `POST /app/auth/nonce` で受け取り、SDK に渡す。サーバーは ID トークンの `nonce` と照らし、一度使ったら消す (`src/app_login_nonce.rs`。10分で切れ、プロセスのメモリにだけ持つ)。
   - Apple にはハッシュにせずそのまま渡す。サーバーが発行した値そのものと照らすため。
 
 ### メールのリンクを使う手続き
 
-- サインアップ・パスワードの再設定・メールアドレスの変更は、メールのリンクがブラウザで開くので、ブラウザで済ませてからアプリでログインしてもらう (Universal Links は作らない)。
-- アプリからの申し込みなら、メールのリンクに `app=1` を付ける (`src/api/email_link.rs`)。リンクの先の画面は、済んだらウェブのホーム画面やログイン画面へ進めず、アプリに戻るよう案内する。
+- サインアップ・パスワードの再設定・メールアドレスの変更は、メールのリンクがブラウザで開くので、ブラウザで完了してからアプリでログインしてもらう (Universal Links は作成しない)。
+- アプリからの申し込みなら、メールのリンクに `app=1` を付ける (`src/api/email_link.rs`)。リンクの先の画面は、完了したらウェブのホーム画面やログイン画面へ進めず、アプリに戻るよう案内する。
 
 ## ネイティブの機能に替えるもの
 
 WebView のままでは動かないものを、`frontend/src/lib/native-app.ts` で呼び分ける。
 
 - 印刷: `window.print()` は何もしないので、iOS の印刷を呼ぶ `@capgo/capacitor-printer` の `printWebView` に替える。
-- CSV の書き出し: ダウンロード (`a[download]`) は何もしないので、キャッシュのディレクトリにファイルを書き、共有シートで渡す。渡し終えたらファイルを消す。
+- CSV の書き出し: ダウンロード (`a[download]`) は何もしないので、キャッシュのディレクトリにファイルを書き、共有シートで渡す。渡したらファイルを消す。
 - Google・LINE のログイン: ウェブのリダイレクトだとアプリの外の Safari が開いて戻れないので、上のネイティブの入口を使う。
 - ステータスバー: 既定は端末の外観に従うので、画面のライト・ダークに合わせて `SystemBars.setStyle` で文字色を変える。
 - 言語: `Info.plist` の `CFBundleDevelopmentRegion`・`CFBundleLocalizations` を `ja` だけにする。iOS はアプリが対応する言語から OS の部品 (写真の選択・共有シート・日付のピッカーなど) の言語を選ぶため。
@@ -113,9 +113,9 @@ WebView のままでは動かないものを、`frontend/src/lib/native-app.ts` 
 
 ## 古い版のアプリ
 
-利用者が更新するまで古い版が残るので、API を変えて合わなくなった版には更新を促す。
+利用者が更新するまで古いバージョンが残るので、API を変えて合わなくなったバージョンには更新を促す。
 
-- アプリは API の呼び出しに自分の版 (`CFBundleShortVersionString`) を `X-App-Version` で付ける。
-- サーバーは、アプリからの `/api/` の呼び出しで、版が `[mobile_app] min_version` より古い・版が無いものを 426 (`app_update_required`) で断る (`src/app_version.rs`)。設定が無ければ見ない。ウェブからの呼び出しは見ない。
+- アプリは API の呼び出しに自分のバージョン (`CFBundleShortVersionString`) を `X-App-Version` で付ける。
+- サーバーは、アプリからの `/api/` の呼び出しで、バージョンが `[mobile_app] min_version` より古いか、バージョンがないものを 426 (`app_update_required`) で断る (`src/app_version.rs`)。設定がなければ見ない。ウェブからの呼び出しは見ない。
 - アプリは 426 を受けると、どの画面の代わりにも更新を促す画面を出す (`frontend/src/lib/app-update.svelte.ts`)。
 - 断りの応答にもアプリが読めるよう、この層は CORS の層の内側に置いている。
