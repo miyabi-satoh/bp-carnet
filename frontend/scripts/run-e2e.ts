@@ -28,7 +28,7 @@ const HELP_SHOTS = process.argv.includes('--help-shots');
 /** `--help-shots` のほかの引数は、そのまま Playwright に渡す (`--workers=2`・`--project=e2e` など)。 */
 const PLAYWRIGHT_ARGS = process.argv.slice(2).filter((arg) => arg !== '--help-shots');
 // Windows では引数を1本のコマンドにつないでシェルに渡す (下の spawn) ので、シェルが分けたり読んだりする文字を含む引数は断る。
-const UNSAFE_ARG = PLAYWRIGHT_ARGS.find((arg) => !/^[\w=.,:/@+-]+$/.test(arg));
+const UNSAFE_ARG = PLAYWRIGHT_ARGS.find((arg) => !/^[\w=.,:/\\@+-]+$/.test(arg));
 if (IS_WINDOWS && UNSAFE_ARG !== undefined) {
 	console.error(`空白や記号を含む引数は Windows では渡せません: ${UNSAFE_ARG}`);
 	process.exit(2);
