@@ -171,14 +171,6 @@ function latestPastMorningDay(timeZone: string): string {
 	return hourIn(timeZone) >= 7 ? today : addDays(today, -1);
 }
 
-/** 開いたままの画面で記録を作った後、`day` が前の週 (日曜の7時より前に撮った前日) なら、表示中の
- * 今週に入らないので、その週へ移る。開き直す画面は、最新の記録を含む週から始まる。 */
-async function showWeekOf(page: Page, day: string, today: string): Promise<void> {
-	if (day < startOfWeek(today)) {
-		await new HomePage(page).periodNav.prevButton.click();
-	}
-}
-
 /** 1週間分の朝 (7:00)・夜 (21:00) の見本。日ごとに値を揺らし、グラフで変わり方が見えるようにする。
  * 最初の記録のメモは「起床後」にする。 */
 const WEEK_SAMPLE = [
@@ -331,7 +323,7 @@ userTest.describe('手順', () => {
 		await sheet.createButton.click();
 		expect((await created).status()).toBe(201);
 		await expect(sheet.root).toBeHidden();
-		await showWeekOf(page, day, todayIn(timeZone));
+		// `day` が前の週 (日曜の7時より前に撮った前日) でも、画面は登録した記録の週へ移るので、ここでは移らない。
 
 		const card = home.recordCard(ja.record_pulse_with_value.replace('{pulse}', '70')).root;
 		await expect(card).toContainText(/120\s*\/\s*80/);
