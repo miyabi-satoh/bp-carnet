@@ -14,7 +14,7 @@ if (!baseURL) {
 	);
 }
 
-// ADR: 機械と対象ごとに測った数。測った結果と測り直す条件は DEVELOPMENT.md「e2e の並列の数」。測っていない機械は 2
+// ADR: 機械と対象ごとに測った数。機械の名前の形・測った結果・測り直す条件は DEVELOPMENT.md「e2e の並列の数」。測っていない機械は 2
 const MEASURED_WORKERS: Record<string, { remote?: number; local?: number }> = {
 	ci: { local: 2 },
 	'mac-mini-2020': { local: 4 }
