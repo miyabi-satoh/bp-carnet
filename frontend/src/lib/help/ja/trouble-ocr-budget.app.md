@@ -19,7 +19,7 @@
 
 <HelpStep n={2} image={false}>
 
-値段と条件を確かめて、「{m.topup_confirm_agree_button()}」を押します。返金は Apple の定めによります。
+値段と条件を確認して、「{m.topup_confirm_agree_button()}」を押します。返金は Apple の定めによります。
 
 </HelpStep>
 

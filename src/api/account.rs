@@ -116,7 +116,7 @@ fn deletion_notice_body(date: &str, login_link: &str) -> String {
          \n\
          {login_link}\n\
          \n\
-         このメールに心当たりが無い場合は、上のリンクからログインして削除を取り消してください。\n"
+         このメールに心当たりがない場合は、上のリンクからログインして削除を取り消してください。\n"
     )
 }
 
