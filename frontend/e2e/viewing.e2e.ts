@@ -196,20 +196,20 @@ test('2日分以上の記録でグラフが描かれ、系列の表示を切り�
 	await expect(lines).toHaveCount(4);
 
 	const toggle = (label: string) => home.chart.seriesToggle(label);
-	await toggle(ja.chart_morning_systolic_label).click();
-	await expect(toggle(ja.chart_morning_systolic_label)).toHaveAttribute('aria-pressed', 'false');
+	await toggle(ja.bp_chart_morning_systolic_label).click();
+	await expect(toggle(ja.bp_chart_morning_systolic_label)).toHaveAttribute('aria-pressed', 'false');
 	await expect(lines).toHaveCount(3);
 
-	await toggle(ja.chart_morning_systolic_label).click();
-	await expect(toggle(ja.chart_morning_systolic_label)).toHaveAttribute('aria-pressed', 'true');
+	await toggle(ja.bp_chart_morning_systolic_label).click();
+	await expect(toggle(ja.bp_chart_morning_systolic_label)).toHaveAttribute('aria-pressed', 'true');
 	await expect(lines).toHaveCount(4);
 
 	// 最後の1系列は非表示にできない。
-	await toggle(ja.chart_morning_diastolic_label).click();
-	await toggle(ja.chart_evening_systolic_label).click();
-	await toggle(ja.chart_evening_diastolic_label).click();
+	await toggle(ja.bp_chart_morning_diastolic_label).click();
+	await toggle(ja.bp_chart_evening_systolic_label).click();
+	await toggle(ja.bp_chart_evening_diastolic_label).click();
 	await expect(lines).toHaveCount(1);
-	await expect(toggle(ja.chart_morning_systolic_label)).toBeDisabled();
+	await expect(toggle(ja.bp_chart_morning_systolic_label)).toBeDisabled();
 });
 
 test('朝・夜の平均が、設定の時間帯どおりに分かれる', async ({ page }) => {

@@ -83,7 +83,7 @@ fn pages() -> Vec<Page> {
 }
 
 /// sitemap.xml の中身。索引させるページだけを絶対 URL で並べる。`public_url` は末尾の `/` を除いたもの。
-pub(crate) fn sitemap(public_url: &str) -> String {
+pub fn sitemap(public_url: &str) -> String {
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
@@ -97,14 +97,14 @@ pub(crate) fn sitemap(public_url: &str) -> String {
 
 /// robots.txt。全許可のまま Sitemap の場所を伝える。
 /// `/api/` は塞がない: JSON を返すだけで索引の対象にならず、塞ぐと noindex の指示 (`X-Robots-Tag`) が読まれなくなる。
-pub(crate) fn robots(public_url: &str) -> String {
+pub fn robots(public_url: &str) -> String {
     format!("User-agent: *\nDisallow:\n\nSitemap: {public_url}/sitemap.xml\n")
 }
 
 /// `<head>` に差し込むタグ。
 /// - 索引させるページなら、title・description・canonical・OGP
 /// - それ以外は noindex
-pub(crate) fn head_tags(public_url: &str, path: &str) -> String {
+pub fn head_tags(public_url: &str, path: &str) -> String {
     match indexable(path) {
         Some(page) => {
             let title = escape(&page.title);
@@ -129,13 +129,13 @@ pub(crate) fn head_tags(public_url: &str, path: &str) -> String {
 }
 
 /// `X-Robots-Tag: noindex` を付けるか。HTML の meta を読まない取得にも効かせる。
-pub(crate) fn is_noindex(path: &str) -> bool {
+pub fn is_noindex(path: &str) -> bool {
     indexable(path).is_none()
 }
 
 /// index.html の `</head>` の直前へ `tags` を差し込む。`</head>` が見つからなければそのまま返す
 /// (差し込めなくても画面は動くため)。
-pub(crate) fn inject(html: &str, tags: &str) -> String {
+pub fn inject(html: &str, tags: &str) -> String {
     match html.find("</head>") {
         Some(at) => format!("{}{tags}{}", &html[..at], &html[at..]),
         None => html.to_string(),

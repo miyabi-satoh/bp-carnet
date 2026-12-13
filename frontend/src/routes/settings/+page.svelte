@@ -11,6 +11,7 @@
 		LINKED_PROVIDERS,
 		linkedProviderLabel
 	} from '#lib/auth.js';
+	import NewTabLink from '#lib/components/new-tab-link.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import {
 		autoTimezoneLabel,
@@ -66,10 +67,6 @@
 	let exportedDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 	/** 写真の送信への同意を取り消したときの知らせ。 */
 	let consentWithdrawnDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
-
-	function showError(title: string, message: string) {
-		errorDialog?.show(title, message);
-	}
 
 	let timezone = $state('');
 	let timezoneAuto = $state(false);
@@ -232,7 +229,7 @@
 		// 送っていない変更も保存済みの値に戻すので、送る段は残さない。
 		unsentSections.clear();
 		if (savedSettings) apply(savedSettings);
-		showError(m.settings_save_error_title(), message);
+		errorDialog?.show(m.settings_save_error_title(), message);
 	}
 
 	function setThreshold(period: DayPeriod, key: keyof PeriodThresholds, minutes: number) {
@@ -316,7 +313,7 @@
 		const result = await exportRecords();
 		exporting = false;
 		if (!result.ok) {
-			showError(m.settings_export_error_title(), result.message);
+			errorDialog?.show(m.settings_export_error_title(), result.message);
 		} else if (!isNativeApp) {
 			// ブラウザは保存先を黙って決めるので、何という名前でどこに保存したかを知らせる。
 			// アプリは共有シートで保存先を選ぶので要らない。
@@ -350,7 +347,7 @@
 		requestingDebugRefund = true;
 		const message = await requestDebugRefund();
 		requestingDebugRefund = false;
-		if (message) showError(m.settings_debug_refund_error_title(), message);
+		if (message) errorDialog?.show(m.settings_debug_refund_error_title(), message);
 	}
 
 	async function withdrawConsent() {
@@ -359,7 +356,7 @@
 		const result = await withdrawOcrConsent();
 		withdrawingOcrConsent = false;
 		if (!result.ok) {
-			showError(m.settings_ocr_consent_withdraw_error_title(), result.message);
+			errorDialog?.show(m.settings_ocr_consent_withdraw_error_title(), result.message);
 			return;
 		}
 		ocrStatus.setConsented(false);
@@ -688,18 +685,17 @@
 				{/each}
 				{#if contactUrl}
 					<!-- 外のサイト (amiiby.com) のフォームなので、別のタブで開く。 -->
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-					<a href={contactUrl} target="_blank" rel="noopener" class={LIST_ROW_CLASS}>
-						<span>
-							{m.settings_contact_link()}<span class="sr-only">{m.common_opens_in_new_tab()}</span>
-						</span>
-						<ExternalLinkIcon
-							size={16}
-							strokeWidth={2.2}
-							class="shrink-0 text-subtle-foreground"
-							aria-hidden="true"
-						/>
-					</a>
+					<NewTabLink href={contactUrl} class={LIST_ROW_CLASS}>
+						{m.settings_contact_link()}
+						{#snippet trailingIcon()}
+							<ExternalLinkIcon
+								size={16}
+								strokeWidth={2.2}
+								class="shrink-0 text-subtle-foreground"
+								aria-hidden="true"
+							/>
+						{/snippet}
+					</NewTabLink>
 				{/if}
 			</div>
 		</section>

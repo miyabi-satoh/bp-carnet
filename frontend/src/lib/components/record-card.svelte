@@ -16,13 +16,11 @@
 	 * `onedit`・`ondelete` を渡さなければ、直す・消すボタンを出さない (管理者の閲覧は読み取り専用)。 */
 	let {
 		record,
-		disabled = false,
 		timeZone,
 		onedit,
 		ondelete
 	}: {
 		record: BpRecord;
-		disabled?: boolean;
 		/** 今年かどうかを決めるタイムゾーン。省略時はログイン中ユーザーの個人設定 (管理者の閲覧では
 		 * 対象ユーザーのものを渡す)。 */
 		timeZone?: string;
@@ -50,7 +48,6 @@
 				variant="ghost"
 				size="icon"
 				class="rounded-full"
-				{disabled}
 				aria-label={m.record_card_edit_label({ measuredAt })}
 				onclick={() => onedit(record)}
 			>
@@ -63,7 +60,6 @@
 				variant="ghost"
 				size="icon"
 				class="rounded-full"
-				{disabled}
 				aria-label={m.record_card_delete_label({ measuredAt })}
 				onclick={() => ondelete(record)}
 			>

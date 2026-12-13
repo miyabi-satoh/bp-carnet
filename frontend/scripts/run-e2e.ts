@@ -2,21 +2,23 @@
 //
 // 起動済みのサーバーに当てる `just e2e` と違い、開発用 DB を使わない。e2e が作ったものは
 // 後片付けするが、途中で落ちたときに開発用 DB を汚さないで済む。
-// 管理者は、backend 起動後にテスト用 DB へ直接入れる (→ seedAdmin)。
+// 管理者は、backend 起動後にテスト用 DB へ直接入れる (→ seedUser)。
 // 記録やユーザーは各テストが自分で作る前提 (→ frontend/e2e/api-helpers.ts)。
 // メールは backend と一緒に立てる SMTP の受け口で受け取り、テストはそれを読む (→ backend-process.ts・e2e/mail-helpers.ts)。
 // `--help-shots` を付けると、使い方のページのシナリオだけを流し、手順の画像を撮る (`just help-shots`、→ frontend/e2e/help-shots.ts)。
 
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { KEEP_DATA } from '../e2e/kept-data.ts';
-import { startBackend } from './backend-process.ts';
+import {
+	EMPTY_OCR_ENV,
+	ocrConfig,
+	SEED_PASSWORD,
+	seedUser,
+	startBackend
+} from './backend-process.ts';
 
 const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'zxcvbnm1';
-const ADMIN_PASSWORD_HASH =
-	'$argon2id$v=19$m=19456,t=2,p=1$DVh8jbYfZupLwm4WFaKGYw$BSbp7sIUyZd4k5ClS8Rf8Z8hn+J20Fl5mwHt06+uaf8';
 
 /** 中断されたときの終了コード (SIGINT で終わったプロセスの慣習)。 */
 const INTERRUPTED_EXIT_CODE = 130;
@@ -78,7 +80,7 @@ function runPlaywright(baseURL: string, storageState: string, mailDir: string): 
 				...process.env,
 				E2E_BASE_URL: baseURL,
 				E2E_ADMIN_USER: ADMIN_USERNAME,
-				E2E_ADMIN_PASSWORD: ADMIN_PASSWORD,
+				E2E_ADMIN_PASSWORD: SEED_PASSWORD,
 				// 手動の `just e2e` とログイン状態のファイルを取り合わないよう、使い捨ての場所に置く。
 				E2E_ADMIN_STORAGE_STATE: storageState,
 				E2E_MAIL_DIR: mailDir,
@@ -129,17 +131,6 @@ function runPlaywright(baseURL: string, storageState: string, mailDir: string): 
 	});
 }
 
-function seedAdmin(dbPath: string): void {
-	const db = new DatabaseSync(dbPath, { timeout: 5000 });
-	try {
-		db.prepare(
-			"INSERT INTO users (username, password_hash, role, email_verified) VALUES (?, ?, 'admin', 1)"
-		).run(ADMIN_USERNAME, ADMIN_PASSWORD_HASH);
-	} finally {
-		db.close();
-	}
-}
-
 async function main(): Promise<number> {
 	// 使い捨ての backend は終わると DB ごと消えるため、残しても後から確かめられない。
 	if (KEEP_DATA) {
@@ -166,15 +157,7 @@ async function main(): Promise<number> {
  * 写真の読み取り (`E2E_OCR=1`)・アプリ内課金 (.env の鍵で有効になりうる) を有効にして起動するのに要る値。
  * 実際の価格ではない。無料枠は無制限にし、上限の表示は e2e 側で応答を差し替えて確かめる。
  */
-const E2E_OCR_CONFIG = `[ocr]
-free_budget_yen = -1
-topup_grant_yen = 100
-
-[ocr.pricing]
-input_usd_per_million_tokens = 1.0
-output_usd_per_million_tokens = 4.0
-jpy_per_usd = 100.0
-`;
+const E2E_OCR_CONFIG = ocrConfig(-1);
 
 async function runWithBackend(): Promise<number> {
 	// 写真の読み取りは Gemini の利用回数を消費するため、明示したとき (`E2E_OCR=1`) だけ有効にする。
@@ -193,11 +176,7 @@ async function runWithBackend(): Promise<number> {
 			APPLE_KEY_ID: '',
 			APPLE_PRIVATE_KEY: '',
 			// 下の E2E_OCR_CONFIG を使わせる (.env の値は開発用で、E2E の前提と違いうる)。
-			OCR_FREE_BUDGET_YEN: '',
-			OCR_TOPUP_GRANT_YEN: '',
-			OCR_INPUT_USD_PER_MILLION_TOKENS: '',
-			OCR_OUTPUT_USD_PER_MILLION_TOKENS: '',
-			OCR_JPY_PER_USD: ''
+			...EMPTY_OCR_ENV
 		},
 		{
 			extraConfig: E2E_OCR_CONFIG,
@@ -206,7 +185,7 @@ async function runWithBackend(): Promise<number> {
 		}
 	);
 	try {
-		seedAdmin(backend.dbPath);
+		seedUser(backend.dbPath, ADMIN_USERNAME, 'admin');
 		// 準備の途中で中断されたら、テストを始めずに片付ける。
 		if (interrupted) return INTERRUPTED_EXIT_CODE;
 		const storageState = path.join(path.dirname(backend.dbPath), 'e2e-admin.json');

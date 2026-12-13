@@ -9,7 +9,7 @@
 //! 保存・検証は tzdb 全件のまま (`validation::is_known_timezone`)。自動設定ではこの一覧に無い名前も入る。
 
 /// 手動で選べるタイムゾーン (IANA 名)。並びは `windowsZones.xml` のまま (表示の順は frontend が決める)。
-pub(crate) const TIMEZONE_CHOICES: &[&str] = &[
+pub const TIMEZONE_CHOICES: &[&str] = &[
     "Etc/GMT+12",
     "Etc/GMT+11",
     "America/Adak",

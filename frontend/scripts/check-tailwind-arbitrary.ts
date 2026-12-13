@@ -3,11 +3,7 @@
 // `data-[state=open]:` のような任意値の variant と、定義済みクラスで表せない値 (calc()・dvh/vh・
 // inherit) は対象外。env() は layout.css のユーティリティを使う決まりなので通さない。
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-import { REPO_ROOT } from './repo-paths.ts';
-
-const SRC_DIR = join(REPO_ROOT, 'frontend', 'src');
+import { reportViolations, srcFiles } from './src-files.ts';
 
 // shadcn-svelte の部品と生成物は対象外 (eslint.config.js の ignores と揃える)。
 const IGNORED_PREFIXES = ['lib/components/ui/', 'lib/paraglide/', 'lib/api/schema.d.ts'];
@@ -25,22 +21,17 @@ const ARBITRARY_MODIFIER_RE =
 const ALLOWED_VALUE_RE = /calc\(|\d[dsl]?vh\b|\[inherit\]/;
 
 const violations: string[] = [];
-for (const entry of readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' })) {
-	const path = entry.split(sep).join('/');
-	if (!/\.(svelte|ts|js)$/.test(path)) continue;
-	if (IGNORED_PREFIXES.some((prefix) => path.startsWith(prefix))) continue;
-
-	const lines = readFileSync(join(SRC_DIR, entry), 'utf8').split('\n');
+for (const { file, source } of srcFiles(/\.(svelte|ts|js)$/, IGNORED_PREFIXES)) {
+	const lines = source.split('\n');
 	lines.forEach((line, index) => {
 		for (const match of [...line.matchAll(ARBITRARY_RE), ...line.matchAll(ARBITRARY_MODIFIER_RE)]) {
 			if (ALLOWED_VALUE_RE.test(match[0])) continue;
-			violations.push(`${relative(REPO_ROOT, join(SRC_DIR, entry))}:${index + 1}: ${match[0]}`);
+			violations.push(`${file}:${index + 1}: ${match[0]}`);
 		}
 	});
 }
 
-if (violations.length > 0) {
-	console.error('Tailwind の任意値クラスは使わず、定義済みクラスの近いものを選んでください:');
-	for (const violation of violations) console.error(`  ${violation}`);
-	process.exit(1);
-}
+reportViolations(
+	'Tailwind の任意値クラスは使わず、定義済みクラスの近いものを選んでください:',
+	violations
+);

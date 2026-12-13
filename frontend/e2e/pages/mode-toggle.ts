@@ -18,9 +18,20 @@ export class ModeToggle {
 		return this.page.getByRole('menu');
 	}
 
+	/** テーマのメニューを開く。 */
+	async openMenu(): Promise<void> {
+		await this.button.click();
+	}
+
+	/** Escape でメニューを閉じ、閉じるまで待つ。 */
+	async closeMenu(): Promise<void> {
+		await this.page.keyboard.press('Escape');
+		await expect(this.menu).toBeHidden();
+	}
+
 	/** メニューを開いて `label` を選び、メニューが閉じるまで待つ。 */
 	async choose(label: string): Promise<void> {
-		await this.button.click();
+		await this.openMenu();
 		await this.option(label).click();
 		await expect(this.menu).toBeHidden();
 	}

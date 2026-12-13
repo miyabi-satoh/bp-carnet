@@ -189,11 +189,7 @@
 
 <div class="flex flex-col gap-3">
 	<!-- 前後ボタンの見た目はデザイン (浮かせる)。置き場所は、デザインの期間の左右から週/月の切り替えの左右へ移した。
-	     期間に1行を全部使わせ、年をまたぐ指定の期間でも狭い画面で折り返さないようにするため。
-	     週/月の切り替えは、選ばれていない側が押せるように見えなかったため、ひと続きの帯にして
-	     デザインから変えた。
-	     ADR: shadcn の Button は基底で枠線を透明にし、ghost のホバー色も持っていて、この見た目と
-	     ぶつかるため素の button で組む。 -->
+	     期間に1行を全部使わせ、年をまたぐ指定の期間でも狭い画面で折り返さないようにするため。 -->
 	{#snippet shiftButton(direction: -1 | 1)}
 		<RoundButton
 			class="raised {raisedBg}"
@@ -210,6 +206,10 @@
 	{/snippet}
 	<div class="flex items-center gap-2">
 		{@render shiftButton(-1)}
+		<!-- 週/月の切り替えは、選ばれていない側が押せるように見えなかったため、ひと続きの帯にして
+		     デザインから変えた。
+		     ADR: shadcn の Button は基底で枠線を透明にし、ghost のホバー色も持っていて、この見た目と
+		     ぶつかるため素の button で組む。 -->
 		<div class="grid flex-1 grid-cols-2 gap-1 rounded-md border border-border p-1">
 			{#each periodTabs as tab (tab.mode)}
 				{@const selected = periodMode === tab.mode}
