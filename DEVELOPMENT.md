@@ -133,8 +133,10 @@ vitest と Playwright は、落ちたテストを2回まで再実行する。再
 Playwright のワーカーの数は、`frontend/playwright.config.ts` の `MEASURED_WORKERS` に、機械と対象ごとに測った数を書く。次の最初に当たるものを使う。
 
 1. 環境変数 `E2E_WORKERS` (測るときや、その回だけ変えるとき)
-2. 測った表の、実行している機械 (CI なら `ci`、ほかは `node -p 'require("os").hostname().split(".")[0].toLowerCase()'` の値。macOS は固定のホスト名がないとネットワークから名前を決め、`.local` が付いたり付かなかったりし、Windows は大文字で返すため、最初の区切りまでを小文字にする) と対象の値。対象は、`E2E_BASE_URL` の宛先が手元の機械 (`127.0.0.1`・`localhost`・`[::1]`) なら `local`、ほかは `remote`
+2. 測った表の、実行している機械 (CI なら `ci`、ほかは `node -p 'require("os").hostname().split(".")[0].toLowerCase()'` の値) と対象の値。対象は、`E2E_BASE_URL` の宛先が手元の機械 (`127.0.0.1`・`localhost`・`[::1]`) なら `local`、ほかは `remote`
 3. どれもなければ 2
+
+機械の名前は、ホスト名の最初の `.` までを小文字にしたもので、表にもその形で書く。macOS は固定のホスト名がないとネットワークから名前を決め、`.local` が付いたり付かなかったりし、Windows は大文字で返すため。
 
 Playwright の既定 (論理 CPU の半分) はメモリを見ないので使わない。ブラウザーのワーカーはメモリを多く使い、メモリが尽きると、待ちの時間切れでまとめて落ち、flaky が増える。合う数は機械と対象で違い、機械の大きさからは決まらない。
 
