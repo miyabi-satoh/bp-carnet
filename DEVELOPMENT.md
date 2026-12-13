@@ -133,15 +133,15 @@ vitest と Playwright は、落ちたテストを2回まで再実行する。再
 Playwright のワーカーの数は、`frontend/playwright.config.ts` の `MEASURED_WORKERS` に、機械と対象ごとに測った数を書く。次の最初に当たるものを使う。
 
 1. 環境変数 `E2E_WORKERS` (測るときや、その回だけ変えるとき)
-2. 測った表の、実行している機械 (CI なら `ci`、ほかは `node -p 'require("os").hostname()'` の値) と対象の値。対象は、`E2E_BASE_URL` の宛先が手元の機械 (`127.0.0.1`・`localhost`・`[::1]`) なら `local`、ほかは `remote`
+2. 測った表の、実行している機械 (CI なら `ci`、ほかは `node -p 'require("os").hostname().split(".")[0].toLowerCase()'` の値。macOS は固定のホスト名がないとネットワークから名前を決め、`.local` が付いたり付かなかったりし、Windows は大文字で返すため、最初の区切りまでを小文字にする) と対象の値。対象は、`E2E_BASE_URL` の宛先が手元の機械 (`127.0.0.1`・`localhost`・`[::1]`) なら `local`、ほかは `remote`
 3. どれもなければ 2
 
 Playwright の既定 (論理 CPU の半分) はメモリを見ないので使わない。ブラウザーのワーカーはメモリを多く使い、メモリが尽きると、待ちの時間切れでまとめて落ち、flaky が増える。合う数は機械と対象で違い、機械の大きさからは決まらない。
 
 | 機械 | 対象 | 値 | 根拠 |
 | --- | --- | --- | --- |
-| `mac-mini-2020.local` | local | 4 | 下の「手元 (`just e2e-local`)」 |
-| `mac-mini-2020.local` | remote | 測っていない (2) | 下の「検証用」。サーバーの CPU で頭打ちになり、測れなかった |
+| `mac-mini-2020` | local | 4 | 下の「手元 (`just e2e-local`)」 |
+| `mac-mini-2020` | remote | 測っていない (2) | 下の「検証用」。サーバーの CPU で頭打ちになり、測れなかった |
 | `ci` (GitHub Actions の `ubuntu-latest`) | local | 2 | 下の「CI」 |
 | ほかの機械 | local・remote | 測っていない (2) | |
 
@@ -149,7 +149,7 @@ Playwright の既定 (論理 CPU の半分) はメモリを見ないので使わ
 
 #### 手元 (`just e2e-local`)
 
-- 機械: `mac-mini-2020.local` (Mac mini 2020、Apple M1、論理 CPU 8、メモリ 8 GB)。始めたときの空きは約 1.5 GB で、スワップを 1.6 GB 使っていた (ほかのセッションが動いていた)。
+- 機械: `mac-mini-2020` (Mac mini 2020、Apple M1、論理 CPU 8、メモリ 8 GB)。始めたときの空きは約 1.5 GB で、スワップを 1.6 GB 使っていた (ほかのセッションが動いていた)。
 - 対象: 使い捨ての backend を同じ機械で起動。`e2e`・`e2e-firefox` の 423 件 (うち 2 件はスキップ)。
 - 測った日: 2026-12-12 (21:40〜22:17)。6 回・36 分。
 
