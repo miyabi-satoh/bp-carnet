@@ -14,12 +14,12 @@ if (!baseURL) {
 	);
 }
 
-// ADR: 機械と対象ごとに測った数。測った結果と測り直す条件は DEVELOPMENT.md「e2e の並列の数」。測っていない機械は 2
+// ADR: 機械と対象ごとに測った数。機械の名前の形・測った結果・測り直す条件は DEVELOPMENT.md「e2e の並列の数」。測っていない機械は 2
 const MEASURED_WORKERS: Record<string, { remote?: number; local?: number }> = {
 	ci: { local: 2 },
-	'mac-mini-2020.local': { local: 4 }
+	'mac-mini-2020': { local: 4 }
 };
-const machine = process.env.CI ? 'ci' : os.hostname();
+const machine = process.env.CI ? 'ci' : os.hostname().split('.')[0].toLowerCase();
 // URL は手元のときも渡す (`just e2e-local` の使い捨ての backend) ので、宛先が手元の機械かで分ける
 const target = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(baseURL).hostname)
 	? 'local'
