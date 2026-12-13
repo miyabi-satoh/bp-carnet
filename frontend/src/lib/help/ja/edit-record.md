@@ -26,7 +26,7 @@
 
 <HelpStep n={4}>
 
-確かめて、「{m.common_delete_button()}」を押します。消した記録は元に戻せません。
+確認して、「{m.common_delete_button()}」を押します。消した記録は元に戻せません。
 
 </HelpStep>
 

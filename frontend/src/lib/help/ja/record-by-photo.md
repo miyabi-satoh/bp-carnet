@@ -14,19 +14,19 @@
 
 <HelpStep n={2}>
 
-写真を確かめて、「{m.photo_page_read_button()}」を押します。
+写真を確認して、「{m.photo_page_read_button()}」を押します。
 
 </HelpStep>
 
 <HelpStep n={3}>
 
-読み取った数字を確かめます。違っていたら直します。
+読み取った数字を確認します。違っていたら直します。
 
 </HelpStep>
 
 <HelpStep n={4}>
 
-測った日時を確かめて、「{m.record_form_dialog_create_button()}」を押します。
+測った日時を確認して、「{m.record_form_dialog_create_button()}」を押します。
 
 </HelpStep>
 

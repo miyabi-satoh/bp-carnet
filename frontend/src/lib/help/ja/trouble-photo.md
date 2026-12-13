@@ -20,7 +20,7 @@
 
 <HelpStep n={3}>
 
-読み取れないときや、「{m.home_photo_ocr_button()}」が無いとき (写真での記録を使えない設定) は、「{m.home_add_record_button()}」から数字を入れます。
+読み取れないときや、「{m.home_photo_ocr_button()}」がないとき (写真での記録を使えない設定) は、「{m.home_add_record_button()}」から数字を入れます。
 
 </HelpStep>
 

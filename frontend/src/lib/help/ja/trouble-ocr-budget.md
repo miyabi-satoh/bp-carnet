@@ -16,7 +16,7 @@
 
 <HelpStep n={2}>
 
-値段と条件を確かめて、「{m.topup_confirm_agree_button()}」を押します。
+値段と条件を確認して、「{m.topup_confirm_agree_button()}」を押します。
 
 </HelpStep>
 
