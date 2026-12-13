@@ -30,8 +30,8 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 	await home.open();
 	await home.periodNav.prevButton.click();
 	await expect(periodButton).toHaveText(weekLabel(previousWeekStart));
-	await toggle(ja.chart_evening_systolic_label).click();
-	await expect(toggle(ja.chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
+	await toggle(ja.bp_chart_evening_systolic_label).click();
+	await expect(toggle(ja.bp_chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
 
 	// 主要な操作なので、タップ領域を44px以上にする (requirements 6.1)。
 	expect((await home.reportLink.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -43,7 +43,7 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 	await expect(
 		report.rangeLabel(reportRangeLabel(previousWeekStart, previousWeekEnd))
 	).toBeVisible();
-	await expect(toggle(ja.chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
+	await expect(toggle(ja.bp_chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
 	// 表は見出しの行と、期間内の記録の行。
 	await expect(report.tableRows).toHaveCount(1 + previousWeekRecords.length);
 	await expect(report.cell('今週の記録')).toHaveCount(0);
@@ -54,7 +54,7 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 	await expect.poll(() => new URL(page.url()).searchParams.get('from')).toBe(weekStart);
 	await report.periodNav.prevButton.click();
 	await expect(report.cell('起床後')).toBeVisible();
-	await toggle(ja.chart_morning_systolic_label).click();
+	await toggle(ja.bp_chart_morning_systolic_label).click();
 	await expect
 		.poll(() => new URL(page.url()).searchParams.get('series'))
 		.toBe('morningDiastolic,eveningDiastolic');
@@ -66,8 +66,8 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 	// 戻ると、メイン画面はレポートを開く前の期間・系列のまま。
 	await report.back();
 	await expect(periodButton).toHaveText(weekLabel(previousWeekStart));
-	await expect(toggle(ja.chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
-	await expect(toggle(ja.chart_morning_systolic_label)).toHaveAttribute('aria-pressed', 'true');
+	await expect(toggle(ja.bp_chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
+	await expect(toggle(ja.bp_chart_morning_systolic_label)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('記録が1件だけなら、平均とグラフを出さず表だけにする', async ({ page }) => {
@@ -84,5 +84,5 @@ test('記録が1件だけなら、平均とグラフを出さず表だけにす�
 	await expect(report.cell('1件だけ')).toBeVisible();
 	await expect(report.tableRows).toHaveCount(2);
 	await expect(report.stats.averageCard(ja.bp_stats_morning_average_label)).toHaveCount(0);
-	await expect(report.chart.seriesToggle(ja.chart_morning_systolic_label)).toHaveCount(0);
+	await expect(report.chart.seriesToggle(ja.bp_chart_morning_systolic_label)).toHaveCount(0);
 });

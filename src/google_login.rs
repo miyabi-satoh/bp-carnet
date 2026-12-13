@@ -93,9 +93,7 @@ impl GoogleLoginClient {
     }
 
     /// 統合テストから、モックサーバーの URL で有効化されたクライアントを作る。
-    /// `OcrService::with_api_key` と同じ理由で `#[cfg(test)]` にはしない
-    /// (`tests/api.rs` は別クレートとしてコンパイルされるため、`cfg(test)` を付けると
-    /// そちらから参照できなくなる)。
+    /// 統合テスト (`tests/`) は別クレートで `cfg(test)` の項目を参照できないため、`#[cfg(test)]` は付けない。
     pub fn for_test(
         client_id: impl Into<String>,
         client_secret: impl Into<String>,

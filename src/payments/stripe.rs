@@ -2,7 +2,6 @@
 //! `payments::ocr_quota` や `api` からは参照しない。
 
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
@@ -127,8 +126,7 @@ impl StripeClient {
 
     /// 統合テストから、モックサーバーの URL で有効化されたクライアントを作る。税率は付けない
     /// (テストを走らせる日で結果が変わらないように。付けるときは [`Self::with_tax_rate`])。
-    /// `#[cfg(test)]` にしないのは `GoogleLoginClient::for_test` と同じ理由
-    /// (`tests/api.rs` は別クレートとしてコンパイルされるため)。
+    /// 統合テスト (`tests/`) は別クレートで `cfg(test)` の項目を参照できないため、`#[cfg(test)]` は付けない。
     pub fn for_test(
         secret_key: impl Into<String>,
         webhook_secret: impl Into<String>,
@@ -316,10 +314,8 @@ impl StripeClient {
         let (timestamp, signatures) =
             parse_signature_header(signature_header).ok_or(StripeError::InvalidSignature)?;
 
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(|_| StripeError::InvalidSignature)?
-            .as_secs();
+        let now = u64::try_from(jiff::Timestamp::now().as_second())
+            .map_err(|_| StripeError::InvalidSignature)?;
         let timestamp_value: u64 = timestamp
             .parse()
             .map_err(|_| StripeError::InvalidSignature)?;
@@ -327,12 +323,7 @@ impl StripeClient {
             return Err(StripeError::SignatureTimestampOutOfRange);
         }
 
-        let mut mac = Hmac::<Sha256>::new_from_slice(creds.webhook_secret.as_bytes())
-            .map_err(|_| StripeError::InvalidSignature)?;
-        mac.update(timestamp.as_bytes());
-        mac.update(b".");
-        mac.update(payload);
-
+        let mac = signature_mac(&creds.webhook_secret, timestamp, payload)?;
         let matches = signatures.iter().any(|signature| {
             hex::decode(signature)
                 .map(|expected| mac.clone().verify_slice(&expected).is_ok())
@@ -344,6 +335,19 @@ impl StripeClient {
             Err(StripeError::InvalidSignature)
         }
     }
+}
+
+fn signature_mac(
+    secret: &str,
+    timestamp: &str,
+    payload: &[u8],
+) -> Result<Hmac<Sha256>, StripeError> {
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
+        .map_err(|_| StripeError::InvalidSignature)?;
+    mac.update(timestamp.as_bytes());
+    mac.update(b".");
+    mac.update(payload);
+    Ok(mac)
 }
 
 /// `Stripe-Signature: t=<timestamp>,v1=<signature>[,v1=<signature>...]` を分解する。
@@ -497,20 +501,16 @@ pub struct Charge {
     pub payment_intent: Option<String>,
 }
 
-/// テスト (`src`内・`tests/api.rs`) から、有効な `Stripe-Signature` ヘッダーを作るために使う。
-/// `#[cfg(test)]` にしない理由は `StripeClient::for_test` と同じ (`tests/api.rs` は別クレート)。
+fn sign(secret: &str, timestamp: &str, payload: &[u8]) -> String {
+    let mac = signature_mac(secret, timestamp, payload).expect("secret should be a valid hmac key");
+    hex::encode(mac.finalize().into_bytes())
+}
+
+/// 統合テスト (`tests/`) で有効な `Stripe-Signature` ヘッダーを作る。
+/// `#[cfg(test)]` を付けない理由は [`StripeClient::for_test`] と同じ。
 pub fn sign_webhook_for_test(webhook_secret: &str, payload: &[u8]) -> String {
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("system clock should be after epoch")
-        .as_secs()
-        .to_string();
-    let mut mac = Hmac::<Sha256>::new_from_slice(webhook_secret.as_bytes())
-        .expect("secret should be a valid hmac key");
-    mac.update(timestamp.as_bytes());
-    mac.update(b".");
-    mac.update(payload);
-    let signature = hex::encode(mac.finalize().into_bytes());
+    let timestamp = jiff::Timestamp::now().as_second().to_string();
+    let signature = sign(webhook_secret, &timestamp, payload);
     format!("t={timestamp},v1={signature}")
 }
 
@@ -526,13 +526,9 @@ mod tests {
         assert_eq!(TAX_INCLUDED_FROM, expected);
     }
 
-    fn sign(secret: &str, timestamp: &str, payload: &[u8]) -> String {
-        let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
-            .expect("secret should be a valid hmac key");
-        mac.update(timestamp.as_bytes());
-        mac.update(b".");
-        mac.update(payload);
-        hex::encode(mac.finalize().into_bytes())
+    fn now_seconds() -> u64 {
+        u64::try_from(jiff::Timestamp::now().as_second())
+            .expect("system clock should be after epoch")
     }
 
     fn client_for_signature_tests() -> StripeClient {
@@ -560,11 +556,7 @@ mod tests {
     fn valid_signature_with_current_timestamp_is_accepted() {
         let client = client_for_signature_tests();
         let payload = br#"{"id":"evt_1"}"#;
-        let timestamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system clock should be after epoch")
-            .as_secs()
-            .to_string();
+        let timestamp = now_seconds().to_string();
         let signature = sign("whsec_test", &timestamp, payload);
         let header = format!("t={timestamp},v1={signature}");
         assert!(client.verify_webhook_signature(payload, &header).is_ok());
@@ -573,11 +565,7 @@ mod tests {
     #[test]
     fn tampered_payload_is_rejected() {
         let client = client_for_signature_tests();
-        let timestamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system clock should be after epoch")
-            .as_secs()
-            .to_string();
+        let timestamp = now_seconds().to_string();
         let signature = sign("whsec_test", &timestamp, br#"{"id":"evt_1"}"#);
         let header = format!("t={timestamp},v1={signature}");
         assert!(matches!(
@@ -590,12 +578,7 @@ mod tests {
     fn old_timestamp_is_rejected_even_with_a_valid_signature() {
         let client = client_for_signature_tests();
         let payload = br#"{"id":"evt_1"}"#;
-        let old_timestamp = (SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system clock should be after epoch")
-            .as_secs())
-            - WEBHOOK_TOLERANCE_SECS
-            - 1;
+        let old_timestamp = now_seconds() - WEBHOOK_TOLERANCE_SECS - 1;
         let timestamp = old_timestamp.to_string();
         let signature = sign("whsec_test", &timestamp, payload);
         let header = format!("t={timestamp},v1={signature}");

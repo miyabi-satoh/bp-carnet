@@ -1,5 +1,5 @@
 // `just lint` (pnpm run lint) から呼ばれる、画面の組み方の検査 (→ AGENTS.md「画面」)。
-// どれも `ui-preferences` skill の決まりで、部品の取得し直しや書き足しで戻りやすいものを見る。
+// 部品の取得し直しや書き足しで戻りやすいものを見る。
 // - 折り返し: 日本語の文に `text-wrap: balance`・`pretty` を使わない。この画面は日本語の文が主なので、
 //   使う所を残さない。shadcn-svelte の部品が既定で付けるので、`components/ui/` も見る。
 // - `word-break: auto-phrase`: 題・ボタン・ラベルなどの短い文の要素にだけ当てる。当たる要素は選択子から
@@ -7,11 +7,8 @@
 //   同じ指定のユーティリティ `break-phrase` (layout.css) も、付けた所を同じリストで見る。
 // - `placeholder`: 使わない。例外にする欄は ALLOWED_PLACEHOLDERS に、理由を AGENTS.md に書く。
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-import { REPO_ROOT } from './repo-paths.ts';
+import { reportViolations, srcFiles } from './src-files.ts';
 
-const SRC_DIR = join(REPO_ROOT, 'frontend', 'src');
 const IGNORED_PREFIXES = ['lib/paraglide/', 'lib/api/schema.d.ts'];
 
 // `auto-phrase`・`break-phrase` を置いてよいファイル (src/ からのパス)。
@@ -42,13 +39,11 @@ function lineOf(source: string, index: number): number {
 }
 
 const violations: string[] = [];
-for (const entry of readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' })) {
-	const path = entry.split(sep).join('/');
-	if (!/\.(svelte|ts|js|css|html)$/.test(path)) continue;
-	if (IGNORED_PREFIXES.some((prefix) => path.startsWith(prefix))) continue;
-
-	const file = relative(REPO_ROOT, join(SRC_DIR, entry));
-	const source = stripComments(readFileSync(join(SRC_DIR, entry), 'utf8'));
+for (const { path, file, source: raw } of srcFiles(
+	/\.(svelte|ts|js|css|html)$/,
+	IGNORED_PREFIXES
+)) {
+	const source = stripComments(raw);
 	const report = (pattern: RegExp, note: (match: string) => string, text = source) => {
 		for (const match of text.matchAll(pattern)) {
 			violations.push(`${file}:${lineOf(text, match.index)}: ${note(match[0])}`);
@@ -76,8 +71,4 @@ for (const entry of readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' }))
 	}
 }
 
-if (violations.length > 0) {
-	console.error('画面の組み方の決まり (ui-preferences) に合わない所があります:');
-	for (const violation of violations) console.error(`  ${violation}`);
-	process.exit(1);
-}
+reportViolations('画面の組み方の決まり (ui-preferences) に合わない所があります:', violations);

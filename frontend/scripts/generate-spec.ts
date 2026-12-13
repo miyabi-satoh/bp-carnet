@@ -28,7 +28,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { startBackend } from './backend-process.ts';
+import { EMPTY_OCR_ENV, startBackend } from './backend-process.ts';
 import { REPO_ROOT } from './repo-paths.ts';
 import { shots, VIEWPORTS, DEFAULT_VIEWPORTS, type ViewportName } from './shots.ts';
 
@@ -70,11 +70,7 @@ async function main(): Promise<void> {
 		'bp-carnet-spec-',
 		{
 			GEMINI_API_KEY: '',
-			OCR_FREE_BUDGET_YEN: '',
-			OCR_TOPUP_GRANT_YEN: '',
-			OCR_INPUT_USD_PER_MILLION_TOKENS: '',
-			OCR_OUTPUT_USD_PER_MILLION_TOKENS: '',
-			OCR_JPY_PER_USD: ''
+			...EMPTY_OCR_ENV
 		},
 		{ extraConfig: SPEC_CONFIG }
 	);

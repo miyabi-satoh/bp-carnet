@@ -1,5 +1,6 @@
 // 使い捨ての backend (`target/debug/bp-carnet`) を起動・停止する。
-// `just spec` (generate-spec.ts) と `just e2e-local` (run-e2e.ts) で共有する。
+// `just spec` (generate-spec.ts・shots.ts)、`just e2e-local`・`just help-shots` (run-e2e.ts)、
+// `just app-e2e` (run-ios-e2e.ts) で共有する。
 //
 // 一時 BP_CARNET_HOME と空きポートで起動するので、開発用 DB にも、並行して動いている
 // 開発サーバーにも影響しない (single_instance のロックも一時ディレクトリに置かれる)。
@@ -11,6 +12,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { startMailSink, type MailSink } from './mail-sink.ts';
 import { REPO_ROOT } from './repo-paths.ts';
 
@@ -20,6 +22,45 @@ const BIN_PATH = path.join(
 	'debug',
 	process.platform === 'win32' ? 'bp-carnet.exe' : 'bp-carnet'
 );
+
+/** 開発用の .env にある OCR の値を無効にし、使い捨ての backend の設定を使う。 */
+export const EMPTY_OCR_ENV = {
+	OCR_FREE_BUDGET_YEN: '',
+	OCR_TOPUP_GRANT_YEN: '',
+	OCR_INPUT_USD_PER_MILLION_TOKENS: '',
+	OCR_OUTPUT_USD_PER_MILLION_TOKENS: '',
+	OCR_JPY_PER_USD: ''
+};
+
+/** 写真の読み取りと買い足しを有効にするテスト用の価格設定。 */
+export function ocrConfig(freeBudgetYen: number): string {
+	return `[ocr]
+free_budget_yen = ${freeBudgetYen}
+topup_grant_yen = 100
+
+[ocr.pricing]
+input_usd_per_million_tokens = 1.0
+output_usd_per_million_tokens = 4.0
+jpy_per_usd = 100.0
+`;
+}
+
+/** 使い捨ての backend に入れるユーザーのパスワード (frontend/scripts/seed.sql のユーザーとも同じ)。 */
+export const SEED_PASSWORD = 'zxcvbnm1';
+const SEED_PASSWORD_HASH =
+	'$argon2id$v=19$m=19456,t=2,p=1$DVh8jbYfZupLwm4WFaKGYw$BSbp7sIUyZd4k5ClS8Rf8Z8hn+J20Fl5mwHt06+uaf8';
+
+/** e2e がログインに使うユーザーを、`SEED_PASSWORD` のパスワードでテスト用 DB へ直接入れる。 */
+export function seedUser(dbPath: string, username: string, role: 'admin' | 'user'): void {
+	const db = new DatabaseSync(dbPath, { timeout: 5000 });
+	try {
+		db.prepare(
+			'INSERT INTO users (username, password_hash, role, email_verified) VALUES (?, ?, ?, 1)'
+		).run(username, SEED_PASSWORD_HASH, role);
+	} finally {
+		db.close();
+	}
+}
 
 export interface Backend {
 	baseURL: string;

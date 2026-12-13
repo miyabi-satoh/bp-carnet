@@ -7,7 +7,7 @@ import { parseLocalDate } from '#lib/period.js';
 type DailyAverages = components['schemas']['DailyAveragesResponse'];
 
 /** 系列のキー。型・URLクエリの検証・既定の表示系列をここから作る (`buildChartSeries` と同じ並び順)。 */
-export const CHART_SERIES_KEYS = [
+const CHART_SERIES_KEYS = [
 	'morningSystolic',
 	'morningDiastolic',
 	'eveningSystolic',
@@ -65,10 +65,10 @@ function series(key: ChartSeriesKey, label: string, color: string, dashed: boole
  * なく `$derived` の依存にならないため)。 */
 export function buildChartSeries(): ChartSeries[] {
 	return [
-		series('morningSystolic', m.chart_morning_systolic_label(), chartColors.morning, false),
-		series('morningDiastolic', m.chart_morning_diastolic_label(), chartColors.morning, true),
-		series('eveningSystolic', m.chart_evening_systolic_label(), chartColors.evening, false),
-		series('eveningDiastolic', m.chart_evening_diastolic_label(), chartColors.evening, true)
+		series('morningSystolic', m.bp_chart_morning_systolic_label(), chartColors.morning, false),
+		series('morningDiastolic', m.bp_chart_morning_diastolic_label(), chartColors.morning, true),
+		series('eveningSystolic', m.bp_chart_evening_systolic_label(), chartColors.evening, false),
+		series('eveningDiastolic', m.bp_chart_evening_diastolic_label(), chartColors.evening, true)
 	];
 }
 

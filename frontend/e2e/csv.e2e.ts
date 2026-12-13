@@ -32,6 +32,8 @@ test('記録を書き出すと、BOM 付き UTF-8・CRLF 改行で全件が書�
 	const settings = new SettingsPage(page);
 	await settings.open();
 	const download = await settings.exportCsv();
+	await expect(settings.exportedNotice).toContainText(download.suggestedFilename());
+	await settings.closeExportedNotice();
 	// 書き出すたびに見分けられるよう、設定のタイムゾーンでの今日の日付が付く。
 	expect(download.suggestedFilename()).toBe(
 		`bp-records-${todayIn(await fetchTimeZone(page.request))}.csv`

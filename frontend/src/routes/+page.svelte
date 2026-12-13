@@ -142,8 +142,8 @@
 		if (page.url.searchParams.get('deletionCancelled') !== '1') return;
 
 		noticeDialog?.show(
-			m.account_deletion_cancelled_title(),
-			m.account_deletion_cancelled_description()
+			m.home_account_deletion_cancelled_title(),
+			m.home_account_deletion_cancelled_description()
 		);
 		clearQuery();
 	});

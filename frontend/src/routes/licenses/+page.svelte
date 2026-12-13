@@ -3,6 +3,7 @@
 	import { cn } from '#lib/utils.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { isNativeApp } from '#lib/native-app.js';
+	import NewTabLink from '#lib/components/new-tab-link.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { SECTION_TITLE_CLASS, PAGE_CLASS } from '#lib/styles.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -83,14 +84,13 @@
 											     開閉とリンクのどちらが働くかが紛らわしい。 -->
 											<p class="flex flex-wrap items-center gap-x-1 text-sm">
 												{m.licenses_source()}:
-												<a
+												<NewTabLink
 													href={pkg.repository}
-													target="_blank"
 													rel="external noopener noreferrer"
 													class="inline-flex min-h-11 items-center wrap-anywhere text-accent-foreground underline underline-offset-4"
 												>
-													{pkg.repository}<span class="sr-only">{m.common_opens_in_new_tab()}</span>
-												</a>
+													{pkg.repository}
+												</NewTabLink>
 											</p>
 										{/if}
 										{#each textsOf(list, pkg) as text, index (index)}

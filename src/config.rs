@@ -576,7 +576,7 @@ impl TryFrom<RawPasswordConfig> for PasswordConfig {
 }
 
 /// OCR の設定。無料枠・買い足しの量・単価は、環境変数 (`OCR_*`) があればそちらを使う
-/// (→ [`OcrConfig::apply_env`])。コードに既定値は持たず、機能を有効にするときに要る
+/// (→ `OcrConfig::apply_env`)。コードに既定値は持たず、機能を有効にするときに要る
 /// (→ [`OcrConfig::costs`])。
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -652,7 +652,7 @@ pub const OCR_JPY_PER_USD_ENV: &str = "OCR_JPY_PER_USD";
 impl OcrConfig {
     /// 環境変数で、config.toml の無料枠・買い足しの量・単価を上書きする。`env` は値を引く関数
     /// (未設定と空は `None`。→ [`non_empty_env`])。
-    pub fn apply_env(&mut self, env: impl Fn(&str) -> Option<String>) -> Result<(), Error> {
+    fn apply_env(&mut self, env: impl Fn(&str) -> Option<String>) -> Result<(), Error> {
         fn parse<T: std::str::FromStr>(
             name: &'static str,
             value: &str,
@@ -849,7 +849,7 @@ pub struct StripeConfig {
 
 impl Config {
     /// `dirs.config_path()` を読み込む。必須の設定 (→ [`Self::check_required`]) が無ければエラーにする。
-    /// 無料枠・買い足しの量・単価は、環境変数があればそちらを使う (→ [`OcrConfig::apply_env`])。
+    /// 無料枠・買い足しの量・単価は、環境変数があればそちらを使う (→ `OcrConfig::apply_env`)。
     pub fn load(dirs: &AppDirs) -> Result<Self, Error> {
         Self::load_from(&dirs.config_path(), non_empty_env)
     }

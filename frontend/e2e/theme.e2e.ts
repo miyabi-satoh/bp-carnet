@@ -13,10 +13,9 @@ function chooseTheme(page: Page, label: string): Promise<void> {
 /** メニューを開き、`label` が選ばれていることを確かめて閉じる。 */
 async function expectChosenTheme(page: Page, label: string): Promise<void> {
 	const { modeToggle } = new HomePage(page).header;
-	await modeToggle.button.click();
+	await modeToggle.openMenu();
 	await expect(modeToggle.option(label)).toBeChecked();
-	await page.keyboard.press('Escape');
-	await expect(modeToggle.menu).toBeHidden();
+	await modeToggle.closeMenu();
 }
 
 function bodyBackground(page: Page): Promise<string> {

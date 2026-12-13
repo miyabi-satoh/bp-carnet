@@ -163,7 +163,7 @@ pub async fn handle_stripe_webhook(
 /// 処理結果とあわせて、関連する Checkout Session ID (分かる場合) を返す。
 /// `stripe_webhook_events.checkout_session_id` に記録し、`charge.refunded`・
 /// `charge.dispute.created` が `checkout.session.completed` より先に届いた場合の
-/// 判定 (`was_revoked`) に使う。
+/// 判定 (`webhook_event_checkout_session_was_revoked`) に使う。
 async fn dispatch_stripe_event(
     pool: &SqlitePool,
     stripe: &StripeClient,
@@ -323,7 +323,7 @@ async fn revoke_by_payment_intent(
     else {
         return Ok(None);
     };
-    // grant側 (`grant_ocr_topup`) の `was_revoked` 判定と同じ排他的トランザクション
+    // grant側 (`grant_ocr_topup`) の `webhook_event_checkout_session_was_revoked` 判定と同じ排他的トランザクション
     // (`BEGIN IMMEDIATE`) の中で、枠の失効と「処理済み」記録を一緒にコミットする。
     // 別トランザクションに分けると、失効のコミット後・記録の書き込み前の隙間に
     // grant側の判定が割り込み、返金済みなのに枠を付与してしまう競合状態が残る。

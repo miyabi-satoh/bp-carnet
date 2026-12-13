@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import NewTabLink from '#lib/components/new-tab-link.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 
 	/** 知らせるだけのダイアログ (通信・保存の失敗、操作の完了)。タイトルと本文以外は
@@ -45,17 +46,12 @@
 				{message}{#if contact}{m.common_contact_operator()}{/if}
 			</AlertDialog.Description>
 			{#if contact && contactUrl}
-				<!-- 外のサイトなので resolve() は通さない。 -->
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				<a
+				<NewTabLink
 					href={contactUrl}
-					target="_blank"
-					rel="noopener"
 					class="text-sm text-accent-foreground underline hover:text-primary"
 				>
-					{m.common_contact_form_link()}<span class="sr-only">{m.common_opens_in_new_tab()}</span>
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{m.common_contact_form_link()}
+				</NewTabLink>
 			{/if}
 			{#if helpSlug}
 				<a
