@@ -61,7 +61,7 @@ export class HomePage {
 
 	/** ログインしたときに、アカウントの削除の予約を取り消したと知らせるお知らせ。 */
 	get deletionCancelledNotice(): Locator {
-		return this.page.getByRole('alertdialog', { name: ja.account_deletion_cancelled_title });
+		return this.page.getByRole('alertdialog', { name: ja.home_account_deletion_cancelled_title });
 	}
 
 	/** 「印刷用レポート」からレポートへ移る。 */

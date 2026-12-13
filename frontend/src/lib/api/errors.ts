@@ -8,7 +8,7 @@ import * as m from '#lib/paraglide/messages.js';
 
 /** backend の `AppError` が画面に返しうる `code`。Stripe の Webhook だけが受ける
  * `stripe_webhook_invalid_signature` は画面に届かないので持たない。 */
-export const ERROR_CODES = [
+const ERROR_CODES = [
 	'not_found',
 	'unauthorized',
 	'invalid_credentials',
@@ -118,7 +118,7 @@ export const GENERIC_ERROR_MESSAGE = m.error_generic;
  * Google・LINE・Apple でのログインのコールバックはリダイレクトのみで完結し JSON envelope を経由しないため、
  * `?oauthError=` クエリパラメータとして渡ってくるコードは上の `ERROR_CODES` とは別に管理する。
  */
-export const OAUTH_ERROR_CODES = [
+const OAUTH_ERROR_CODES = [
 	'google_failed',
 	'google_disabled',
 	'google_account_conflict',
@@ -133,7 +133,7 @@ export const OAUTH_ERROR_CODES = [
 	'account_frozen'
 ] as const;
 
-export type OAuthErrorCode = (typeof OAUTH_ERROR_CODES)[number];
+type OAuthErrorCode = (typeof OAUTH_ERROR_CODES)[number];
 
 const OAUTH_MESSAGES: Record<OAuthErrorCode, () => string> = {
 	google_failed: m.error_google_failed,

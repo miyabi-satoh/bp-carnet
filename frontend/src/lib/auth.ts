@@ -22,7 +22,7 @@ import * as m from '#lib/paraglide/messages.js';
  * `url.pathname` ではなく `route.id` で判定する: パスのローカライズ (Paraglide の `/ja/login` 等) や
  * base path があっても route id は変わらないため。
  */
-export const PUBLIC_ROUTES: readonly string[] = [
+const PUBLIC_ROUTES: readonly string[] = [
 	// メールアドレスの変更の確定は、リンクを開いたブラウザでログインしていなくてもできる。
 	'/change-email',
 	// 使い方は、ログインできないときにも読めるようにする。

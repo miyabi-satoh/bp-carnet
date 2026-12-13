@@ -1,4 +1,4 @@
-import { expect, type Download, type Locator, type Page } from '@playwright/test';
+import type { Download, Locator, Page } from '@playwright/test';
 import { chooseFile, ja } from '../helpers';
 import { ChangePasswordPage } from './change-password-page';
 import { ImportPage } from './import-page';
@@ -79,16 +79,18 @@ export class SettingsPage {
 		return this.page.getByRole('alertdialog', { name: ja.settings_export_done_title });
 	}
 
-	/** CSV を書き出して保存されたファイルを受け取り、書き出したお知らせを閉じる。 */
+	/** CSV を書き出して保存されたファイルを受け取る。書き出したお知らせ (`exportedNotice`) は開いたまま。 */
 	async exportCsv(): Promise<Download> {
 		const download = this.page.waitForEvent('download');
 		await this.exportCsvButton.click();
-		const file = await download;
-		await expect(this.exportedNotice).toContainText(file.suggestedFilename());
+		return download;
+	}
+
+	/** 書き出したお知らせを閉じる。 */
+	async closeExportedNotice(): Promise<void> {
 		await this.exportedNotice
 			.getByRole('button', { name: ja.common_close_button, exact: true })
 			.click();
-		return file;
 	}
 
 	/** アカウントの欄に出るユーザー ID。 */

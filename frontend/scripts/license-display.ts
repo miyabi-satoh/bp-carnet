@@ -6,7 +6,7 @@
 // - 同じ条文は1つにまとめ、パッケージからは番号で指す (画面では各パッケージの下にそのまま出す)。
 // - 見せられない形の本文が残っていたら、書き出さずに止める。
 
-export interface LicenseText {
+interface LicenseText {
 	/** SPDX の識別子 (例: `MIT`)。 */
 	id: string;
 	/** 見出しに出す名前。 */
@@ -124,7 +124,7 @@ function compareVersions(a: string, b: string): number {
 // 画面の分と iPhone アプリの分で共通に使う。
 // - MPL-2.0 (@capgo/capacitor-printer): 手を加えずに配るなら、受け取る人にソースの入手先を知らせれば足りる。
 //   画面は行を開くとソースの置き場所を出す。
-export const ACCEPTED = [
+const ACCEPTED = [
 	'0BSD',
 	'Apache-2.0',
 	'BSD-2-Clause',

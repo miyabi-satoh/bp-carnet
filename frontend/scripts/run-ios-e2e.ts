@@ -14,8 +14,13 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import { startBackend } from './backend-process.ts';
+import {
+	EMPTY_OCR_ENV,
+	ocrConfig,
+	SEED_PASSWORD,
+	seedUser,
+	startBackend
+} from './backend-process.ts';
 import { REPO_ROOT } from './repo-paths.ts';
 
 const FRONTEND_DIR = path.join(REPO_ROOT, 'frontend');
@@ -23,24 +28,12 @@ const PROJECT = path.join(REPO_ROOT, 'mobile', 'ios', 'App', 'App.xcodeproj');
 const RESULT_BUNDLE = path.join(FRONTEND_DIR, 'test-results', 'ios.xcresult');
 
 const USERNAME = 'ios-e2e';
-// run-e2e.ts の管理者と同じパスワード (zxcvbnm1) のハッシュ。
-const PASSWORD = 'zxcvbnm1';
-const PASSWORD_HASH =
-	'$argon2id$v=19$m=19456,t=2,p=1$DVh8jbYfZupLwm4WFaKGYw$BSbp7sIUyZd4k5ClS8Rf8Z8hn+J20Fl5mwHt06+uaf8';
 
 /**
  * 写真の読み取りと買い足しを有効にするのに要る値 (実際の価格ではない)。無料枠は有限にする。
  * 無制限だと、画面に「読み取りを購入...」が出ない。
  */
-const OCR_CONFIG = `[ocr]
-free_budget_yen = 10
-topup_grant_yen = 100
-
-[ocr.pricing]
-input_usd_per_million_tokens = 1.0
-output_usd_per_million_tokens = 4.0
-jpy_per_usd = 100.0
-`;
+const OCR_CONFIG = ocrConfig(10);
 
 interface SimDevice {
 	udid: string;
@@ -78,17 +71,6 @@ function throwawayKey(): string {
 		['genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256'],
 		{ encoding: 'utf8' }
 	);
-}
-
-function seedUser(dbPath: string): void {
-	const db = new DatabaseSync(dbPath, { timeout: 5000 });
-	try {
-		db.prepare(
-			"INSERT INTO users (username, password_hash, role, email_verified) VALUES (?, ?, 'user', 1)"
-		).run(USERNAME, PASSWORD_HASH);
-	} finally {
-		db.close();
-	}
 }
 
 /** 受けた中断の合図の数。合図では node を落とさず、動いている子を止めて片付けへ進む。 */
@@ -183,7 +165,7 @@ async function runXcodebuild(args: string[]): Promise<number> {
 			...process.env,
 			// TEST_RUNNER_ の付いた環境変数は、頭を外してテストに渡る。
 			TEST_RUNNER_E2E_USERNAME: USERNAME,
-			TEST_RUNNER_E2E_PASSWORD: PASSWORD
+			TEST_RUNNER_E2E_PASSWORD: SEED_PASSWORD
 		}
 	});
 	return stopRequested() ? 130 : code;
@@ -213,17 +195,13 @@ async function main(): Promise<number> {
 			APP_STORE_ISSUER_ID: 'unused',
 			APP_STORE_KEY_ID: 'UNUSED',
 			APP_STORE_PRIVATE_KEY: key,
-			OCR_FREE_BUDGET_YEN: '',
-			OCR_TOPUP_GRANT_YEN: '',
-			OCR_INPUT_USD_PER_MILLION_TOKENS: '',
-			OCR_OUTPUT_USD_PER_MILLION_TOKENS: '',
-			OCR_JPY_PER_USD: ''
+			...EMPTY_OCR_ENV
 		},
 		{ extraConfig: OCR_CONFIG }
 	);
 	let code = 1;
 	try {
-		seedUser(backend.dbPath);
+		seedUser(backend.dbPath, USERNAME, 'user');
 		// アプリの Google・LINE の設定は、公開版と同じ値のまま (承認の画面まで進まないので変えなくてよい)。
 		await run('pnpm', ['run', 'build'], { ...process.env, VITE_APP_API_ORIGIN: backend.baseURL });
 		await run('pnpm', ['exec', 'cap', 'sync', 'ios']);

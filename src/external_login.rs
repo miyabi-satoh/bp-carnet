@@ -71,7 +71,7 @@ impl From<upstream::Error> for RevokeError {
 
 /// 退会・連携の解除で、提供元との連携を取り消す (docs/authentication.md)。
 /// Google は取り消さない (トークンを持たない)。
-pub async fn revoke_link(
+async fn revoke_link(
     line: &LineLoginClient,
     apple: &AppleLoginClient,
     provider: Provider,
@@ -90,7 +90,7 @@ pub async fn revoke_link(
     }
 }
 
-/// [`revoke_link`] を呼び、結果をログに残す。取り消せなくても呼び出し側の処理は止めない
+/// `revoke_link` を呼び、結果をログに残す。取り消せなくても呼び出し側の処理は止めない
 /// (`failure_message` は、取り消せなかったときに続ける処理を添えたログの文言)。
 pub async fn revoke_link_logged(
     line: &LineLoginClient,

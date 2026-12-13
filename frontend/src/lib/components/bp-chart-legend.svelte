@@ -35,7 +35,7 @@
 
 <div
 	role="group"
-	aria-label={m.chart_series_toggle_group_label()}
+	aria-label={m.bp_chart_series_toggle_group_label()}
 	class="mb-2 flex flex-wrap items-center gap-2 text-xs print:hidden"
 >
 	{#each series as s (s.key)}

@@ -6,13 +6,13 @@ import { unwrapRequest } from '#lib/api/errors.js';
 import { formatDateOnly, localToday } from '#lib/period.js';
 
 /** メモの言葉の区切り。候補を足すときにも挟む。 */
-export const MEMO_SEPARATOR = '、';
+const MEMO_SEPARATOR = '、';
 
 /** 候補を数える期間 (日)。使わなくなった言葉が残り続けないように、直近だけを数える。 */
-export const MEMO_SUGGESTION_DAYS = 90;
+const MEMO_SUGGESTION_DAYS = 90;
 
 /** 一度に出す候補の数。 */
-export const MEMO_SUGGESTION_LIMIT = 5;
+const MEMO_SUGGESTION_LIMIT = 5;
 
 /** メモを「、」で区切った言葉。空の言葉は除く。 */
 export function memoPhrases(memo: string): string[] {

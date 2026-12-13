@@ -8,10 +8,10 @@ export class BpChart {
 
 	/** 系列の表示切り替えボタンの並び。記録が2日分に満たないとグラフごと出ない。 */
 	get legend(): Locator {
-		return this.page.getByRole('group', { name: ja.chart_series_toggle_group_label });
+		return this.page.getByRole('group', { name: ja.bp_chart_series_toggle_group_label });
 	}
 
-	/** 系列の表示切り替えボタン。`label` は `ja.chart_morning_systolic_label` などの系列名。 */
+	/** 系列の表示切り替えボタン。`label` は `ja.bp_chart_morning_systolic_label` などの系列名。 */
 	seriesToggle(label: string): Locator {
 		return this.legend.getByRole('button', { name: label, exact: true });
 	}

@@ -11,7 +11,7 @@ import {
 	threeDaysOfMorningAndEvening,
 	type NewRecord
 } from './api-helpers';
-import { mockAuthProviders, PRODUCTION_AUTH_PROVIDERS } from './auth-mocks';
+import { AUTH_PROVIDERS_WITH_APPLE, mockAuthProviders } from './auth-mocks';
 import { addDays, hourIn, startOfWeek, todayIn } from './date-helpers';
 import { test, userTest, expect, NO_LOGIN } from './fixtures';
 import { clearLogin, countPrints, errorResponse, ja, waitForApiResponse } from './helpers';
@@ -221,7 +221,7 @@ async function openWeekWithPastRecords(page: Page): Promise<HomePage> {
  * オープンβの表示は、終われば画像が古くなるので出さない。
  */
 async function mockProductionProviders(page: Page): Promise<void> {
-	await mockAuthProviders(page, { ...PRODUCTION_AUTH_PROVIDERS, appleEnabled: true });
+	await mockAuthProviders(page, AUTH_PROVIDERS_WITH_APPLE);
 	await page.route('**/api/v1/auth/password-policy', (route) =>
 		route.fulfill({ json: { minLength: 8, requiredClasses: [] } })
 	);
@@ -478,9 +478,9 @@ userTest.describe('手順', () => {
 		await chart.waitForLines(4);
 
 		await takeHelpShot(page, 'view-records-3', [chart.legend, chart.area]);
-		await chart.seriesToggle(ja.chart_morning_systolic_label).click();
+		await chart.seriesToggle(ja.bp_chart_morning_systolic_label).click();
 		await expect(chart.lines).toHaveCount(3);
-		await chart.seriesToggle(ja.chart_morning_systolic_label).click();
+		await chart.seriesToggle(ja.bp_chart_morning_systolic_label).click();
 		await chart.waitForLines(4);
 
 		const morning = home.stats.averageCard(ja.bp_stats_morning_average_label);
@@ -576,6 +576,8 @@ userTest.describe('手順', () => {
 		);
 		// 手順3のファイル名の説明どおりに書き出せること。
 		const file = await settings.exportCsv();
+		await expect(settings.exportedNotice).toContainText(file.suggestedFilename());
+		await settings.closeExportedNotice();
 		expect(file.suggestedFilename()).toBe(
 			`bp-records-${todayIn(await fetchTimeZone(page.request))}.csv`
 		);
@@ -587,7 +589,10 @@ userTest.describe('手順', () => {
 		await createRecordsByApi(page.request, threeDaysOfMorningAndEvening(firstDay));
 		const settings = await openSettings(page, 'import-csv-1');
 		const accountId = settings.username(user.username);
-		const csv = await readFile(await (await settings.exportCsv()).path());
+		const file = await settings.exportCsv();
+		await expect(settings.exportedNotice).toContainText(file.suggestedFilename());
+		await settings.closeExportedNotice();
+		const csv = await readFile(await file.path());
 		// 書き出した後に入れた記録は、その日を取り込むと消える。確認画面で「削除」と出るところを見せる。
 		await createRecordByApi(page.request, {
 			localMeasuredAt: `${firstDay}T12:00`,

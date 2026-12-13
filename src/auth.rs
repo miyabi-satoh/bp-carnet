@@ -19,7 +19,7 @@ use crate::error::AppError;
 use crate::state::AppState;
 
 /// セッションに認証済みユーザーの DB 上の id (`users.id`) を保持する際のキー。
-pub const SESSION_USER_ID_KEY: &str = "user_id";
+const SESSION_USER_ID_KEY: &str = "user_id";
 
 /// セッションに持たせる `users.session_generation` のコピー。値が DB 側とずれたセッションは
 /// 無効として扱う (docs/authentication.md)。
@@ -401,7 +401,7 @@ pub async fn unusable_password_hash() -> Result<String, Error> {
 /// パスワードを検証する。`Ok(false)` は「単に不一致」、`Err` は DB 内のハッシュが壊れている
 /// 等の想定外の失敗で、呼び出し側で区別できるようにしている
 /// (両方を `false` にまとめると、壊れたハッシュが「パスワード不一致」として握り潰されてしまう)。
-pub fn verify_password(password: &str, hash: &str) -> Result<bool, Error> {
+fn verify_password(password: &str, hash: &str) -> Result<bool, Error> {
     match Argon2::default().verify_password(password.as_bytes(), hash) {
         Ok(()) => Ok(true),
         Err(argon2::password_hash::Error::PasswordInvalid) => Ok(false),
@@ -409,7 +409,7 @@ pub fn verify_password(password: &str, hash: &str) -> Result<bool, Error> {
     }
 }
 
-/// パスワードを検証する ([`verify_password`] を `spawn_blocking` で回す)。
+/// パスワードを検証する (`verify_password` を `spawn_blocking` で回す)。
 pub async fn verify_password_async(password: String, hash: String) -> Result<bool, Error> {
     tokio::task::spawn_blocking(move || verify_password(&password, &hash))
         .await

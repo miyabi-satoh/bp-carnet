@@ -1,4 +1,4 @@
-//! プロキシの後ろで動くときのヘッダーの扱い (docs/deployment.md)。
+//! プロキシの後ろで動くときのヘッダーの扱い (docs/architecture.md「リバースプロキシ配下」)。
 
 use super::*;
 
