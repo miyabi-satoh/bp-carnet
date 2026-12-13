@@ -3,7 +3,7 @@
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
 	import * as m from '#lib/paraglide/messages.js';
 
-	type Props = HTMLAnchorAttributes & {
+	type Props = Omit<HTMLAnchorAttributes, 'target'> & {
 		href: string;
 		children: Snippet;
 		trailingIcon?: Snippet;
@@ -28,7 +28,7 @@
      href は、サイト内なら呼び出し側で resolve() 済みのパスを、外のサイトならそのまま受け取る。
      `trailingIcon` は、一覧の行のように文言の後ろにアイコンを並べるときに渡す。 -->
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a {href} target="_blank" {rel} class={className} {...restProps}>
+<a {...restProps} {href} target="_blank" {rel} class={className}>
 	{#if trailingIcon}
 		<span>{@render label()}</span>
 		{@render trailingIcon()}

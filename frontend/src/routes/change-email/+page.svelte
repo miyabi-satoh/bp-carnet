@@ -51,12 +51,8 @@
 		event.preventDefault();
 		if (token === null || loading) return;
 		loading = true;
-		let result;
-		try {
-			result = await completeEmailChange(token);
-		} finally {
-			loading = false;
-		}
+		const result = await completeEmailChange(token);
+		loading = false;
 		if (result.ok) {
 			done = true;
 			return;
