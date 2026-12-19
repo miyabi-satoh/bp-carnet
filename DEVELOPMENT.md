@@ -461,7 +461,7 @@ fly tokens create deploy --app <本番の app> --name "GitHub Actions" | gh secr
 gh workflow run check-fly-token.yml   # 載せ替えも再起動もせず、トークンが使えるかを確かめる
 ```
 
-入れ直すときは、下の2行を実行してから、`fly tokens list` と `fly tokens revoke` で古いトークンを失効させる。
+入れ直すときは、`fly tokens create` と `gh workflow run` の2行を実行してから、`fly tokens list` と `fly tokens revoke` で古いトークンを失効させる。
 
 ##### 載せる
 
