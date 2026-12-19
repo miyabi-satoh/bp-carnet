@@ -27,19 +27,13 @@ jobs:
     if: github.repository == 'miyabi-satoh/bp-carnet'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # ADR: 本番のトークンは、main だけが使える Environment に置く。ワークフローの中の確認は、ブランチの側で書き換えられる。
+    # ブランチを選んで本番へ流すと、ジョブが始まる前に GitHub が止める。検証用の Environment には制限もシークレットも無い。
+    environment: ${{ inputs.target == 'production' && 'production' || 'staging' }}
     env:
       FLY_APP: ${{ inputs.target == 'production' && 'bp-carnet' || 'bp-carnet-staging' }}
       FLY_CONFIG: ${{ inputs.target == 'production' && 'deploy/cloud/fly.toml' || 'deploy/cloud/fly.staging.toml' }}
     steps:
-      # ブランチを選んだまま本番へ流す取り違えを止める。検証用は、マージの前のブランチも載せて確かめる。
-      - name: Refuse to deploy a branch to production
-        if: inputs.target == 'production' && github.ref != 'refs/heads/main'
-        env:
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          echo "::error::本番には main だけを載せます (選ばれたのは $REF_NAME)"
-          exit 1
-
       - uses: actions/checkout@v7
 
       # ADR: タグはコミット。前の版に戻すときに、このタグを `fly deploy --image` に渡すため (DEVELOPMENT.md「前のバージョンに戻す」)。

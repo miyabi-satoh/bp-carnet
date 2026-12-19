@@ -22,6 +22,10 @@ jobs:
     if: github.repository == 'miyabi-satoh/bp-carnet'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 本番のトークンは main だけが使える Environment にある。毎日の実行を、載せ替えの記録に並べない。
+    environment:
+      name: production
+      deployment: false
     steps:
       # 入るコマンドは flyctl だけ (fly の別名は無い)。
       - uses: superfly/flyctl-actions/setup-flyctl@v1
