@@ -447,10 +447,25 @@ R2 のダッシュボードで、検証用のバケットにファイルが増�
 
 #### 7. 本番に載せる
 
-GitHub のシークレットに本番の app のトークンを入れてから、GitHub Actions で載せる。毎日の再起動 (→「毎日の再起動」) も同じトークンを使う。
+本番の app のトークンを入れてから、GitHub Actions で載せる (→「本番のトークン」)。毎日の再起動 (→「毎日の再起動」) も同じトークンを使う。
+
+##### 本番のトークン
+
+GitHub の Environment `production` のシークレット `FLY_API_TOKEN` に置く。`production` は、デプロイできるブランチを main だけにする (作業ブランチで書き換えたワークフローに渡さないため)。
 
 ```sh
-fly tokens create deploy --app <本番の app> --name "GitHub Actions" | gh secret set FLY_API_TOKEN --repo <リポジトリ>
+printf '%s' '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' |
+  gh api -X PUT repos/<リポジトリ>/environments/production --input -
+gh api -X POST repos/<リポジトリ>/environments/production/deployment-branch-policies -f name=main -f type=branch
+fly tokens create deploy --app <本番の app> --name "GitHub Actions" | gh secret set FLY_API_TOKEN --env production --repo <リポジトリ>
+gh workflow run check-fly-token.yml   # 載せ替えも再起動もせず、トークンが使えるかを確かめる
+```
+
+入れ直すときは、`fly tokens create` と `gh workflow run` の2行を実行してから、`fly tokens list` と `fly tokens revoke` で古いトークンを失効させる。
+
+##### 載せる
+
+```sh
 gh workflow run deploy.yml -f target=production
 ```
 
@@ -503,7 +518,7 @@ GitHub Actions (`.github/workflows/daily-restart.yml`) が、毎日 3時すぎ (
   - 期限を過ぎたアカウントなどの掃除 (`src/account.rs` の `purge_expired_periodically`)。
   - Litestream の日ごとのスナップショット。間隔が延びると、戻せる期間が7日より短くなる。
 - メンテナンスモードの作業 (→「ある時点へ戻す」) が3時すぎにかかるときは、先に `gh workflow disable daily-restart.yml` で止め、終わったら `gh workflow enable daily-restart.yml` で戻す。
-- GitHub のシークレット `FLY_API_TOKEN` (本番の app だけを操作できるトークン。→ 初回セットアップ 7.) を使う。
+- Environment `production` のシークレット `FLY_API_TOKEN` (本番の app だけを操作できるトークン。→ 初回セットアップ 7.「本番のトークン」) を使う。
 - 失敗すると、GitHub からメールが届く。手で実行するときは `gh workflow run daily-restart.yml`。
 - GitHub は、リポジトリに60日動きがないと定期実行を止める。止まったら、Actions の画面で有効に戻す。
 
