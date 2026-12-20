@@ -6,6 +6,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ModeWatcher, mode } from 'mode-watcher';
+	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
+	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import UsersIcon from '@lucide/svelte/icons/users';
 	import { fetchBetaNotice, isPublicRoute, userInitial } from '#lib/auth.js';
 	import { isNativeApp, setStatusBarDark } from '#lib/native-app.js';
 	import { startTopupSync } from '#lib/app-store-purchase.js';
@@ -129,20 +133,24 @@
 				<!-- 既定の幅は開くボタン (アバター) に揃い、項目が折り返すため、中身の幅にする。 -->
 				<DropdownMenu.Content align="end" class="w-auto">
 					<DropdownMenu.Item onclick={() => goto(resolve('settings'))}>
+						<SettingsIcon />
 						{m.settings_title()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item onclick={() => goto(resolve('help'))}>
+						<CircleQuestionMarkIcon />
 						{m.help_title()}
 					</DropdownMenu.Item>
 					<!-- 管理画面の入口はここだけ (設定画面には置かない)。全画面から届き、管理者以外には
 					     そもそも出さないため (docs/authentication.md)。 -->
 					{#if page.data.user?.role === 'admin'}
 						<DropdownMenu.Item onclick={() => goto(resolve('admin/users'))}>
+							<UsersIcon />
 							{m.admin_users_menu_link()}
 						</DropdownMenu.Item>
 					{/if}
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onclick={() => logoutDialog?.show()}>
+						<LogOutIcon />
 						{m.common_logout_button()}
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
