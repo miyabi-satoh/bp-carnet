@@ -23,6 +23,7 @@ import { completeSignup, isEmailLinkUsable } from '#lib/auth.js';
 import { page } from '$app/state';
 import { fetchPasswordPolicy } from '#lib/password.js';
 import VerifyEmailPage from './+page.svelte';
+import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
 beforeEach(() => {
 	page.url = new URL('http://localhost:3000/verify-email?token=signup-token') as typeof page.url;
@@ -39,7 +40,7 @@ beforeEach(() => {
 
 describe('サインアップの仕上げ', () => {
 	it('パスワードを決めたら、この画面を履歴に残さずホームへ進む', async () => {
-		const screen = await render(VerifyEmailPage);
+		const screen = await render(TooltipHost, { component: VerifyEmailPage });
 
 		await screen
 			.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })
@@ -55,7 +56,7 @@ describe('サインアップの仕上げ', () => {
 		page.url = new URL(
 			'http://localhost:3000/verify-email?token=signup-token&app=1'
 		) as typeof page.url;
-		const screen = await render(VerifyEmailPage);
+		const screen = await render(TooltipHost, { component: VerifyEmailPage });
 
 		await screen
 			.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })
@@ -74,7 +75,7 @@ describe('サインアップの仕上げ', () => {
 
 	it('期限切れ・使用済みのリンクを開いたら、フォームを出さず確認メールを送り直す先へ導く', async () => {
 		vi.mocked(isEmailLinkUsable).mockResolvedValue(false);
-		const screen = await render(VerifyEmailPage);
+		const screen = await render(TooltipHost, { component: VerifyEmailPage });
 
 		await expect.element(screen.getByText(m.email_link_expired_title())).toBeVisible();
 		await expect
@@ -92,7 +93,7 @@ describe('サインアップの仕上げ', () => {
 			message: m.error_invalid_email_token(),
 			code: 'invalid_email_token'
 		});
-		const screen = await render(VerifyEmailPage);
+		const screen = await render(TooltipHost, { component: VerifyEmailPage });
 
 		await screen
 			.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })

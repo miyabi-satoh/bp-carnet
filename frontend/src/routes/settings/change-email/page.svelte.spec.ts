@@ -18,6 +18,7 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 import { requestEmailChange } from '#lib/auth.js';
 import { page } from '$app/state';
 import ChangeEmailPage from './+page.svelte';
+import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
 beforeEach(() => {
 	page.data = { user: { username: 'kyoko@example.com', passwordUsable: true } } as typeof page.data;
@@ -27,7 +28,7 @@ beforeEach(() => {
 
 describe('メールアドレスの変更の申し込み', () => {
 	it('新しいアドレスと今のパスワードを送り、送った先を出す', async () => {
-		const screen = await render(ChangeEmailPage);
+		const screen = await render(TooltipHost, { component: ChangeEmailPage });
 
 		await expect.element(screen.getByText('kyoko@example.com')).toBeVisible();
 		await screen
@@ -55,7 +56,7 @@ describe('メールアドレスの変更の申し込み', () => {
 		page.data = {
 			user: { username: 'google@example.com', passwordUsable: false }
 		} as typeof page.data;
-		const screen = await render(ChangeEmailPage);
+		const screen = await render(TooltipHost, { component: ChangeEmailPage });
 
 		await expect
 			.element(screen.getByLabelText(requiredLabel(m.settings_change_email_password_label())))

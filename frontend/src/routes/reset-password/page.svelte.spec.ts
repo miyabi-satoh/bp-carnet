@@ -22,6 +22,7 @@ import { completePasswordReset, isEmailLinkUsable } from '#lib/auth.js';
 import { page } from '$app/state';
 import { fetchPasswordPolicy } from '#lib/password.js';
 import ResetPasswordPage from './+page.svelte';
+import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
 beforeEach(() => {
 	vi.mocked(completePasswordReset).mockReset();
@@ -48,7 +49,7 @@ async function setNewPassword(screen: Awaited<ReturnType<typeof render>>) {
 describe('メールのリンクからの再設定', () => {
 	it('再設定できたら、ログイン画面へのリンクを出す', async () => {
 		page.url = new URL('http://localhost:3000/reset-password?token=reset-token') as typeof page.url;
-		const screen = await render(ResetPasswordPage);
+		const screen = await render(TooltipHost, { component: ResetPasswordPage });
 		await setNewPassword(screen);
 
 		await expect.element(screen.getByText(m.reset_password_done_title())).toBeVisible();
@@ -61,7 +62,7 @@ describe('メールのリンクからの再設定', () => {
 		page.url = new URL(
 			'http://localhost:3000/reset-password?token=reset-token&app=1'
 		) as typeof page.url;
-		const screen = await render(ResetPasswordPage);
+		const screen = await render(TooltipHost, { component: ResetPasswordPage });
 		await setNewPassword(screen);
 
 		await expect.element(screen.getByText(m.email_link_return_to_app_description())).toBeVisible();
@@ -73,7 +74,7 @@ describe('メールのリンクからの再設定', () => {
 	it('期限切れ・使用済みのリンクを開いたら、フォームを出さず再設定の申し込みへ導く', async () => {
 		page.url = new URL('http://localhost:3000/reset-password?token=reset-token') as typeof page.url;
 		vi.mocked(isEmailLinkUsable).mockResolvedValue(false);
-		const screen = await render(ResetPasswordPage);
+		const screen = await render(TooltipHost, { component: ResetPasswordPage });
 
 		await expect.element(screen.getByText(m.email_link_expired_title())).toBeVisible();
 		await expect

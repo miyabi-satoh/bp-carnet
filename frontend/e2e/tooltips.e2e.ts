@@ -23,10 +23,7 @@ test('アイコンだけのボタンは、ポインターを合わせても Tab 
 	await home.header.modeToggle.button.hover();
 	await expect(tooltip).toHaveText(ja.theme_toggle_label);
 
-	// ヘッダーの帯は、テーマの次がユーザーメニュー。ポインターで開いたものは、離してから閉じる
-	// (Provider を部品ごとに置いているので、ポインターとフォーカスで2つ同時に開きうる。with-tooltip.svelte)。
-	await page.mouse.move(0, 0);
-	await expect(tooltip).toHaveCount(0);
+	// ヘッダーの帯は、テーマの次がユーザーメニュー。開くのは1つだけで、フォーカスで開くと前のものは閉じる。
 	await home.header.modeToggle.button.focus();
 	await page.keyboard.press('Tab');
 	await expect(home.header.userMenuButton).toBeFocused();
