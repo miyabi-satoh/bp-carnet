@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TooltipProvider from '#lib/components/tooltip-provider.svelte';
 	import { importRowNote, importRowStatus, type ImportRow } from '#lib/import.js';
 	import ImportRows from '#lib/components/import-rows.svelte';
 	import { DEFAULT_PERIOD_THRESHOLDS } from '#lib/settings.js';
@@ -40,14 +41,16 @@
 	let editedTime = $state('');
 </script>
 
-<ImportRows
-	bind:rows
-	periods={DEFAULT_PERIOD_THRESHOLDS}
-	thisYear="2026"
-	statusOf={importRowStatus}
-	noteOf={importRowNote}
-	onedit={(row) => (editedTime = row.time)}
-	onkeepchange={() => (seenOnKeepChange = rows.map((r) => (r.keep ? '1' : '0')).join(''))}
-/>
-<p data-testid="seen-on-keep-change">{seenOnKeepChange}</p>
-<p data-testid="edited-time">{editedTime}</p>
+<TooltipProvider>
+	<ImportRows
+		bind:rows
+		periods={DEFAULT_PERIOD_THRESHOLDS}
+		thisYear="2026"
+		statusOf={importRowStatus}
+		noteOf={importRowNote}
+		onedit={(row) => (editedTime = row.time)}
+		onkeepchange={() => (seenOnKeepChange = rows.map((r) => (r.keep ? '1' : '0')).join(''))}
+	/>
+	<p data-testid="seen-on-keep-change">{seenOnKeepChange}</p>
+	<p data-testid="edited-time">{editedTime}</p>
+</TooltipProvider>

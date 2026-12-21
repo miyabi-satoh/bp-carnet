@@ -16,6 +16,7 @@
 	import { cn } from '#lib/utils.js';
 	import { PAGE_CLASS } from '#lib/styles.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import AdminAddUserDialog from '#lib/components/admin-add-user-dialog.svelte';
 	import AdminDeleteUserDialog from '#lib/components/admin-delete-user-dialog.svelte';
@@ -233,15 +234,22 @@
 							<!-- 削除は凍結中のユーザーにだけ出す。予約済みなら
 							     押しても予定日が動かないだけなので、出さない。 -->
 							{#if !user.deletionScheduledAt}
-								<Button
-									variant="ghost"
-									size="icon"
-									class="size-11 shrink-0 bg-destructive/10 text-destructive hover:bg-destructive/20"
+								<WithTooltip
+									label={m.common_delete_tooltip()}
 									aria-label={m.admin_users_delete_label({ name })}
 									onclick={() => deleteDialog?.show(user)}
 								>
-									<Trash2Icon size={16} strokeWidth={2.2} aria-hidden="true" />
-								</Button>
+									{#snippet children(props)}
+										<Button
+											{...props}
+											variant="ghost"
+											size="icon"
+											class="size-11 shrink-0 bg-destructive/10 text-destructive hover:bg-destructive/20"
+										>
+											<Trash2Icon size={16} strokeWidth={2.2} aria-hidden="true" />
+										</Button>
+									{/snippet}
+								</WithTooltip>
 							{/if}
 						{:else}
 							<LoadingButton

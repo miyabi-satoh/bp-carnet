@@ -5,6 +5,7 @@
 	import { formatImportRowDateTime } from '#lib/period.js';
 	import { dayPeriodAt, type PeriodThresholds } from '#lib/settings.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import NoticeBox from '#lib/components/notice-box.svelte';
 	import RecordValues from '#lib/components/record-values.svelte';
@@ -203,17 +204,18 @@
 						</span>
 					{/if}
 				</div>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					class="-mt-1.5 shrink-0 rounded-full"
+				<WithTooltip
+					label={m.common_edit_tooltip()}
 					{disabled}
 					aria-label={m.import_rows_edit_label({ measuredAt: label(row) })}
 					onclick={() => onedit(row)}
 				>
-					<PencilIcon />
-				</Button>
+					{#snippet children(props)}
+						<Button {...props} variant="ghost" size="icon" class="-mt-1.5 shrink-0 rounded-full">
+							<PencilIcon />
+						</Button>
+					{/snippet}
+				</WithTooltip>
 			</li>
 		{/each}
 	</ul>

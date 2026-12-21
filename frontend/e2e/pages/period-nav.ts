@@ -17,25 +17,38 @@ export class PeriodNav {
 		return this.button(ja.period_nav_month_button);
 	}
 
+	/** 名前は表示中の単位で変わる (「前の週」「前の月」、期間の指定中は「前の期間」)。 */
 	get prevButton(): Locator {
-		return this.button(ja.period_nav_prev_button);
+		return this.oneOf(
+			ja.period_nav_prev_week_button,
+			ja.period_nav_prev_month_button,
+			ja.period_nav_prev_button
+		);
 	}
 
 	get nextButton(): Locator {
-		return this.button(ja.period_nav_next_button);
+		return this.oneOf(
+			ja.period_nav_next_week_button,
+			ja.period_nav_next_month_button,
+			ja.period_nav_next_button
+		);
 	}
 
-	/** 週の表示中の期間のラベル。押すと今週へ戻る。 */
+	private oneOf(...names: string[]): Locator {
+		return this.page.getByRole('button', { name: new RegExp(`^(${names.join('|')})$`) });
+	}
+
+	/** 週の表示中の期間のラベル。押すと今週を表示する。 */
 	get thisWeekButton(): Locator {
 		return this.jumpButton(ja.period_nav_this_week_button);
 	}
 
-	/** 月の表示中の期間のラベル。押すと今月へ戻る。 */
+	/** 月の表示中の期間のラベル。押すと今月を表示する。 */
 	get thisMonthButton(): Locator {
 		return this.jumpButton(ja.period_nav_this_month_button);
 	}
 
-	/** 名前は「見えている期間、行き先」(例: `9月7日〜13日、今週へ`)。期間の部分は問わない。 */
+	/** 名前は「見えている期間、行き先」(例: `9月7日〜13日、今週を表示`)。期間の部分は問わない。 */
 	private jumpButton(message: string): Locator {
 		const suffix = message.replace('{period}', '');
 		return this.page.getByRole('button', { name: new RegExp(`${suffix}$`) });

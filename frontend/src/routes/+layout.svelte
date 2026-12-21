@@ -18,6 +18,8 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import BetaBadge from '#lib/components/beta-badge.svelte';
 	import ModeToggle from '#lib/components/mode-toggle.svelte';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
+	import TooltipProvider from '#lib/components/tooltip-provider.svelte';
 	import LoadFailureScreen from '#lib/components/load-failure-screen.svelte';
 	import AppUpdateScreen from '#lib/components/app-update-screen.svelte';
 	import { appUpdate } from '#lib/app-update.svelte.js';
@@ -111,67 +113,79 @@
 <ModeWatcher />
 <NavigationProgress />
 
-{#if showHeader}
-	<header class="flex items-center justify-between p-5 pt-safe-5 pb-3 print:hidden">
-		<div class="flex items-center gap-2">
-			<a href={resolve('/')} class="text-xl font-bold text-foreground">{m.app_name()}</a>
-			{#if betaNotice}
-				<BetaBadge />
-			{/if}
-		</div>
-		<div class="flex items-center gap-2">
-			<ModeToggle />
-			<!-- アバターのトリガーからログアウト・個人設定を開く。アカウント削除は
+<TooltipProvider>
+	{#if showHeader}
+		<header class="flex items-center justify-between p-5 pt-safe-5 pb-3 print:hidden">
+			<div class="flex items-center gap-2">
+				<a href={resolve('/')} class="text-xl font-bold text-foreground">{m.app_name()}</a>
+				{#if betaNotice}
+					<BetaBadge />
+				{/if}
+			</div>
+			<div class="flex items-center gap-2">
+				<ModeToggle />
+				<!-- アバターのトリガーからログアウト・個人設定を開く。アカウント削除は
 			     すぐ押せる場所に置かず、設定画面の中だけにする。 -->
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger aria-label={m.layout_user_menu_label()} class="rounded-full">
-					<!-- デザインのアバターには枠線が無いため、Avatar 既定の枠 (after:border) を消す。 -->
-					<Avatar.Root class="size-11 after:border-0">
-						<!-- Google のプロフィール画像は、リファラ付きだと読み込みを拒まれることがあるため送らない。 -->
-						<Avatar.Image
-							src={page.data.user?.avatarUrl ?? undefined}
-							alt=""
-							referrerpolicy="no-referrer"
-						/>
-						<Avatar.Fallback class="bg-secondary text-base font-bold text-secondary-foreground">
-							{avatarInitial}
-						</Avatar.Fallback>
-					</Avatar.Root>
-				</DropdownMenu.Trigger>
-				<!-- 既定の幅は開くボタン (アバター) に揃い、項目が折り返すため、中身の幅にする。 -->
-				<DropdownMenu.Content align="end" class="w-auto">
-					<DropdownMenu.Item onclick={() => goto(resolve('settings'))}>
-						<SettingsIcon />
-						{m.settings_title()}
-					</DropdownMenu.Item>
-					<DropdownMenu.Item onclick={() => goto(resolve('help'))}>
-						<CircleQuestionMarkIcon />
-						{m.help_title()}
-					</DropdownMenu.Item>
-					<!-- 管理画面の入口はここだけ (設定画面には置かない)。全画面から届き、管理者以外には
-					     そもそも出さないため (docs/authentication.md)。 -->
-					{#if page.data.user?.role === 'admin'}
-						<DropdownMenu.Item onclick={() => goto(resolve('admin/users'))}>
-							<UsersIcon />
-							{m.admin_users_menu_link()}
+				<DropdownMenu.Root>
+					<WithTooltip label={m.layout_user_menu_label()}>
+						{#snippet children(tooltipProps)}
+							<DropdownMenu.Trigger
+								{...tooltipProps}
+								aria-label={m.layout_user_menu_label()}
+								class="rounded-full"
+							>
+								<!-- デザインのアバターには枠線が無いため、Avatar 既定の枠 (after:border) を消す。 -->
+								<Avatar.Root class="size-11 after:border-0">
+									<!-- Google のプロフィール画像は、リファラ付きだと読み込みを拒まれることがあるため送らない。 -->
+									<Avatar.Image
+										src={page.data.user?.avatarUrl ?? undefined}
+										alt=""
+										referrerpolicy="no-referrer"
+									/>
+									<Avatar.Fallback
+										class="bg-secondary text-base font-bold text-secondary-foreground"
+									>
+										{avatarInitial}
+									</Avatar.Fallback>
+								</Avatar.Root>
+							</DropdownMenu.Trigger>
+						{/snippet}
+					</WithTooltip>
+					<!-- 既定の幅は開くボタン (アバター) に揃い、項目が折り返すため、中身の幅にする。 -->
+					<DropdownMenu.Content align="end" class="w-auto">
+						<DropdownMenu.Item onclick={() => goto(resolve('settings'))}>
+							<SettingsIcon />
+							{m.settings_title()}
 						</DropdownMenu.Item>
-					{/if}
-					<DropdownMenu.Separator />
-					<DropdownMenu.Item onclick={() => logoutDialog?.show()}>
-						<LogOutIcon />
-						{m.common_logout_button()}
-					</DropdownMenu.Item>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		</div>
-	</header>
-{/if}
-{#if appUpdate.required}
-	<AppUpdateScreen />
-{:else if page.data.loadFailure}
-	<LoadFailureScreen failure={page.data.loadFailure} />
-{:else}
-	{@render children()}
-{/if}
+						<DropdownMenu.Item onclick={() => goto(resolve('help'))}>
+							<CircleQuestionMarkIcon />
+							{m.help_title()}
+						</DropdownMenu.Item>
+						<!-- 管理画面の入口はここだけ (設定画面には置かない)。全画面から届き、管理者以外には
+					     そもそも出さないため (docs/authentication.md)。 -->
+						{#if page.data.user?.role === 'admin'}
+							<DropdownMenu.Item onclick={() => goto(resolve('admin/users'))}>
+								<UsersIcon />
+								{m.admin_users_menu_link()}
+							</DropdownMenu.Item>
+						{/if}
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item onclick={() => logoutDialog?.show()}>
+							<LogOutIcon />
+							{m.common_logout_button()}
+						</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</div>
+		</header>
+	{/if}
+	{#if appUpdate.required}
+		<AppUpdateScreen />
+	{:else if page.data.loadFailure}
+		<LoadFailureScreen failure={page.data.loadFailure} />
+	{:else}
+		{@render children()}
+	{/if}
 
-<LogoutDialog bind:this={logoutDialog} />
+	<LogoutDialog bind:this={logoutDialog} />
+</TooltipProvider>

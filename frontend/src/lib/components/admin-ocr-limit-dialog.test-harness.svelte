@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TooltipProvider from '#lib/components/tooltip-provider.svelte';
 	import type { AdminUser } from '#lib/admin.js';
 	import AdminOcrLimitDialog from '#lib/components/admin-ocr-limit-dialog.svelte';
 
@@ -9,6 +10,8 @@
 	let savedCount = $state(0);
 </script>
 
-<button type="button" onclick={() => dialog?.show(user, 80)}>open</button>
-<AdminOcrLimitDialog bind:this={dialog} onsaved={() => (savedCount += 1)} />
-<p data-testid="saved-count">{savedCount}</p>
+<TooltipProvider>
+	<button type="button" onclick={() => dialog?.show(user, 80)}>open</button>
+	<AdminOcrLimitDialog bind:this={dialog} onsaved={() => (savedCount += 1)} />
+	<p data-testid="saved-count">{savedCount}</p>
+</TooltipProvider>

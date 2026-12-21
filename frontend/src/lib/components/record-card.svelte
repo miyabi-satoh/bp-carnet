@@ -7,6 +7,7 @@
 	import RecordValues from '#lib/components/record-values.svelte';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 
 	/** 履歴1件分のカード。
 	 *
@@ -43,28 +44,30 @@
 	</div>
 	<div class="flex shrink-0 gap-1">
 		{#if onedit}
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon"
-				class="rounded-full"
+			<WithTooltip
+				label={m.common_edit_tooltip()}
 				aria-label={m.record_card_edit_label({ measuredAt })}
 				onclick={() => onedit(record)}
 			>
-				<PencilIcon />
-			</Button>
+				{#snippet children(props)}
+					<Button {...props} variant="ghost" size="icon" class="rounded-full">
+						<PencilIcon />
+					</Button>
+				{/snippet}
+			</WithTooltip>
 		{/if}
 		{#if ondelete}
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon"
-				class="rounded-full"
+			<WithTooltip
+				label={m.common_delete_tooltip()}
 				aria-label={m.record_card_delete_label({ measuredAt })}
 				onclick={() => ondelete(record)}
 			>
-				<Trash2Icon />
-			</Button>
+				{#snippet children(props)}
+					<Button {...props} variant="ghost" size="icon" class="rounded-full">
+						<Trash2Icon />
+					</Button>
+				{/snippet}
+			</WithTooltip>
 		{/if}
 	</div>
 </div>

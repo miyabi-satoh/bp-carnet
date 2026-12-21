@@ -43,6 +43,7 @@ vi.mock('#lib/photo-taken-at.js', () => ({ photoTakenAt: vi.fn(async () => null)
 vi.mock('#lib/ocr.js', { spy: true });
 import { extractFromPhoto, fetchOcrStatus, photoFileHandoff, type OcrStatus } from '#lib/ocr.js';
 import PhotoPage from './+page.svelte';
+import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
 const status = (remainingPercent: number): OcrStatus => ({
 	enabled: true,
@@ -68,7 +69,7 @@ describe('使い切りで読み取れなかった後の買い足し', () => {
 	it('買えたら、選んだ写真のまま「読み取り」に戻る', async () => {
 		// 画面を開いた時点では残りがあり、読み取りで使い切りと分かる (枠の表示の取り直しが遅れた場合)。
 		vi.mocked(fetchOcrStatus).mockResolvedValueOnce(status(10)).mockResolvedValue(status(0));
-		const screen = await render(PhotoPage);
+		const screen = await render(TooltipHost, { component: PhotoPage });
 
 		await screen.getByRole('button', { name: m.photo_page_read_button() }).click();
 		await screen.getByRole('button', { name: m.photo_page_topup_button() }).click();

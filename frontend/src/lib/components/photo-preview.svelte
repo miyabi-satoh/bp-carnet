@@ -5,6 +5,7 @@
 	import { PhotoZoom } from '#lib/photo-zoom.svelte.js';
 	import { cn } from '#lib/utils.js';
 	import RoundButton from '#lib/components/round-button.svelte';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 
 	/** 読み取りに使った写真の枠 (docs/ocr.md)。写真で記録のページと、行を直すシートで共通。枠の大きさは `class` で決める。
 	 * 拡大率は写真を差し替えても戻さないので、写真ごとに作り直す (`{#key}`)。
@@ -77,11 +78,18 @@
 		{m.photo_page_preview_badge()}
 	</span>
 	<!-- 写真の上に重ねるので、地と文字の色を写真から浮く組み合わせにする (ホバーしても文字色を変えない)。 -->
-	<RoundButton
-		class="absolute right-2 bottom-2 bg-foreground/70 text-background hover:text-background"
+	<WithTooltip
+		label={m.photo_page_preview_open_label()}
 		aria-label={m.photo_page_preview_open_label()}
 		onclick={() => onopen(view ?? undefined)}
 	>
-		<Maximize2Icon size={20} strokeWidth={2.2} aria-hidden="true" />
-	</RoundButton>
+		{#snippet children(props)}
+			<RoundButton
+				{...props}
+				class="absolute right-2 bottom-2 bg-foreground/70 text-background hover:text-background"
+			>
+				<Maximize2Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+			</RoundButton>
+		{/snippet}
+	</WithTooltip>
 </div>

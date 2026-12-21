@@ -4,6 +4,7 @@
 	import { isIosWebApp } from '#lib/ios-web-app.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import XIcon from '@lucide/svelte/icons/x';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 
 	/** 置く画面ごとの外側の余白・幅。 */
 	let { class: className }: { class?: string } = $props();
@@ -49,14 +50,16 @@
 				{m.common_app_store_link()}
 			</Button>
 		</div>
-		<Button
-			type="button"
-			variant="ghost"
-			size="icon"
+		<WithTooltip
+			label={m.common_close_button()}
 			aria-label={m.common_close_button()}
 			onclick={dismiss}
 		>
-			<XIcon />
-		</Button>
+			{#snippet children(props)}
+				<Button {...props} variant="ghost" size="icon">
+					<XIcon />
+				</Button>
+			{/snippet}
+		</WithTooltip>
 	</section>
 {/if}

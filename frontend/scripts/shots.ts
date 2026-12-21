@@ -373,7 +373,14 @@ export const shots: Record<string, ShotEntry> = {
 			const self = page.getByRole('listitem').filter({ hasText: 'admin' }).first();
 			await self.waitFor({ timeout: 5000 });
 			await self.getByRole('link').click();
-			await page.getByRole('button', { name: ja.period_nav_prev_button, exact: true }).click();
+			// 前のボタンの名前は、表示中の単位で変わる (「前の週」「前の月」)。
+			await page
+				.getByRole('button', {
+					name: new RegExp(
+						`^(${ja.period_nav_prev_week_button}|${ja.period_nav_prev_month_button})$`
+					)
+				})
+				.click();
 			await waitForChart(page, HOME_CHART_SERIES);
 			await capture(page, ctx, { fullPage: true });
 		}
