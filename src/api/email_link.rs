@@ -68,12 +68,16 @@ impl Drop for MailSendSlot {
 /// 申し込みを受けたメールの全体の枠 ([`AttemptRateLimiter::for_mail_sends`]) から1通分を取る。
 /// 枠が無ければ `None` で、送らない (応答は済んでいるので、ログにだけ残す)。
 pub fn reserve_mail_send(state: &AppState, purpose: &str) -> Option<MailSendSlot> {
-    let Some(reservation) = state.mail_send_rate_limiter.try_acquire(MAIL_SENDS_KEY) else {
+    reserve_from(&state.mail_send_rate_limiter, purpose)
+}
+
+fn reserve_from(limiter: &Arc<AttemptRateLimiter>, purpose: &str) -> Option<MailSendSlot> {
+    let Some(reservation) = limiter.try_acquire(MAIL_SENDS_KEY) else {
         tracing::warn!(purpose, "メールの送信の上限に達したため、送りません");
         return None;
     };
     Some(MailSendSlot {
-        limiter: Arc::clone(&state.mail_send_rate_limiter),
+        limiter: Arc::clone(limiter),
         reservation: Some(reservation),
     })
 }
@@ -170,11 +174,7 @@ mod tests {
     use super::*;
 
     fn slot(limiter: &Arc<AttemptRateLimiter>) -> Option<MailSendSlot> {
-        let reservation = limiter.try_acquire(MAIL_SENDS_KEY)?;
-        Some(MailSendSlot {
-            limiter: Arc::clone(limiter),
-            reservation: Some(reservation),
-        })
+        reserve_from(limiter, "test")
     }
 
     #[test]
