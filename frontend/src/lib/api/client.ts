@@ -1,17 +1,22 @@
 import createClient from 'openapi-fetch';
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
 import { adminVerification } from '#lib/admin-verification.svelte.js';
 import { appUpdate } from '#lib/app-update.svelte.js';
 import { errorCode, type ErrorCode } from '#lib/api/errors.js';
+import { gotoIgnoringBusy } from '#lib/leave-guard.svelte.js';
+import { loginUrlFrom } from '#lib/login-next.js';
 import type { paths } from '#lib/api/schema.js';
 import { API_ORIGIN, appToken, appVersion, isNativeApp } from '#lib/native-app.js';
 
 /** 問い合わせを打ち切るまでの時間。サーバーが応えないまま待ち続け、読み込み中から抜けられなくなるのを防ぐ。 */
 const REQUEST_TIMEOUT_MS = 30_000;
-/** 写真の読み取りは、サーバーが Gemini を待つ上限 (90秒、src/ocr.rs) より長く待つ。 */
+/** Gemini で読み取る問い合わせは、サーバーが Gemini を待つ上限 (90秒、src/ocr.rs) より長く待つ。 */
 const OCR_TIMEOUT_MS = 120_000;
-const OCR_PATH = '/api/v1/ocr';
+/** Gemini で読み取る問い合わせ (写真・ファイル・表の列の見分け)。 */
+const OCR_PATHS: ReadonlySet<string> = new Set([
+	'/api/v1/ocr',
+	'/api/v1/ocr/document',
+	'/api/v1/ocr/table-columns'
+]);
 
 /** `timeoutMs` で打ち切る `fetch`。打ち切ると通信エラーと同じく reject する (呼び出し側は汎用の文言を出す)。
  * ADR: `AbortSignal.any` は使わない。アプリは iOS 16.4 から動かすため (Safari 17.4 から)。 */
@@ -30,7 +35,7 @@ async function fetchWithTimeout(input: Request, timeoutMs: number): Promise<Resp
 }
 
 function timeoutFor(path: string): number {
-	return path === OCR_PATH ? OCR_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+	return OCR_PATHS.has(path) ? OCR_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
 }
 
 // openapi.json のパスは `/api/v1/...` を含む (backend 側で nest した prefix がそのまま
@@ -74,7 +79,11 @@ async function leaveIfSessionEnded(path: string, response: Response): Promise<vo
 	// 401 には、パスワードの誤りなど、ログインの切れ以外のコードもある (src/error.rs)。
 	if ((await responseErrorCode(response)) !== 'unauthorized') return;
 	// 同じ画面の問い合わせが揃って切れていたときに、ログイン画面への移動を重ねない。
-	leaving ??= goto(resolve('login'), { replace: true }).finally(() => (leaving = undefined));
+	// 保存などの送信中でも移る (送り直しても同じく断られる)。入力していれば、離れる前の確認は出す。
+	// ログインの後は、今の画面を開き直す (`next`)。
+	leaving ??= gotoIgnoringBusy(loginUrlFrom(location), { replace: true }).finally(
+		() => (leaving = undefined)
+	);
 	await leaving;
 }
 

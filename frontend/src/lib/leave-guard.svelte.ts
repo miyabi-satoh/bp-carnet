@@ -1,12 +1,30 @@
 import { beforeNavigate, goto, type BeforeNavigate } from '$app/navigation';
 import { isShallowGoto } from '#lib/shallow-history.js';
+import { holdReload } from '#lib/sw-update.svelte.js';
+
+/** `gotoIgnoringBusy` で移っている間か。 */
+let ignoringBusy = false;
+
+/** 送信中でも止めずに移る (入力していれば確認は出す)。送信の応答でログインが切れていたと分かり、
+ * 送り直しても同じく断られるときに使う。送信中は移動を止めるので、そのままでは画面を移れないため。 */
+export async function gotoIgnoringBusy(...args: Parameters<typeof goto>): Promise<void> {
+	ignoringBusy = true;
+	try {
+		// 呼び出し側が resolve() 済みのパスを渡す。
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(...args);
+	} finally {
+		ignoringBusy = false;
+	}
+}
 
 /** 入力の途中でページを離れる前に確認する。コンポーネントの script で1つ作り、
  * `LeaveConfirmDialog` に渡す。
  *
  * - アプリの中の移動 (戻る操作・リンク・`goto`) は止めて、アプリのダイアログで聞く。
  * - 再読み込み・タブを閉じるときは、ブラウザ標準の確認に任せる (SvelteKit は `leave` を止めると出す)。
- * - shallow routing で積むときと、積んだ履歴の行き来は、止めない (行き来は `beforeNavigate` を通らない)。 */
+ * - shallow routing で積むときと、積んだ履歴の行き来は、止めない (行き来は `beforeNavigate` を通らない)。
+ * - 入力・送信の間は、新しい版への読み込み直しも待たせる (`holdReload`)。 */
 export class LeaveGuard {
 	/** 確認のダイアログを開いているか。 */
 	dialogOpen = $state(false);
@@ -24,10 +42,11 @@ export class LeaveGuard {
 	constructor(isDirty: () => boolean, isBusy: () => boolean = () => false) {
 		this.#isDirty = isDirty;
 		this.#isBusy = isBusy;
+		holdReload(() => !this.#allowed && (this.#isDirty() || this.#isBusy()));
 		beforeNavigate((navigation) => {
 			if (isShallowGoto(navigation)) return;
 			if (this.#allowed) return;
-			if (this.#isBusy()) {
+			if (this.#isBusy() && !ignoringBusy) {
 				navigation.cancel();
 				return;
 			}

@@ -111,6 +111,9 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
                 (ALREADY_REGISTERED_SUBJECT, already_registered_body(&login))
             }
         };
+        if !email_link::reserve_mail_send(&state, "signup") {
+            return Ok(());
+        }
         state.mailer.send(&username, subject, body).await
     };
     if let Err(err) = sent.await {

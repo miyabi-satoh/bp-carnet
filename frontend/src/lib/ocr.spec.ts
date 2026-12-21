@@ -5,7 +5,9 @@ vi.mock('#lib/api/client.js', () => ({ client: { GET: vi.fn(), POST: vi.fn() } }
 // 写真の縮小はブラウザの API に頼るので、読み取りの失敗の扱いだけを見るテストでは素通しにする。
 vi.mock('#lib/ocr-image.js', () => ({ resizeImage: vi.fn(async (file: File) => file) }));
 import { client } from '#lib/api/client.js';
+import { resizeImage } from '#lib/ocr-image.js';
 import {
+	budgetExhaustedMessage,
 	carryOverMemos,
 	confidenceLevel,
 	extractFromPhoto,
@@ -89,6 +91,20 @@ describe('extractFromPhoto', () => {
 	it('読み取りの失敗は blocked にしない', async () => {
 		failWith(502, { code: 'ocr_upstream_error' });
 		expect(await extractFromPhoto(photo)).toMatchObject({ ok: false, blocked: false });
+	});
+
+	it('ブラウザが写真を読めない (HEIC など) ときは、送らずに対応する形式を案内する', async () => {
+		vi.mocked(resizeImage).mockRejectedValueOnce(
+			new DOMException('decode failed', 'InvalidStateError')
+		);
+		vi.mocked(client.POST).mockClear();
+
+		expect(await extractFromPhoto(photo)).toEqual({
+			ok: false,
+			message: m.error_ocr_unsupported_mime_type(),
+			blocked: false
+		});
+		expect(client.POST).not.toHaveBeenCalled();
 	});
 
 	it('通信エラーは blocked にしない', async () => {
@@ -466,5 +482,22 @@ describe('carryOverMemos', () => {
 			DEFAULT_PERIOD_THRESHOLDS
 		);
 		expect(rows[0].memo).toBe('');
+	});
+});
+
+describe('budgetExhaustedMessage', () => {
+	const free = { kind: 'free', purchasedAt: null, remainingPercent: 0 } as const;
+	const paid = {
+		kind: 'paid',
+		purchasedAt: '2026-12-01T00:00:00.000Z',
+		remainingPercent: 0
+	} as const;
+
+	it('購入した枠があれば、購入した分も使い切ったと伝える', () => {
+		expect(budgetExhaustedMessage([paid, free])).toBe(m.error_ocr_budget_exhausted_purchased());
+	});
+
+	it('無料の枠だけなら、無料の分を使い切ったと伝える', () => {
+		expect(budgetExhaustedMessage([free])).toBe(m.error_ocr_budget_exhausted());
 	});
 });

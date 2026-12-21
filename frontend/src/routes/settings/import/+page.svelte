@@ -25,6 +25,7 @@
 		memoRowNote,
 		memoRowStatus,
 		memoRowsFromReadings,
+		budgetExhaustedMessage,
 		quotasExhausted,
 		type MemoRow
 	} from '#lib/ocr.js';
@@ -44,6 +45,7 @@
 		setImportResult
 	} from '#lib/import-step.js';
 	import { LeaveGuard } from '#lib/leave-guard.svelte.js';
+	import { holdReload } from '#lib/sw-update.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { openFilePicker } from '#lib/utils.js';
 	import {
@@ -95,6 +97,8 @@
 	/** 確認の段階か。 */
 	let previewing = $derived(stage === 'rows' && atPreviewStep());
 
+	// 読み取り中と、読んだ行を並べている間は、新しい版への読み込み直しを待たせる (PDF の読み取りは枠を使うため)。
+	holdReload(() => stage === 'reading' || stage === 'rows');
 	const guard = new LeaveGuard(
 		() => edited,
 		() => confirmation.importing
@@ -182,7 +186,7 @@
 		// 状態を取れなかった (通信の失敗など) のは、無効とは違う。
 		if (status.enabled === null) return GENERIC_ERROR_MESSAGE();
 		if (!status.enabled) return disabledMessage;
-		if (quotasExhausted(status.quotas)) return m.error_ocr_budget_exhausted();
+		if (quotasExhausted(status.quotas)) return budgetExhaustedMessage(status.quotas);
 		return undefined;
 	}
 

@@ -90,6 +90,9 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
         // 上で発行するのは再設定と確認の2つだけ。
         Purpose::ResetPassword | Purpose::ChangeEmail => ("/reset-password", SUBJECT, body),
     };
+    if !email_link::reserve_mail_send(&state, "password_reset") {
+        return;
+    }
     let sent = async {
         let link = state
             .mailer

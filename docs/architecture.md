@@ -81,6 +81,7 @@ SPA の素の `index.html` はどのパスも同じ枠なので、`src/seo.rs` �
 - Web App Manifest と Service Worker は `@vite-pwa/sveltekit` (`frontend/vite.config.ts`)。
 - 登録は `frontend/src/routes/+layout.svelte` で、`window.isSecureContext` と `'serviceWorker' in navigator` が真のときだけ行う (アプリの中では登録しない)。
   - URL の文字列で判定しない。`127.0.0.1`・`*.localhost` などを取りこぼしやすいため。
+- 新しい版をデプロイすると、新しい Service Worker がすぐ有効になり、開いている画面を読み込み直す。入力・送信の途中 (`LeaveGuard` の対象) と、写真の読み取り・ファイルの取り込みの結果がある間は、その画面を離れるまで延ばす (`frontend/src/lib/sw-update.svelte.ts`)。
 - キャッシュするのは静的アセットだけ。API の応答と写真はキャッシュしない (共有端末でログアウトした後に、前の人の記録が残らないように)。
 - `/api/` への画面遷移 (ログインのリダイレクト・CSV のダウンロード) は `index.html` に差し替えずサーバーへ届ける (`navigateFallbackDenylist`)。
 

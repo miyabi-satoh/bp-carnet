@@ -210,6 +210,33 @@ async fn cors_allows_only_the_app_origin(pool: SqlitePool) {
     }
 }
 
+/// アプリの書き出しで、ファイルの名前 (`Content-Disposition`) をアプリが読めるよう CORS で公開する
+/// (公開しないと、別オリジンの応答のこのヘッダーはアプリから見えない)。
+#[sqlx::test]
+async fn app_can_read_export_filename(pool: SqlitePool) {
+    insert_user(&pool, "admin", "password").await;
+    let app = test_app(pool).await;
+    let token = app_login(&app, "admin", "password").await;
+
+    let response = send(
+        &app,
+        app_request(Method::GET, "/api/v1/records/export", Some(&token), None),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let exposed = response
+        .headers()
+        .get(header::ACCESS_CONTROL_EXPOSE_HEADERS)
+        .map(|value| value.to_str().expect("ascii").to_ascii_lowercase());
+    assert!(
+        exposed
+            .as_deref()
+            .is_some_and(|value| value.contains("content-disposition")),
+        "{exposed:?}"
+    );
+}
+
 /// `[mobile_app] min_version` より古い版・版を送らないアプリの呼び出しは、426 で断る。
 /// 断りにも CORS のヘッダーを付ける (付けないと、アプリはエラーの中身を読めない)。
 /// ウェブ版の呼び出しと、アプリの画面以外 (`/api` の外) は見ない。

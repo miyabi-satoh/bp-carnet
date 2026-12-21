@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
+import { importRowNote, importRowStatus, type ImportRow } from '#lib/import.js';
+import { DEFAULT_PERIOD_THRESHOLDS } from '#lib/settings.js';
+import ImportRows from './import-rows.svelte';
 import Harness from './import-rows.test-harness.svelte';
 
 describe('ImportRows', () => {
@@ -59,5 +62,37 @@ describe('ImportRows', () => {
 		const rows = screen.getByRole('listitem').elements();
 		expect(rows).toHaveLength(1);
 		expect(rows[0].textContent).toContain('300');
+	});
+
+	// 全期間のファイルなど行が多いと、全部を描くのが重いため (ホームの記録の一覧と同じ)。
+	it('行が多いときは100件ずつ出し、「さらに表示」で続きを出す', async () => {
+		const rows: ImportRow[] = Array.from({ length: 150 }, (_, i) => ({
+			keep: true,
+			measuredOnDate: '2026-09-07',
+			time: `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`,
+			systolic: '120',
+			diastolic: '80',
+			pulse: '',
+			memo: ''
+		}));
+		const screen = await render(ImportRows, {
+			rows,
+			periods: DEFAULT_PERIOD_THRESHOLDS,
+			thisYear: '2026',
+			statusOf: (row: ImportRow) => importRowStatus(row),
+			noteOf: (row: ImportRow) => importRowNote(row),
+			onedit: () => {}
+		});
+		const keeps = screen.getByLabelText(m.record_row_keep_label());
+		await expect.poll(() => keeps.elements().length).toBe(100);
+
+		await screen
+			.getByRole('button', { name: m.record_list_show_more_button({ count: 50 }) })
+			.click();
+
+		await expect.poll(() => keeps.elements().length).toBe(150);
+		await expect
+			.element(screen.getByRole('button', { name: m.record_list_show_more_button({ count: 50 }) }))
+			.not.toBeInTheDocument();
 	});
 });

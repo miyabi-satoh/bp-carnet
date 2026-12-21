@@ -296,6 +296,23 @@ async fn apple_callback_creates_a_user_with_the_name_from_the_first_authorizatio
     assert!(!sealed.contains(APPLE_REFRESH_TOKEN));
 }
 
+/// Apple の画面でキャンセルされたら (`user_cancelled_authorize`)、失敗を出さずにログイン画面へ戻す。
+#[sqlx::test]
+async fn apple_callback_returns_to_login_when_cancelled(pool: SqlitePool) {
+    let mock = start_apple_mock(apple_claims("A1", "user@example.com")).await;
+    let app = test_app_with_apple_login(pool.clone(), &mock).await;
+
+    let (state, _, cookie) = start_apple_web_login(&app, &mock).await;
+    let response = apple_callback(
+        &app,
+        &cookie,
+        &format!("error=user_cancelled_authorize&state={state}"),
+    )
+    .await;
+    assert_eq!(location_header(&response), "/login");
+    assert_eq!(count_users(&pool).await, 0);
+}
+
 /// `state` が合わない・ID トークンの `nonce` がこのログインのものでない・メールアドレスが
 /// 確かめられていない、のどれでもログインさせない。
 #[sqlx::test]

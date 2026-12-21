@@ -15,6 +15,7 @@
 		setImportResult
 	} from '#lib/import-step.js';
 	import { LeaveGuard } from '#lib/leave-guard.svelte.js';
+	import { holdReload } from '#lib/sw-update.svelte.js';
 	import {
 		carryOverMemos,
 		confidenceLevel,
@@ -26,6 +27,7 @@
 		memoRowsYear,
 		PHOTO_FILE_ACCEPT,
 		pulseFromReading,
+		hasPurchasedQuota,
 		quotasExhausted,
 		shiftMemoRowsYear,
 		photoFileHandoff,
@@ -170,6 +172,8 @@
 	 * カードの下に埋もれてスクロールしないと見えなくなるため段階を分ける。 */
 	let previewing = $derived(stage === 'result' && memoRows !== null && atPreviewStep());
 
+	// 写真を選んでから離れるまでは、新しい版への読み込み直しを待たせる (選んだ写真と、枠を使った読み取りの結果を消さないため)。
+	holdReload(() => stage !== 'pick');
 	const guard = new LeaveGuard(
 		() => edited,
 		() => memoConfirmation.importing || submitting
@@ -553,6 +557,7 @@
 						)}
 						showTopup={topupAvailable}
 						urgent={stage === 'error'}
+						purchased={hasPurchasedQuota(quotas)}
 					/>
 				{/key}
 			{/if}

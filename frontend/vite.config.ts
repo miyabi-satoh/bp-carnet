@@ -103,7 +103,8 @@ export default defineConfig({
 					]
 				},
 				generateSW: {
-					// 新しい Service Worker をすぐ有効にし、開いているタブも読み直させる (autoUpdate)。
+					// 新しい Service Worker をすぐ有効にし、開いているタブも読み直させる (autoUpdate。入力中の画面では、
+					// 離れるまで `src/lib/sw-update.svelte.ts` が延ばす)。
 					// プラグインがこの2つを自動で入れるのは injectRegister が auto のときだけで、ここでは明示が要る。
 					// 入れないと、古い画面が開いている間は古いフロントが配信され続け、新しい API と食い違う。
 					skipWaiting: true,

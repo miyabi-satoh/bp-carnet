@@ -104,6 +104,22 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(agree.isHittable)
     }
 
+    func testPurchaseTermsOpenInSafari() throws {
+        try signInWithPassword()
+        element("ユーザーメニュー").tap()
+        element("設定").tap()
+        element("読み取りを購入...").tap()
+
+        // 新しいタブで開くリンクは、アプリの画面 (capacitor://localhost) でなく、サーバーのページを Safari で開く。
+        element("利用規約").tap()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "利用規約が Safari で開かない")
+        let address = safari.descendants(matching: .any)
+            .matching(NSPredicate(format: "value CONTAINS '/terms'")).firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 30), "Safari が利用規約のページを開いていない\n\(safari.debugDescription)")
+        app.activate()
+    }
+
     // MARK: - 操作
 
     /// 画面の要素を、種類を問わずラベルで探す。待たない。

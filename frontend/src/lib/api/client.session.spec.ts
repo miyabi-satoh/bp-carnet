@@ -13,6 +13,8 @@ vi.mock('#lib/native-app.js', () => ({
 const fetchMock = vi.hoisted(() => {
 	const mock = vi.fn<typeof fetch>();
 	vi.stubGlobal('fetch', mock);
+	// 今開いている画面 (ログインの後に開き直す)。Node には無いので与える。
+	vi.stubGlobal('location', new URL('http://localhost/'));
 	return mock;
 });
 
@@ -38,6 +40,16 @@ describe('ログインの切れ', () => {
 		fetchMock.mockResolvedValue(error(401, 'unauthorized'));
 		await client.GET('/api/v1/settings');
 		expect(goto).toHaveBeenCalledWith('/login', { replace: true });
+	});
+
+	it('ログインの後に、今の画面を開き直せるよう next に入れる', async () => {
+		vi.stubGlobal('location', new URL('http://localhost/report?from=2026-12-01'));
+		fetchMock.mockResolvedValue(error(401, 'unauthorized'));
+		await client.GET('/api/v1/settings');
+		vi.stubGlobal('location', new URL('http://localhost/'));
+		expect(goto).toHaveBeenCalledWith('/login?next=%2Freport%3Ffrom%3D2026-12-01', {
+			replace: true
+		});
 	});
 
 	it('同時にいくつ切れても、移動は1回だけ', async () => {

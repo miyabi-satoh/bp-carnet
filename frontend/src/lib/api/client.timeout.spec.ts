@@ -59,18 +59,22 @@ describe('問い合わせの時間の上限', () => {
 		await rejected;
 	});
 
-	it('写真の読み取りは、サーバーが Gemini を待つ90秒より長く待つ', async () => {
-		const settled = vi.fn();
-		// 写真は FormData で送る (呼び出しは src/lib/ocr.ts)。型は multipart を JSON の形で持つため合わない。
-		// @ts-expect-error -- 上記の理由による。
-		const pending = client.POST('/api/v1/ocr', { body: new FormData() }).then(settled, settled);
+	it.each(['/api/v1/ocr', '/api/v1/ocr/document', '/api/v1/ocr/table-columns'] as const)(
+		'Gemini で読み取る %s は、サーバーが Gemini を待つ90秒より長く待つ',
+		async (path) => {
+			const settled = vi.fn();
+			// 写真・ファイルは FormData で送る (呼び出しは src/lib/ocr.ts・src/lib/ocr-files.ts)。型は
+			// multipart を JSON の形で持つため合わない。ここでは打ち切りまでの時間だけを見るので、本文は問わない。
+			// @ts-expect-error -- 上記の理由による。
+			const pending = client.POST(path, { body: new FormData() }).then(settled, settled);
 
-		await vi.advanceTimersByTimeAsync(90_000);
-		expect(settled).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(30_000);
-		await pending;
-		expect(settled).toHaveBeenCalledOnce();
-	});
+			await vi.advanceTimersByTimeAsync(90_000);
+			expect(settled).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(30_000);
+			await pending;
+			expect(settled).toHaveBeenCalledOnce();
+		}
+	);
 
 	it('応えが返れば、その後に時間が来ても何もしない', async () => {
 		fetchMock.mockResolvedValue(Response.json({}));

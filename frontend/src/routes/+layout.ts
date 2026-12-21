@@ -3,6 +3,7 @@ import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import { client } from '#lib/api/client.js';
 import { isPublicRoute, type LoadFailure } from '#lib/auth.js';
+import { loginUrlFrom, nextFrom } from '#lib/login-next.js';
 import { browserTimeZone, saveDetectedTimezone } from '#lib/settings.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { LayoutLoad } from './$types';
@@ -30,12 +31,13 @@ async function fetchMe() {
 // ssr = false のため、これはブラウザでのみ実行される。
 // アプリ起動時・全ページ遷移時に `/auth/me` を呼び、未ログインならログイン画面へ誘導する。
 // ログイン画面自体とパスワードリセット画面は未ログインでもアクセスできる必要があるため対象外とする。
-export const load: LayoutLoad = async ({ route }) => {
+export const load: LayoutLoad = async ({ route, url, untrack }) => {
 	if (isPublicRoute(route.id)) {
 		// ログイン済みでログイン画面を開いたら (古い履歴・ブックマーク)、フォームを出さずにホーム画面へ送る。
 		// 確かめられなければ、そのままログイン画面を出す。
 		if (route.id === '/login') {
-			if ((await fetchMe())?.response.ok) redirect(307, resolve('/'));
+			if ((await fetchMe())?.response.ok)
+				redirect(307, untrack(() => nextFrom(url)) ?? resolve('/'));
 		}
 		return { user: null };
 	}
@@ -47,8 +49,12 @@ export const load: LayoutLoad = async ({ route }) => {
 	const { response } = me;
 
 	// 401 のみ未ログインとみなす。
+	// 開こうとしていた画面は、ログインの後に開き直す (`next`)。
 	if (response.status === 401) {
-		redirect(307, resolve('login'));
+		redirect(
+			307,
+			untrack(() => loginUrlFrom(url))
+		);
 	}
 	if (!response.ok || !data) return { user: null, loadFailure: 'server' as LoadFailure };
 

@@ -84,6 +84,28 @@ describe('TopupConfirmDialog', () => {
 		);
 	});
 
+	it('Stripe の画面から「戻る」でページごと戻ったら、もう一度押せて閉じられる', async () => {
+		vi.mocked(startOcrTopupCheckout).mockResolvedValue({
+			ok: true,
+			data: { checkoutUrl: 'https://checkout.stripe.test/session' }
+		});
+		const screen = await render(Harness);
+		const agree = page.getByRole('button', { name: m.topup_confirm_agree_button() });
+
+		await screen.getByRole('button', { name: 'open' }).click();
+		await agree.click();
+		const cancel = page.getByRole('button', { name: m.common_cancel_button() });
+		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
+		// 送信待ちの間は、同意のボタンの文言を透明にしてスピナーを重ねるので、閉じられないことをキャンセルで見る。
+		await expect.element(cancel).toBeDisabled();
+
+		window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+		await expect.element(agree).toBeEnabled();
+		await cancel.click();
+		await expect.element(agree).not.toBeInTheDocument();
+	});
+
 	it('Checkout の作成に失敗したら、確認ダイアログを閉じて知らせる', async () => {
 		vi.mocked(startOcrTopupCheckout).mockResolvedValue({
 			ok: false,

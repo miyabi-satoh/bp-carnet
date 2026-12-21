@@ -23,18 +23,42 @@ pub fn accept_mail_request(
     email: &str,
 ) -> Result<String, AppError> {
     let username = username_from_email(email)?;
+    reserve_mail_request(state, client_ip)?;
+    Ok(username)
+}
+
+/// メールを送る申し込みを、接続元の枠で1回と数える。
+pub fn reserve_mail_request(state: &AppState, client_ip: Option<IpAddr>) -> Result<(), AppError> {
     state
         .mail_request_rate_limiter
         .try_acquire(&forwarded::rate_limit_key_or_shared(client_ip))
-        .ok_or(AppError::TooManyRequests)?;
-    Ok(username)
+        .map(|_| ())
+        .ok_or(AppError::TooManyRequests)
+}
+
+/// 申し込みを受けて送るメールの、全体の枠 ([`AttemptRateLimiter::for_mail_sends`]) のキー。
+const MAIL_SENDS_KEY: &str = "all";
+
+/// 申し込みを受けたメールを、送る直前に全体の枠で1通と数える。枠が無ければ `false` で、送らない
+/// (応答は済んでいるので、ログにだけ残す)。
+///
+/// [`AttemptRateLimiter::for_mail_sends`]: crate::auth::AttemptRateLimiter::for_mail_sends
+pub fn reserve_mail_send(state: &AppState, purpose: &str) -> bool {
+    let reserved = state
+        .mail_send_rate_limiter
+        .try_acquire(MAIL_SENDS_KEY)
+        .is_some();
+    if !reserved {
+        tracing::warn!(purpose, "メールの送信の上限に達したため、送りません");
+    }
+    reserved
 }
 
 /// 申し込みのメールアドレスを、保存されている形のユーザーIDにする。
 ///
 /// メールアドレスの書式を満たしても、ユーザーIDとして使えないもの (空白を含む・長すぎる) は
 /// 管理者による作成と同じ条件で弾く。
-fn username_from_email(email: &str) -> Result<String, AppError> {
+pub fn username_from_email(email: &str) -> Result<String, AppError> {
     let address = email
         .trim()
         .parse::<lettre::Address>()

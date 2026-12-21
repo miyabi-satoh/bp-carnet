@@ -112,7 +112,15 @@
 				break;
 		}
 	}
+
+	/** Stripe の画面からブラウザーの「戻る」で帰ると、ページが戻る用に残したもの (bfcache) から戻り、
+	 * 遷移の前の `starting` が残って閉じられなくなる。そのときは押せる状態に戻す。 */
+	function onpageshow(event: PageTransitionEvent) {
+		if (event.persisted) starting = false;
+	}
 </script>
+
+<svelte:window {onpageshow} />
 
 <Dialog.Root bind:open>
 	<Dialog.Content {...closeGuard}>

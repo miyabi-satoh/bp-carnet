@@ -31,7 +31,7 @@ Apple の購入の画面が出たら、画面の案内に従って購入しま�
 
 <HelpStep n={4} image={false}>
 
-「{m.topup_confirm_app_succeeded_title()}」と出たら、「{m.common_close_button()}」を押します。選んだ写真を「{m.photo_page_read_button()}」で読み取れます。
+「{m.topup_confirm_app_succeeded_title()}」と出たら、「{m.common_close_button()}」を押します。「{m.photo_page_pick_photo_button()}」から写真を選んで読み取れます。読み取りで使い切りと分かったときは、選んでいた写真をそのまま「{m.photo_page_read_button()}」で読み取れます。
 
 </HelpStep>
 

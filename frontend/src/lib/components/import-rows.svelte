@@ -12,6 +12,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import { RECORD_LIST_PAGE_SIZE } from '#lib/records-view.svelte.js';
 
 	/** 読み込んだ行の一覧 (docs/import-export.md)。CSV でも手書きメモの読み取りでも同じ形で並べ、
 	 * 値を直すのは行の「編集...」から開くシートに任せる (ラベルの無い欄に必須の印を置けないため、
@@ -62,6 +63,12 @@
 			.map((row, index) => ({ row, index, status: statusOf(row) }))
 			.filter((item) => !needsReviewOnly || item.status !== 'ok' || item.row.fixed)
 	);
+	/** 一度に出す行の数。全期間のファイルなど行が多いと、全部を描くのが重いため (ホームの記録の一覧と同じ、
+	 * `RECORD_LIST_PAGE_SIZE`)。絞り込みを切り替えたら戻す。 */
+	let listLimit = $state(RECORD_LIST_PAGE_SIZE);
+	const listed = $derived(shown.slice(0, listLimit));
+	const moreCount = $derived(Math.min(shown.length - listLimit, RECORD_LIST_PAGE_SIZE));
+
 	// 直した記録も絞り込みに残す (直した結果をその場で見返せるように)。
 	const needsReviewCount = $derived(
 		rows.filter((row) => statusOf(row) !== 'ok' || row.fixed).length
@@ -108,7 +115,10 @@
 				size="sm"
 				aria-pressed={needsReviewOnly}
 				{disabled}
-				onclick={() => (needsReviewOnly = !needsReviewOnly)}
+				onclick={() => {
+					needsReviewOnly = !needsReviewOnly;
+					listLimit = RECORD_LIST_PAGE_SIZE;
+				}}
 			>
 				<ListFilterIcon />
 				{m.import_rows_needs_review_filter()}
@@ -121,7 +131,7 @@
 	{/if}
 
 	<ul class="flex flex-col gap-3">
-		{#each shown as { row, index, status } (index)}
+		{#each listed as { row, index, status } (index)}
 			{@const note = noteOf(row)}
 			<li
 				class={[
@@ -207,4 +217,9 @@
 			</li>
 		{/each}
 	</ul>
+	{#if moreCount > 0}
+		<Button type="button" variant="outline" onclick={() => (listLimit += RECORD_LIST_PAGE_SIZE)}>
+			{m.record_list_show_more_button({ count: moreCount })}
+		</Button>
+	{/if}
 </section>

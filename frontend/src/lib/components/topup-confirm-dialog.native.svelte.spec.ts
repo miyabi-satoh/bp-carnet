@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
-vi.mock('#lib/native-app.js', () => ({ isNativeApp: true }));
+vi.mock('#lib/native-app.js', () => ({ isNativeApp: true, API_ORIGIN: 'https://bp.example.com' }));
 vi.mock('#lib/payments.js', () => ({ startOcrTopupCheckout: vi.fn() }));
 vi.mock('#lib/app-store-purchase.js', () => ({
 	purchaseTopup: vi.fn(),
@@ -105,6 +105,22 @@ describe('TopupConfirmDialog (アプリ)', () => {
 		await expect
 			.element(page.getByRole('link', { name: m.common_contact_form_link(), exact: false }))
 			.toHaveAttribute('href', 'https://example.com/contact');
+	});
+
+	it('規約類のリンクは、サイトの公開 URL を Safari で開く', async () => {
+		const screen = await render(Harness);
+
+		await screen.getByRole('button', { name: 'open' }).click();
+
+		for (const [name, path] of [
+			[m.terms_title(), '/terms'],
+			[m.privacy_title(), '/privacy'],
+			[m.pricing_title(), '/pricing']
+		]) {
+			await expect
+				.element(page.getByRole('link', { name, exact: false }))
+				.toHaveAttribute('href', `https://bp.example.com${path}`);
+		}
 	});
 
 	it('購入シートを閉じたら、確認ダイアログに戻る', async () => {

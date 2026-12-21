@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
 	import * as m from '#lib/paraglide/messages.js';
+	import { API_ORIGIN, isNativeApp } from '#lib/native-app.js';
 
 	type Props = Omit<HTMLAnchorAttributes, 'target'> & {
 		href: string;
@@ -18,6 +19,12 @@
 		rel = 'noopener',
 		...restProps
 	}: Props = $props();
+
+	/** アプリでは、サイトの中のページを公開 URL にして Safari で開く。アプリの中のパス
+	 * (`capacitor://localhost/...`) のまま新しいウィンドウを求めると、Capacitor はそれを
+	 * `UIApplication.shared.open` に渡し、受けるアプリが無いので何も開かないため
+	 * (Capacitor の `WebViewDelegationHandler.swift` の `createWebViewWith`)。 */
+	let target = $derived(isNativeApp && href.startsWith('/') ? `${API_ORIGIN}${href}` : href);
 </script>
 
 {#snippet label()}
@@ -28,7 +35,7 @@
      href は、サイト内なら呼び出し側で resolve() 済みのパスを、外のサイトならそのまま受け取る。
      `trailingIcon` は、一覧の行のように文言の後ろにアイコンを並べるときに渡す。 -->
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a {...restProps} {href} target="_blank" {rel} class={className}>
+<a {...restProps} href={target} target="_blank" {rel} class={className}>
 	{#if trailingIcon}
 		<span>{@render label()}</span>
 		{@render trailingIcon()}
