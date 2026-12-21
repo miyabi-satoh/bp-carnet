@@ -14,7 +14,8 @@ export function safeNext(next: string | null): string | null {
 	// ASCII の表示できる文字だけ (パーセントエンコード済みのパス)。
 	if (!/^[\x21-\x7e]+$/.test(next) || next.includes('\\')) return null;
 	const path = next.split(/[?#]/, 1)[0];
-	if (path.startsWith('/api/') || path === '/login' || path.startsWith('/login/')) return null;
+	if (['/api', '/login'].some((prefix) => path === prefix || path.startsWith(`${prefix}/`)))
+		return null;
 	return next;
 }
 

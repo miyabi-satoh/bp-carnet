@@ -350,9 +350,9 @@ fn safe_next(next: &str) -> Option<&str> {
         && next.starts_with('/')
         && !next.starts_with("//")
         && next.bytes().all(|b| b.is_ascii_graphic() && b != b'\\')
-        && !path.starts_with("/api/")
-        && path != "/login"
-        && !path.starts_with("/login/");
+        && !["/api", "/login"]
+            .iter()
+            .any(|prefix| path == *prefix || path.starts_with(&format!("{prefix}/")));
     ok.then_some(next)
 }
 

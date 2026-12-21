@@ -71,6 +71,7 @@ async fn google_callback_returns_to_the_page_given_at_login(pool: SqlitePool) {
         ("https%3A%2F%2Fevil.example%2F", "/"),
         ("%2F%5Cevil.example", "/"),
         ("%2Fapi%2Fv1%2Frecords%2Fexport", "/"),
+        ("%2Fapi", "/"),
         ("%2Flogin", "/"),
     ] {
         let login_response = send(

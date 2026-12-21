@@ -102,6 +102,9 @@ async fn check_current_password(
 /// 新しいアドレスが確認済みのアカウントで使われていれば、変えられないことを知らせる。
 /// そうでなければ確かめるリンクを送る。
 async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: bool) {
+    let Some(slot) = email_link::reserve_mail_send(&state, "email_change") else {
+        return;
+    };
     let mail = async {
         if auth::find_verified_user_id(&state.pool, &new_email)
             .await?
@@ -127,9 +130,7 @@ async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: b
             return;
         }
     };
-    if !email_link::reserve_mail_send(&state, "email_change") {
-        return;
-    }
+    slot.sent();
     if let Err(err) = state.mailer.send(&new_email, subject, body).await {
         tracing::error!(error = %crate::error_chain_line(&err), "メールアドレスの変更のメールを送れませんでした");
     }

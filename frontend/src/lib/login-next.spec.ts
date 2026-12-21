@@ -16,6 +16,8 @@ describe('safeNext', () => {
 		'//evil.example/',
 		'/\\evil.example',
 		'/api/v1/records/export',
+		'/api',
+		'/api?x=1',
 		'/login',
 		'/login?next=/settings',
 		'/記録',

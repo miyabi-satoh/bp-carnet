@@ -64,6 +64,9 @@ async fn signup(
 
 /// サインアップを受け付け、登録の状態に応じたメールを送る。
 async fn send_link(state: AppState, username: String, from_app: bool) {
+    let Some(slot) = email_link::reserve_mail_send(&state, "signup") else {
+        return;
+    };
     let unusable_hash = match auth::unusable_password_hash().await {
         Ok(hash) => hash,
         Err(err) => {
@@ -111,9 +114,7 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
                 (ALREADY_REGISTERED_SUBJECT, already_registered_body(&login))
             }
         };
-        if !email_link::reserve_mail_send(&state, "signup") {
-            return Ok(());
-        }
+        slot.sent();
         state.mailer.send(&username, subject, body).await
     };
     if let Err(err) = sent.await {
