@@ -111,6 +111,7 @@
 
 <ModeWatcher />
 <NavigationProgress />
+
 {#if showHeader}
 	<header class="flex items-center justify-between p-5 pt-safe-5 pb-3 print:hidden">
 		<div class="flex items-center gap-2">

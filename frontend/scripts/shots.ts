@@ -373,7 +373,7 @@ export const shots: Record<string, ShotEntry> = {
 			const self = page.getByRole('listitem').filter({ hasText: 'admin' }).first();
 			await self.waitFor({ timeout: 5000 });
 			await self.getByRole('link').click();
-			await page.getByRole('button', { name: ja.period_nav_prev_button, exact: true }).click();
+			await page.getByRole('button', { name: ja.period_nav_prev_week_button, exact: true }).click();
 			await waitForChart(page, HOME_CHART_SERIES);
 			await capture(page, ctx, { fullPage: true });
 		}
