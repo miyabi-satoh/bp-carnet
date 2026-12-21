@@ -114,9 +114,9 @@ final class AppUITests: XCTestCase {
         element("利用規約").tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "利用規約が Safari で開かない")
-        let address = safari.descendants(matching: .any)
-            .matching(NSPredicate(format: "value CONTAINS '/terms'")).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 30), "Safari が利用規約のページを開いていない\n\(safari.debugDescription)")
+        // アドレス欄はホスト名だけを出すので、開いたページの見出しで見る。
+        let heading = safari.webViews.firstMatch.descendants(matching: .any)["利用規約"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 30), "Safari が利用規約のページを開いていない\n\(safari.debugDescription)")
         app.activate()
     }
 
