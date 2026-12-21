@@ -21,6 +21,7 @@
 	import LoadFailureScreen from '#lib/components/load-failure-screen.svelte';
 	import AppUpdateScreen from '#lib/components/app-update-screen.svelte';
 	import { appUpdate } from '#lib/app-update.svelte.js';
+	import { canReloadNow, requestReload } from '#lib/sw-update.svelte.js';
 	import LogoutDialog from '#lib/components/logout-dialog.svelte';
 	import NavigationProgress from '#lib/components/navigation-progress.svelte';
 	import { pageTitle } from '#lib/page-title.js';
@@ -91,7 +92,14 @@
 	// アプリは画面を同梱しているので登録しない (docs/mobile-app.md)。
 	onMount(() => {
 		if (isNativeApp || !window.isSecureContext || !('serviceWorker' in navigator)) return;
-		import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+		import('virtual:pwa-register').then(({ registerSW }) =>
+			registerSW({ immediate: true, onNeedReload: requestReload })
+		);
+	});
+
+	// 新しい版に切り替わったら、入力・送信・読み取りの結果のある画面を離れてから読み込み直す (`holdReload`)。
+	$effect(() => {
+		if (canReloadNow()) window.location.reload();
 	});
 </script>
 

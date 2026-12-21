@@ -3376,7 +3376,13 @@ export interface operations {
     };
     apple_login: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く
+                 *     ([`safe_next`])。
+                 */
+                next?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3521,7 +3527,13 @@ export interface operations {
     };
     google_login: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く
+                 *     ([`safe_next`])。
+                 */
+                next?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3557,7 +3569,13 @@ export interface operations {
     };
     line_login: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く
+                 *     ([`safe_next`])。
+                 */
+                next?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

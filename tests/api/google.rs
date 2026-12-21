@@ -58,6 +58,42 @@ async fn google_login_redirects_to_google_and_sets_state_cookie(pool: SqlitePool
     assert!(state_cookie.contains("Path=/api/v1/auth/google"));
 }
 
+/// ログインを始めるときに渡した `next` (ログインの前に開こうとしていた画面) へ、ログインの後に戻す。
+/// 別のサイトや API へは送らず、ホームを開く。
+#[sqlx::test]
+async fn google_callback_returns_to_the_page_given_at_login(pool: SqlitePool) {
+    let mock = start_google_mock(google_claims("sub-1", "user@example.com", true)).await;
+    let app = test_app_with_google_login(pool, &mock).await;
+
+    for (next, location) in [
+        ("%2Freport%3Ffrom%3D2026-12-01", "/report?from=2026-12-01"),
+        ("%2F%2Fevil.example%2F", "/"),
+        ("https%3A%2F%2Fevil.example%2F", "/"),
+        ("%2F%5Cevil.example", "/"),
+        ("%2Fapi%2Fv1%2Frecords%2Fexport", "/"),
+        ("%2Fapi", "/"),
+        ("%2Flogin", "/"),
+    ] {
+        let login_response = send(
+            &app,
+            get(&format!("/api/v1/auth/google/login?next={next}"), None),
+        )
+        .await;
+        let state = query_param(&location_header(&login_response), "state");
+        let state_cookie = cookie_pair(&login_response, "oauth_state");
+
+        let callback_response = send(
+            &app,
+            get(
+                &format!("/api/v1/auth/google/callback?code=test-code&state={state}"),
+                Some(&state_cookie),
+            ),
+        )
+        .await;
+        assert_eq!(location_header(&callback_response), location, "{next}");
+    }
+}
+
 /// `google_login` が発行した `code_challenge` と、コールバック経由でモックの `/token` に
 /// 実際に送られた `code_verifier` が PKCE (S256) の関係を満たしていることを確認する。
 #[sqlx::test]
@@ -144,21 +180,24 @@ async fn google_callback_without_state_cookie_is_rejected(pool: SqlitePool) {
     );
 }
 
+/// 同意画面でキャンセルされたら (`access_denied`)、失敗を出さずにログイン画面へ戻す。ほかの `error` は失敗。
 #[sqlx::test]
 async fn google_callback_with_provider_error_is_rejected(pool: SqlitePool) {
     let mock = start_google_mock(google_claims("sub-1", "user@example.com", true)).await;
     let app = test_app_with_google_login(pool, &mock).await;
 
-    let response = send(
-        &app,
-        get("/api/v1/auth/google/callback?error=access_denied", None),
-    )
-    .await;
-    assert_eq!(response.status(), StatusCode::SEE_OTHER);
-    assert_eq!(
-        location_header(&response),
-        "/login?oauthError=google_failed"
-    );
+    for (error, location) in [
+        ("access_denied", "/login"),
+        ("server_error", "/login?oauthError=google_failed"),
+    ] {
+        let response = send(
+            &app,
+            get(&format!("/api/v1/auth/google/callback?error={error}"), None),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(location_header(&response), location, "{error}");
+    }
 }
 
 /// Google が持ち主を保証しないメールは、既存のアカウントにも結ばず、新しいアカウントも作らない

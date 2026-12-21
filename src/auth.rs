@@ -79,8 +79,12 @@ struct UserRow {
 /// ASCII 限定 (`to_ascii_lowercase`) なのは、既存行を小文字化するマイグレーションが使う
 /// SQLite の `lower()` が ASCII のみを対象とするため。Rust 側で Unicode 小文字化まで
 /// 行うと、マイグレーション済みの既存行と新規行で正規化結果がずれる。
+///
+/// 前後の空白も取る。貼り付けやキーボードの予測の候補で後ろに空白が入っても、ログインで
+/// 断らないため (メールを送る申し込みの側も取っている)。ユーザーIDは空白を含めないので
+/// (`validation::validate_username`)、取っても別のユーザーと重ならない。
 pub fn normalize_username(username: &str) -> String {
-    username.to_ascii_lowercase()
+    username.trim().to_ascii_lowercase()
 }
 
 /// 作成するユーザーのパスワード。`password_hash` と `password_usable` を必ず対で決めるため、
@@ -616,13 +620,42 @@ impl AttemptRateLimiter {
         Self::new(10, u32::MAX, Duration::from_secs(60))
     }
 
-    /// メールを送らせる要求 (サインアップ・パスワードリセット) と、ログインの知らせ向け。キーは要求では接続元
-    /// (`forwarded::rate_limit_key`、IPv6 は /64)、知らせではアカウント。同じキーで10分に5回まで、全体で10分に50回まで。
+    /// 現在のパスワードの照合 (パスワードの変更・メールアドレスの変更の申し込み) 向け。キーはユーザー名。
+    /// 同じユーザーで1分に5回まで、全体で1分に300回まで。
     ///
-    /// ADR: ログインより窓を長く取る。1回ごとに実際にメールが出るため、他人のアドレスへの
-    /// 大量送信 (SMTP サービスの送信枠を使い切る・迷惑メール扱いされる) を抑える方を優先する。
+    /// ADR: 全体の上限は Argon2 の CPU 枯渇 DoS の歯止めで、ログイン ([`Self::for_logins`]) と同じ値にする。
+    /// 30回だと、自分で作った数個のアカウントで誤ったパスワードを送るだけで、ほかの全員の変更を止められるため。
+    pub fn for_password_checks() -> Self {
+        Self::new(5, 300, Duration::from_secs(60))
+    }
+
+    /// メールを送らせる要求 (サインアップ・パスワードリセット・メールアドレスの変更) 向け。キーは接続元
+    /// (`forwarded::rate_limit_key`、IPv6 は /64)。同じ接続元から10分に5回まで。
+    ///
+    /// ADR: ログインより窓を長く取る。1回ごとにメールが出うるため、他人のアドレスへの大量送信を抑える方を優先する。
+    /// 全体の上限はここで設けず、実際に送るときに [`Self::for_mail_sends`] で数える。申し込みで数えると、
+    /// 存在しないアドレスへの再設定のようにメールを送らない申し込みでも枠が減り、一人が接続元を変えながら
+    /// 送るだけで、ほかの全員の申し込みを断れるため。
     pub fn for_mail_requests() -> Self {
-        Self::new(5, 50, Duration::from_secs(600))
+        Self::new(5, u32::MAX, Duration::from_secs(600))
+    }
+
+    /// 申し込みを受けて実際に送るメール (`api::email_link::reserve_mail_send`) の、全体の上限。10分に50通まで。
+    /// キーは1つ (`api::email_link` の `MAIL_SENDS_KEY`)。
+    ///
+    /// ADR: 他人のアドレスへの大量送信 (SMTP サービスの送信枠を使い切る・迷惑メール扱いされる) の歯止め。
+    /// 超えた分は送らずにログに残し、応答は変えない (送るかどうかは応答を待たずに決めていて、届かなければ申し込み直せる)。
+    pub fn for_mail_sends() -> Self {
+        Self::new(50, 50, Duration::from_secs(600))
+    }
+
+    /// ログインの知らせ (`crate::login_notice`) 向け。キーはアカウント。同じアカウントへは10分に5回まで。
+    ///
+    /// ADR: 全体の上限は設けない。設けると、自分のアカウントへ Cookie なしでログインし直して枠を埋めてから、
+    /// 盗んだパスワードでほかの人に入れば、本人に知らせが届かないため。送る数は、アカウントの数
+    /// (作るには確認のメールが要り、[`Self::for_mail_sends`] が数える) で抑えられる。
+    pub fn for_login_notices() -> Self {
+        Self::new(5, u32::MAX, Duration::from_secs(600))
     }
 
     /// アプリ内課金の取引の確かめ (`POST /payments/apple/transactions`) 向け。キーはユーザー ID。
@@ -1135,6 +1168,24 @@ mod tests {
                 .user()
                 .unwrap_or_else(|| panic!("'{attempt}' でログインできるべき"));
             assert_eq!(user.username, "foo");
+        }
+    }
+
+    #[sqlx::test]
+    async fn authenticate_ignores_whitespace_around_username(pool: SqlitePool) {
+        insert_user_with_password(&pool, "foo@example.com", "password").await;
+
+        for attempt in [
+            "foo@example.com ",
+            " foo@example.com",
+            "\tfoo@example.com\n",
+        ] {
+            let user = authenticate(&pool, attempt, "password")
+                .await
+                .expect("authenticate should not error")
+                .user()
+                .unwrap_or_else(|| panic!("{attempt:?} でログインできるべき"));
+            assert_eq!(user.username, "foo@example.com");
         }
     }
 

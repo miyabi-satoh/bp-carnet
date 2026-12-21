@@ -185,12 +185,13 @@ pub async fn build_app(
         pool,
         login_rate_limiter: Arc::new(AttemptRateLimiter::for_logins()),
         login_client_rate_limiter: Arc::new(AttemptRateLimiter::for_login_clients()),
-        password_change_rate_limiter: Arc::new(AttemptRateLimiter::with_defaults()),
+        password_change_rate_limiter: Arc::new(AttemptRateLimiter::for_password_checks()),
         mail_request_rate_limiter: Arc::new(AttemptRateLimiter::for_mail_requests()),
+        mail_send_rate_limiter: Arc::new(AttemptRateLimiter::for_mail_sends()),
         link_password_rate_limiter: Arc::new(AttemptRateLimiter::with_defaults()),
         app_login_nonces: Arc::new(NonceStore::default()),
         app_nonce_rate_limiter: Arc::new(AttemptRateLimiter::for_app_login_nonces()),
-        login_notice_rate_limiter: Arc::new(AttemptRateLimiter::for_mail_requests()),
+        login_notice_rate_limiter: Arc::new(AttemptRateLimiter::for_login_notices()),
         admin_totp: admin_totp.map(Arc::new),
         admin_code_rate_limiter: Arc::new(AttemptRateLimiter::with_defaults()),
         login_failures,
@@ -264,7 +265,10 @@ pub async fn build_app(
                     header::AUTHORIZATION,
                     header::CONTENT_TYPE,
                     header::HeaderName::from_static(app_version::HEADER),
-                ]),
+                ])
+                // 書き出しの名前 (`bp-records-日付.csv`) をアプリが読めるようにする。公開しないと、
+                // 別オリジンの応答の `Content-Disposition` はアプリから見えず、決め打ちの名前になる。
+                .expose_headers([header::CONTENT_DISPOSITION]),
         )
         // 最後に積む = 最も外側 = リクエストを最初に受ける。CSRF チェックが
         // 信頼済みプロキシの伝えた host/proto を使うため、それより先に解釈しておく。

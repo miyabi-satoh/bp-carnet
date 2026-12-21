@@ -4,6 +4,8 @@
 		deletionWarning,
 		fetchExistingEntries,
 		importDateRange,
+		includedRowCount,
+		MAX_IMPORT_ROWS,
 		type ExistingEntry,
 		type ImportDiffRow,
 		type ImportDiffStatus,
@@ -11,12 +13,14 @@
 	} from '#lib/import.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { formatDateWithWeekday, parseLocalDate } from '#lib/period.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import NoticeBox from '#lib/components/notice-box.svelte';
 	import ScreenFooter from '#lib/components/screen-footer.svelte';
+	import { RECORD_LIST_PAGE_SIZE } from '#lib/records-view.svelte.js';
 
 	/** 取り込み内容の確認 (CSVの取り込みのページ・写真で記録のページで共通)。見出しは呼び出し側の
 	 * ページがこの前に置く。
@@ -83,8 +87,39 @@
 	let groups = $derived(existing.status === 'ready' ? buildImportDiff(rows, existing.entries) : []);
 	let warning = $derived(deletionWarning(groups));
 
+	/** 一度に出す行の数 (日ごとにまとめた行の合計)。全期間のファイルなど行が多いと、全部を描くのが重いため
+	 * (ホームの記録の一覧と同じ、`RECORD_LIST_PAGE_SIZE`)。消える記録は上の警告がまとめて伝える。 */
+	let rowLimit = $state(RECORD_LIST_PAGE_SIZE);
+	/** `rowLimit` に届くまでの日。日の途中では切らない。 */
+	let shownGroups = $derived.by(() => {
+		let count = 0;
+		const shown = [];
+		for (const group of groups) {
+			if (count >= rowLimit) break;
+			shown.push(group);
+			count += group.rows.length;
+		}
+		return { groups: shown, count };
+	});
+	let totalRows = $derived(groups.reduce((sum, group) => sum + group.rows.length, 0));
+	let moreCount = $derived(Math.min(totalRows - shownGroups.count, RECORD_LIST_PAGE_SIZE));
+
+	/** 一度に取り込める数を超えているときの案内。サーバーは超えた分を断るだけで、どの行が悪いかを示せないため、
+	 * 送る前に伝えて確定させない。 */
+	let tooManyRows = $derived.by(() => {
+		const count = includedRowCount(rows);
+		if (count <= MAX_IMPORT_ROWS) return '';
+		const format = new Intl.NumberFormat(getLocale());
+		return m.import_preview_too_many_rows({
+			max: format.format(MAX_IMPORT_ROWS),
+			count: format.format(count)
+		});
+	});
+
 	/** 確認画面に差分を出せていない間は確定させない (見ていない内容で削除が走らないように)。 */
-	let canConfirm = $derived(range !== null && existing.status === 'ready' && !importing);
+	let canConfirm = $derived(
+		range !== null && existing.status === 'ready' && !importing && !tooManyRows
+	);
 
 	function confirmImport() {
 		if (!canConfirm || existing.status !== 'ready') return;
@@ -108,10 +143,13 @@
 	}
 </script>
 
-{#if notice || warning || importError}
+{#if notice || tooManyRows || warning || importError}
 	<div class="flex shrink-0 flex-col gap-2 px-5 pb-3">
 		{#if notice}
 			<NoticeBox variant="muted" message={notice} />
+		{/if}
+		{#if tooManyRows}
+			<NoticeBox variant="destructive" message={tooManyRows} />
 		{/if}
 		{#if warning}
 			<NoticeBox variant="destructive" message={warning} />
@@ -129,7 +167,7 @@
 		<LoadError message={existing.message} />
 	{:else}
 		<div class="flex flex-col gap-3.5">
-			{#each groups as group (group.date)}
+			{#each shownGroups.groups as group (group.date)}
 				<section>
 					<h3
 						class={[
@@ -176,6 +214,11 @@
 					</ul>
 				</section>
 			{/each}
+			{#if moreCount > 0}
+				<Button type="button" variant="outline" onclick={() => (rowLimit += RECORD_LIST_PAGE_SIZE)}>
+					{m.record_list_show_more_button({ count: moreCount })}
+				</Button>
+			{/if}
 		</div>
 	{/if}
 </div>

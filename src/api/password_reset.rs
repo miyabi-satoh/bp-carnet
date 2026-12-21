@@ -65,6 +65,9 @@ async fn request_password_reset(
 /// ADR: 確認前のアカウントはパスワードも記録も持たず、サインアップの申し込み直しと同じ結果に
 /// なるため、確認メールを失くした人がここで迷わないよう確認リンクを送る。
 async fn send_link(state: AppState, username: String, from_app: bool) {
+    let Some(slot) = email_link::reserve_mail_send(&state, "password_reset") else {
+        return;
+    };
     let issued = async {
         if let Some(token) = password_reset::issue(&state.pool, &username).await? {
             return Ok(Some((Purpose::ResetPassword, token)));
@@ -90,6 +93,7 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
         // 上で発行するのは再設定と確認の2つだけ。
         Purpose::ResetPassword | Purpose::ChangeEmail => ("/reset-password", SUBJECT, body),
     };
+    slot.sent();
     let sent = async {
         let link = state
             .mailer

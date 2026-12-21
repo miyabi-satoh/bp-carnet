@@ -151,28 +151,35 @@ async fn line_callback_does_not_accept_the_google_state_cookie(pool: SqlitePool)
         &app,
         get(
             "/api/v1/auth/line/callback?code=test-code&state=abc",
-            Some("oauth_state=abc.verifier"),
+            Some("oauth_state=abc.verifier."),
         ),
     )
     .await;
     assert_eq!(location_header(&response), "/login?oauthError=line_failed");
 }
 
-/// 同意画面でキャンセルされると LINE は `error` を付けて戻す。
+/// 同意画面でキャンセルされると LINE は `error` を付けて戻す。失敗を出さずにログイン画面へ戻す。
+/// ほかの `error` は失敗。
 #[sqlx::test]
 async fn line_callback_with_provider_error_is_rejected(pool: SqlitePool) {
     let mock = start_line_mock(line_id_token("U1", Some("user@example.com"))).await;
     let app = test_app_with_line_login(pool, &mock).await;
 
-    let response = send(
-        &app,
-        get(
-            "/api/v1/auth/line/callback?error=ACCESS_DENIED&state=abc",
-            None,
-        ),
-    )
-    .await;
-    assert_eq!(location_header(&response), "/login?oauthError=line_failed");
+    for (error, location) in [
+        ("ACCESS_DENIED", "/login"),
+        ("access_denied", "/login"),
+        ("INVALID_SCOPE", "/login?oauthError=line_failed"),
+    ] {
+        let response = send(
+            &app,
+            get(
+                &format!("/api/v1/auth/line/callback?error={error}&state=abc"),
+                None,
+            ),
+        )
+        .await;
+        assert_eq!(location_header(&response), location, "{error}");
+    }
 }
 
 /// メールアドレスの提供を断られたら、アカウントを作らずに案内する (docs/authentication.md)。

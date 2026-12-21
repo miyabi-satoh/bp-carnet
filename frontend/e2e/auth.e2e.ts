@@ -59,10 +59,18 @@ test('ログインした後は、戻る操作でログイン画面に戻らず�
 	await expect(new HomePage(page).heading).toBeVisible();
 });
 
-test('ログインしていないと、保護された画面からログイン画面へ戻される', async ({ page }) => {
+test('ログインしていないと、保護された画面からログイン画面へ戻され、ログインするとその画面へ戻る', async ({
+	page
+}) => {
 	await page.goto('/settings');
-	await page.waitForURL('/login');
-	await expect(new LoginPage(page).submitButton).toBeVisible();
+	await page.waitForURL('/login?next=%2Fsettings');
+	const login = new LoginPage(page);
+	await expect(login.submitButton).toBeVisible();
+
+	await login.username.fill(ADMIN_USERNAME);
+	await login.password.fill(ADMIN_PASSWORD);
+	await login.submitButton.click();
+	await page.waitForURL('/settings');
 });
 
 test('パスワードが違うとダイアログで知らせ、「ログインできないとき」の使い方へ移れる', async ({

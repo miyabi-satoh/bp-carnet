@@ -1577,6 +1577,17 @@
       "get": {
         "summary": "Apple の認可エンドポイントへリダイレクトする。`state` と `nonce` を専用 Cookie に入れる\n(Apple は PKCE を文書にしていないので、`code_verifier` は無い。docs/authentication.md)。",
         "operationId": "apple_login",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "description": "ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く\n([`safe_next`])。",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "303": {
             "description": "Apple の認可画面、または /login (無効時・エラー時) へのリダイレクト"
@@ -1718,6 +1729,17 @@
       "get": {
         "summary": "Google の認可エンドポイントへリダイレクトする。CSRF (state) 対策・PKCE 用の専用 Cookie\n(`crate::oauth_cookie`) を発行する。無効時は JSON ではなくログイン画面へのリダイレクトに\nする (ブラウザのフルナビゲーションでのみ叩かれる想定のため)。",
         "operationId": "google_login",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "description": "ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く\n([`safe_next`])。",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "303": {
             "description": "Google の認可画面、または /login (無効時・エラー時) へのリダイレクト"
@@ -1740,6 +1762,17 @@
       "get": {
         "summary": "LINE の認可エンドポイントへリダイレクトする。Google と同じく state・PKCE の専用 Cookie を\n発行し、ID トークンを結び付ける `nonce` もそこに入れる。",
         "operationId": "line_login",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "description": "ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く\n([`safe_next`])。",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "303": {
             "description": "LINE の認可画面、または /login (無効時・エラー時) へのリダイレクト"

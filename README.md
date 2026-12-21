@@ -5,7 +5,7 @@
 - 利用には、Google・LINE・Apple のアカウントか、メールアドレスでのアカウント登録が要る。
 - 写真の読み取りは、写真を Google の Gemini API に送って読み取る。無料で使える額に上限があり、超えた分は購入する。
 - 日本語の画面だけ。
-- iPhone・iPad のアプリは、App Store に申請している。
+- iPhone・iPad のアプリを App Store で配信している。
 
 ## できること
 

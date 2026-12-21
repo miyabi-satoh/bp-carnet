@@ -52,13 +52,16 @@ async fn request_email_change(
     headers: HeaderMap,
     AppJson(payload): AppJson<RequestEmailChangeRequest>,
 ) -> Result<StatusCode, AppError> {
-    let new_email = email_link::accept_mail_request(&state, client_ip, &payload.new_email)?;
+    let new_email = email_link::username_from_email(&payload.new_email)?;
     if new_email == user.username {
         return Err(AppError::Validation(
             "今のメールアドレスと同じです".to_string(),
         ));
     }
     check_current_password(&state, &user, payload.current_password).await?;
+    // 申し込みの枠は、今のパスワードが合ってから数える。誤りを重ねるたびに同じ接続元の枠が減り、
+    // パスワードの再設定に進んでも断られないようにするため (誤りの数は今のパスワードの照合の枠が数える)。
+    email_link::reserve_mail_request(&state, client_ip)?;
 
     let from_app = app_token::is_from_app(&headers);
     // サインアップと同じく、送るまでを応答を待たずに行う (応答時間から利用の有無が分からないように)。
@@ -99,6 +102,9 @@ async fn check_current_password(
 /// 新しいアドレスが確認済みのアカウントで使われていれば、変えられないことを知らせる。
 /// そうでなければ確かめるリンクを送る。
 async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: bool) {
+    let Some(slot) = email_link::reserve_mail_send(&state, "email_change") else {
+        return;
+    };
     let mail = async {
         if auth::find_verified_user_id(&state.pool, &new_email)
             .await?
@@ -124,6 +130,7 @@ async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: b
             return;
         }
     };
+    slot.sent();
     if let Err(err) = state.mailer.send(&new_email, subject, body).await {
         tracing::error!(error = %crate::error_chain_line(&err), "メールアドレスの変更のメールを送れませんでした");
     }

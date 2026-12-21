@@ -1,8 +1,9 @@
 //! メールで届くリンクを使う API (サインアップ・パスワードの再設定・メールアドレスの変更) の共通部分。
 
 use std::net::IpAddr;
+use std::sync::Arc;
 
-use crate::auth;
+use crate::auth::{self, AttemptRateLimiter, Reservation};
 use crate::email_token::{self, Purpose};
 use crate::error::AppError;
 use crate::forwarded;
@@ -23,18 +24,69 @@ pub fn accept_mail_request(
     email: &str,
 ) -> Result<String, AppError> {
     let username = username_from_email(email)?;
+    reserve_mail_request(state, client_ip)?;
+    Ok(username)
+}
+
+/// メールを送る申し込みを、接続元の枠で1回と数える。
+pub fn reserve_mail_request(state: &AppState, client_ip: Option<IpAddr>) -> Result<(), AppError> {
     state
         .mail_request_rate_limiter
         .try_acquire(&forwarded::rate_limit_key_or_shared(client_ip))
-        .ok_or(AppError::TooManyRequests)?;
-    Ok(username)
+        .map(|_| ())
+        .ok_or(AppError::TooManyRequests)
+}
+
+/// 申し込みを受けて送るメールの、全体の枠 ([`AttemptRateLimiter::for_mail_sends`]) のキー。
+const MAIL_SENDS_KEY: &str = "all";
+
+/// 申し込みを受けて送るメールの、全体の枠の1通分。[`Self::sent`] を呼ばずに捨てると、枠を返す。
+///
+/// ADR: トークンを発行する前に取る。発行すると前に送ったリンクが無効になるので、枠が無くて送れない
+/// のに発行すると、手元のリンクも使えなくなるため。送らずに終わる道 (アカウントが無い・直前に送った
+/// リンクがまだ使える・DB の失敗) では返し、送らない申し込みで枠が埋まらないようにする。
+pub struct MailSendSlot {
+    limiter: Arc<AttemptRateLimiter>,
+    reservation: Option<Reservation>,
+}
+
+impl MailSendSlot {
+    /// 送るので、枠を返さずに残す。送信に失敗しても SMTP への往復はしたので返さない。
+    pub fn sent(mut self) {
+        self.reservation = None;
+    }
+}
+
+impl Drop for MailSendSlot {
+    fn drop(&mut self) {
+        if let Some(reservation) = self.reservation.take() {
+            self.limiter.release(MAIL_SENDS_KEY, reservation);
+        }
+    }
+}
+
+/// 申し込みを受けたメールの全体の枠 ([`AttemptRateLimiter::for_mail_sends`]) から1通分を取る。
+/// 枠が無ければ `None` で、送らない (応答は済んでいるので、ログにだけ残す)。
+pub fn reserve_mail_send(state: &AppState, purpose: &str) -> Option<MailSendSlot> {
+    reserve_from(&state.mail_send_rate_limiter, purpose)
+}
+
+fn reserve_from(limiter: &Arc<AttemptRateLimiter>, purpose: &str) -> Option<MailSendSlot> {
+    let Some(reservation) = limiter.try_acquire(MAIL_SENDS_KEY) else {
+        tracing::warn!(purpose, "メールの送信の上限に達したため、送りません");
+        return None;
+    };
+    Some(MailSendSlot {
+        limiter: Arc::clone(limiter),
+        reservation: Some(reservation),
+    })
 }
 
 /// 申し込みのメールアドレスを、保存されている形のユーザーIDにする。
 ///
 /// メールアドレスの書式を満たしても、ユーザーIDとして使えないもの (空白を含む・長すぎる) は
 /// 管理者による作成と同じ条件で弾く。
-fn username_from_email(email: &str) -> Result<String, AppError> {
+pub fn username_from_email(email: &str) -> Result<String, AppError> {
     let address = email
         .trim()
         .parse::<lettre::Address>()
@@ -114,5 +166,36 @@ pub async fn check_link(
         Ok(())
     } else {
         Err(AppError::InvalidEmailToken)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn slot(limiter: &Arc<AttemptRateLimiter>) -> Option<MailSendSlot> {
+        reserve_from(limiter, "test")
+    }
+
+    #[test]
+    fn mail_send_slot_is_returned_when_nothing_is_sent() {
+        let limiter = Arc::new(AttemptRateLimiter::new(
+            1,
+            1,
+            std::time::Duration::from_secs(60),
+        ));
+        drop(slot(&limiter).expect("the first slot is free"));
+        assert!(slot(&limiter).is_some(), "送らなかった枠は返る");
+    }
+
+    #[test]
+    fn mail_send_slot_is_kept_once_sent() {
+        let limiter = Arc::new(AttemptRateLimiter::new(
+            1,
+            1,
+            std::time::Duration::from_secs(60),
+        ));
+        slot(&limiter).expect("the first slot is free").sent();
+        assert!(slot(&limiter).is_none(), "送った枠は窓の間残る");
     }
 }

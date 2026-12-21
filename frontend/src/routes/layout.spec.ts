@@ -13,8 +13,13 @@ import { client } from '#lib/api/client.js';
 import { load } from './+layout';
 import { respond } from '#lib/api/client.test-helpers.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const run = async (routeId: string) => load({ route: { id: routeId } } as any);
+const run = async (routeId: string, path = '/') =>
+	load({
+		route: { id: routeId },
+		url: new URL(path, 'http://localhost'),
+		untrack: <T>(fn: () => T) => fn()
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	} as any);
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -35,6 +40,12 @@ describe('layout の load', () => {
 		vi.mocked(client.GET).mockReturnValue(respond(401));
 		const thrown = await run('/').catch((e: unknown) => e);
 		expect(isRedirect(thrown) && thrown.location).toBe('/login');
+	});
+
+	it('401 なら、開こうとしていた画面をログインの後に開けるよう next に入れる', async () => {
+		vi.mocked(client.GET).mockReturnValue(respond(401));
+		const thrown = await run('/report', '/report?from=2026-12-01').catch((e: unknown) => e);
+		expect(isRedirect(thrown) && thrown.location).toBe('/login?next=%2Freport%3Ffrom%3D2026-12-01');
 	});
 
 	it('ログインできていればユーザーを返す', async () => {

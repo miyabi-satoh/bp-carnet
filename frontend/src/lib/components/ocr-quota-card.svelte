@@ -20,7 +20,8 @@
 		low,
 		othersRemaining,
 		showTopup,
-		urgent
+		urgent,
+		purchased = false
 	}: {
 		quota: OcrQuota | null;
 		exhausted: boolean;
@@ -28,6 +29,8 @@
 		othersRemaining: boolean;
 		showTopup: boolean;
 		urgent: boolean;
+		/** 購入した枠があるか (`hasPurchasedQuota`)。使い切りの見出しを、購入した分も使い切ったと分かるものにする。 */
+		purchased?: boolean;
 	} = $props();
 </script>
 
@@ -47,7 +50,9 @@
 				<CircleAlertIcon size={18} strokeWidth={2.2} />
 			</span>
 			<p class="text-base font-bold text-warn-foreground">
-				{m.photo_page_quota_exhausted_title()}
+				{purchased
+					? m.photo_page_quota_exhausted_title_purchased()
+					: m.photo_page_quota_exhausted_title()}
 			</p>
 		</div>
 		<p class="text-sm leading-relaxed text-muted-foreground">

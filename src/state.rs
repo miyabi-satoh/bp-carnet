@@ -23,12 +23,14 @@ pub struct AppState {
     pub login_rate_limiter: Arc<AttemptRateLimiter>,
     /// ログイン試行の接続元単位 (`forwarded::rate_limit_key`) の制限。名前を変えながら試す相手を止める。
     pub login_client_rate_limiter: Arc<AttemptRateLimiter>,
-    /// パスワード変更での現在のパスワードの照合試行。ログインとは別の実体にして、
-    /// 一方への試行がもう一方を止めないようにする。
+    /// パスワード変更での現在のパスワードの照合試行 ([`AttemptRateLimiter::for_password_checks`])。
+    /// ログインとは別の実体にして、一方への試行がもう一方を止めないようにする。
     pub password_change_rate_limiter: Arc<AttemptRateLimiter>,
-    /// メールを送らせる要求 (サインアップ・パスワードリセット) の、接続元単位の制限
-    /// (docs/architecture.md)。キーは `forwarded::rate_limit_key` (IPv4 はアドレス、IPv6 は /64)。
+    /// メールを送らせる要求 (サインアップ・パスワードリセット・メールアドレスの変更) の、接続元単位の制限
+    /// (docs/authentication.md)。キーは `forwarded::rate_limit_key` (IPv4 はアドレス、IPv6 は /64)。
     pub mail_request_rate_limiter: Arc<AttemptRateLimiter>,
+    /// 要求を受けて実際に送るメールの、全体の制限 ([`AttemptRateLimiter::for_mail_sends`])。
+    pub mail_send_rate_limiter: Arc<AttemptRateLimiter>,
     /// メールのリンクの先でパスワードを設定する要求 (サインアップの確認完了・パスワードの再設定)
     /// のうち、Argon2 まで進むものの、接続元単位 (`forwarded::rate_limit_key`、IPv6 は /64) の制限。トークン1つにつき
     /// Argon2 は1回だが、溜めたトークンを一度に使って Argon2 を集中させる経路を塞ぐため、全体の
@@ -39,8 +41,8 @@ pub struct AppState {
     /// `nonce` の発行の、接続元単位 (`forwarded::rate_limit_key`) の制限。発行は未認証で叩けるため、
     /// 一つの接続元が [`NonceStore`] の上限を埋めて、ほかの人のログインを止められないようにする。
     pub app_nonce_rate_limiter: Arc<AttemptRateLimiter>,
-    /// 新しい端末からのログインの知らせ (`crate::login_notice`)。アカウントごとに数え、全体の上限もある
-    /// ([`AttemptRateLimiter::for_mail_requests`])。
+    /// 新しい端末からのログインの知らせ (`crate::login_notice`)。アカウントごとに数える
+    /// ([`AttemptRateLimiter::for_login_notices`])。
     pub login_notice_rate_limiter: Arc<AttemptRateLimiter>,
     /// 管理画面に入るときの確認コード (`crate::admin_totp`)。`None` なら求めない。
     pub admin_totp: Option<Arc<crate::admin_totp::AdminTotp>>,

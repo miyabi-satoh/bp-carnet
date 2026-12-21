@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nextFrom } from '#lib/login-next.js';
 	import { halfWidthInput } from '#lib/half-width.js';
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
@@ -182,11 +183,13 @@
 			else showError(result.message, { helpSlug: errorHelpSlug(result.code) ?? 'trouble-login' });
 			return;
 		}
-		// 削除予約の取り消しはホーム画面で知らせる。Google コールバックが返す URL
-		// (`/?deletionCancelled=1`) に合わせ、ID/PW ログインでも同じクエリで渡す。
-		// TODO: ログイン後の遷移先が決まったら差し替える
+		// ログインの前に開こうとしていた画面 (`next`) を開き直す。削除予約の取り消しはホーム画面で知らせるので、
+		// そのときはホームへ送る。外部のログインのコールバックが返す URL (`/?deletionCancelled=1`) に合わせ、
+		// ID/PW ログインでも同じクエリで渡す。
 		const home = resolve('/');
-		const target = result.deletionCancelled ? `${home}?deletionCancelled=1` : home;
+		const target = result.deletionCancelled
+			? `${home}?deletionCancelled=1`
+			: (nextFrom(page.url) ?? home);
 		try {
 			// クエリ付きのURLは resolve() の戻り値の型にならないため、この規則では追えない。
 			// ログイン画面は履歴に残さない (戻る操作でログイン画面に戻らないように)。

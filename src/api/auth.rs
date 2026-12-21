@@ -7,7 +7,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use serde::{Deserialize, Serialize};
 use tower_sessions::Session;
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
@@ -315,9 +315,92 @@ async fn password_policy(State(state): State<AppState>) -> Json<PasswordPolicyRe
     })
 }
 
-/// `oauthError` クエリパラメータ付きでログイン画面へ戻すための URL を作る。
+/// `oauthError` クエリパラメータ付きでログイン画面へ戻すための URL を作る。利用者が提供元の画面で
+/// 自分でキャンセルしたとき ([`CANCELLED`]) は、何も出さずにログイン画面へ戻す (アプリと同じ)。
 fn login_error_url(code: &str) -> String {
+    if code == CANCELLED {
+        return "/login".to_string();
+    }
     format!("/login?oauthError={code}")
+}
+
+/// 利用者が提供元の画面で自分でキャンセルしたことを表す、コールバックの結果のコード
+/// ([`login_error_url`] が `oauthError` を付けずに戻す)。
+const CANCELLED: &str = "cancelled";
+
+/// 外部のログインを始めるときに受け取る値。
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct LoginStartParams {
+    /// ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く
+    /// ([`safe_next`])。
+    #[serde(default)]
+    next: Option<String>,
+}
+
+/// `next` の長さの上限 (バイト)。state の Cookie に入れるので、Cookie の大きさ (4KB) に収める。
+const MAX_NEXT_LEN: usize = 1024;
+
+/// `next` のうち、ログインの後に開いてよいもの。サイトの中のパスだけにする (`//`・`\` で別のサイトへ
+/// 送らせない)。API とログイン画面へは送らない。画面はパーセントエンコードして渡すので、ASCII の
+/// 表示できる文字だけを通す (そのまま `Location` に入れられる)。
+fn safe_next(next: &str) -> Option<&str> {
+    let path = next.split(['?', '#']).next().unwrap_or_default();
+    let ok = next.len() <= MAX_NEXT_LEN
+        && next.starts_with('/')
+        && !next.starts_with("//")
+        && next.bytes().all(|b| b.is_ascii_graphic() && b != b'\\')
+        && !["/api", "/login"]
+            .iter()
+            .any(|prefix| path == *prefix || path.starts_with(&format!("{prefix}/")));
+    ok.then_some(next)
+}
+
+/// `next` を state の Cookie に入れる形にする。Cookie の値は `.` で区切るので、base64url にする。
+/// 開いてよくないものと、無いときは空。
+fn pack_next(params: Result<Query<LoginStartParams>, QueryRejection>) -> String {
+    use base64::Engine as _;
+    let next = params.ok().and_then(|Query(params)| params.next);
+    next.as_deref()
+        .and_then(safe_next)
+        .map(|next| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(next))
+        .unwrap_or_default()
+}
+
+/// [`pack_next`] で入れた値を戻す。
+fn unpack_next(packed: &str) -> Option<String> {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(packed)
+        .ok()?;
+    let next = String::from_utf8(bytes).ok()?;
+    safe_next(&next).map(str::to_string)
+}
+
+/// コールバックを受け付けなかった理由。
+#[derive(Debug, PartialEq, Eq)]
+enum CallbackRejection {
+    /// 利用者が提供元の画面でキャンセルした。
+    Cancelled,
+    /// `code`・`state` が無い・合わないなど。
+    Invalid,
+}
+
+impl CallbackRejection {
+    /// ログイン画面に返すコード。
+    fn code(self, errors: &CallbackErrors) -> &'static str {
+        match self {
+            Self::Cancelled => CANCELLED,
+            Self::Invalid => errors.failed,
+        }
+    }
+}
+
+/// 提供元が返す `error` が、利用者のキャンセルを表すか。Google と LINE は OAuth 2.0 (RFC 6749 4.1.2.1) の
+/// `access_denied` (LINE は大文字で返すことがある)、Apple は `user_cancelled_authorize`
+/// (Sign in with Apple REST API の「Request an authorization」)。
+fn is_cancellation(error: &str) -> bool {
+    error.eq_ignore_ascii_case("access_denied") || error == "user_cancelled_authorize"
 }
 
 /// ログイン画面に返す `oauthError` のコード。画面の文言がプロバイダーの名前を含むため、プロバイダーごとに分ける。
@@ -363,9 +446,13 @@ const GOOGLE_EMAIL_UNTRUSTED: &str = "google_email_untrusted";
 #[utoipa::path(
     get,
     path = "/auth/google/login",
+    params(LoginStartParams),
     responses((status = 303, description = "Google の認可画面、または /login (無効時・エラー時) へのリダイレクト")),
 )]
-async fn google_login(State(state): State<AppState>) -> Response {
+async fn google_login(
+    State(state): State<AppState>,
+    params: Result<Query<LoginStartParams>, QueryRejection>,
+) -> Response {
     let errors = CallbackErrors::of(Provider::Google);
     if !state.google_login.enabled() {
         return Redirect::to(&login_error_url(errors.disabled)).into_response();
@@ -386,7 +473,7 @@ async fn google_login(State(state): State<AppState>) -> Response {
     redirect_with_state_cookie(
         &auth_url,
         Provider::Google,
-        &oauth_cookie::pack(&[&oauth_state, &code_verifier]),
+        &oauth_cookie::pack(&[&oauth_state, &code_verifier, &pack_next(params)]),
         state.secure_cookie,
     )
 }
@@ -396,9 +483,13 @@ async fn google_login(State(state): State<AppState>) -> Response {
 #[utoipa::path(
     get,
     path = "/auth/line/login",
+    params(LoginStartParams),
     responses((status = 303, description = "LINE の認可画面、または /login (無効時・エラー時) へのリダイレクト")),
 )]
-async fn line_login(State(state): State<AppState>) -> Response {
+async fn line_login(
+    State(state): State<AppState>,
+    params: Result<Query<LoginStartParams>, QueryRejection>,
+) -> Response {
     let errors = CallbackErrors::of(Provider::Line);
     if !state.line_login.enabled() {
         return Redirect::to(&login_error_url(errors.disabled)).into_response();
@@ -420,7 +511,7 @@ async fn line_login(State(state): State<AppState>) -> Response {
     redirect_with_state_cookie(
         &auth_url,
         Provider::Line,
-        &oauth_cookie::pack(&[&oauth_state, &code_verifier, &nonce]),
+        &oauth_cookie::pack(&[&oauth_state, &code_verifier, &nonce, &pack_next(params)]),
         state.secure_cookie,
     )
 }
@@ -430,9 +521,13 @@ async fn line_login(State(state): State<AppState>) -> Response {
 #[utoipa::path(
     get,
     path = "/auth/apple/login",
+    params(LoginStartParams),
     responses((status = 303, description = "Apple の認可画面、または /login (無効時・エラー時) へのリダイレクト")),
 )]
-async fn apple_login(State(state): State<AppState>) -> Response {
+async fn apple_login(
+    State(state): State<AppState>,
+    params: Result<Query<LoginStartParams>, QueryRejection>,
+) -> Response {
     let errors = CallbackErrors::of(Provider::Apple);
     if !state.apple_login.enabled() {
         return Redirect::to(&login_error_url(errors.disabled)).into_response();
@@ -448,7 +543,7 @@ async fn apple_login(State(state): State<AppState>) -> Response {
     redirect_with_state_cookie(
         &auth_url,
         Provider::Apple,
-        &oauth_cookie::pack(&[&oauth_state, &nonce]),
+        &oauth_cookie::pack(&[&oauth_state, &nonce, &pack_next(params)]),
         state.secure_cookie,
     )
 }
@@ -491,8 +586,8 @@ fn verify_callback<const N: usize>(
     headers: &HeaderMap,
     provider: Provider,
     secure_cookie: bool,
-) -> Option<(String, [String; N])> {
-    let Query(params) = params.ok()?;
+) -> Result<(String, [String; N]), CallbackRejection> {
+    let Query(params) = params.map_err(|_| CallbackRejection::Invalid)?;
     verify_state(params, headers, provider, secure_cookie)
 }
 
@@ -502,19 +597,25 @@ fn verify_state<const N: usize>(
     headers: &HeaderMap,
     provider: Provider,
     secure_cookie: bool,
-) -> Option<(String, [String; N])> {
-    if params.error.is_some() {
-        return None;
+) -> Result<(String, [String; N]), CallbackRejection> {
+    if let Some(error) = params.error {
+        return Err(if is_cancellation(&error) {
+            CallbackRejection::Cancelled
+        } else {
+            CallbackRejection::Invalid
+        });
     }
-    let code = params.code?;
-    let query_state = params.state?;
-
-    let cookie_value = oauth_cookie::read(headers, provider, secure_cookie)?;
-    let values = oauth_cookie::unpack::<N>(&cookie_value)?;
-    if values.first() != Some(&query_state.as_str()) {
-        return None;
-    }
-    Some((code, values.map(str::to_string)))
+    let checked = || {
+        let code = params.code?;
+        let query_state = params.state?;
+        let cookie_value = oauth_cookie::read(headers, provider, secure_cookie)?;
+        let values = oauth_cookie::unpack::<N>(&cookie_value)?;
+        if values.first() != Some(&query_state.as_str()) {
+            return None;
+        }
+        Some((code, values.map(str::to_string)))
+    };
+    checked().ok_or(CallbackRejection::Invalid)
 }
 
 /// コールバックの結果をリダイレクトにする。state/PKCE 専用 Cookie は成否に関わらず必ず破棄する (使い捨て)。
@@ -527,10 +628,11 @@ fn callback_response(
         Ok(outcome) => {
             // ID/PW ログインの `deletionCancelled` に相当する通知。リダイレクトで返すため
             // レスポンスボディを持てず、クエリパラメータで渡す (`oauthError` と同じ方式)。
+            // 削除予約の取り消しはホーム画面で知らせるので、そのときは `next` より優先してホームへ送る。
             let mut response = if outcome.deletion_cancelled {
                 Redirect::to("/?deletionCancelled=1").into_response()
             } else {
-                Redirect::to("/").into_response()
+                Redirect::to(outcome.next.as_deref().unwrap_or("/")).into_response()
             };
             response
                 .headers_mut()
@@ -577,9 +679,9 @@ async fn handle_google_callback(
     if !state.google_login.enabled() {
         return Err(errors.disabled);
     }
-    let (code, [_, code_verifier]) =
+    let (code, [_, code_verifier, next]) =
         verify_callback(params, headers, Provider::Google, state.secure_cookie)
-            .ok_or(errors.failed)?;
+            .map_err(|rejection| rejection.code(&errors))?;
 
     let account = google_account(state, &code, Some(&code_verifier))
         .await
@@ -593,6 +695,7 @@ async fn handle_google_callback(
         &RevocationTokens::default(),
     )
     .await
+    .map(|outcome| outcome.with_next(&next))
 }
 
 /// `google_account` が断った理由。ウェブはログイン画面へ戻すときのコードに、アプリは `AppError` に換える。
@@ -672,9 +775,9 @@ async fn handle_line_callback(
     if !state.line_login.enabled() {
         return Err(errors.disabled);
     }
-    let (code, [_, code_verifier, nonce]) =
+    let (code, [_, code_verifier, nonce, next]) =
         verify_callback(params, headers, Provider::Line, state.secure_cookie)
-            .ok_or(errors.failed)?;
+            .map_err(|rejection| rejection.code(&errors))?;
 
     let tokens = state
         .line_login
@@ -707,6 +810,7 @@ async fn handle_line_callback(
         &revocation_tokens,
     )
     .await
+    .map(|outcome| outcome.with_next(&next))
 }
 
 /// LINE の ID トークンを確かめ、ログインする人のアカウントを得る。ウェブとアプリ (docs/mobile-app.md)
@@ -785,9 +889,9 @@ async fn handle_apple_callback(
         return Err(errors.disabled);
     }
     let Form(form) = form.map_err(|_| errors.failed)?;
-    let (code, [_, nonce]) =
+    let (code, [_, nonce, next]) =
         verify_state(form.params, headers, Provider::Apple, state.secure_cookie)
-            .ok_or(errors.failed)?;
+            .map_err(|rejection| rejection.code(&errors))?;
     // 名前は読めなくてもログインは止めない (表示名が入らないだけ)。
     let name = form
         .user
@@ -814,6 +918,7 @@ async fn handle_apple_callback(
         &revocation_tokens,
     )
     .await
+    .map(|outcome| outcome.with_next(&next))
 }
 
 /// Apple の認可コードを引き換え、ログインする人のアカウントと、連携の取り消しに使うトークンを得る。
@@ -895,6 +1000,18 @@ struct WebLoginOutcome {
     deletion_cancelled: bool,
     /// 端末の印 (`crate::device_cookie`) を置く `Set-Cookie` の値。
     device_cookie: HeaderValue,
+    /// ログインの後に開く画面 ([`safe_next`] を通したもの)。無ければホーム。
+    next: Option<String>,
+}
+
+impl WebLoginOutcome {
+    /// ログインを始めたときに state の Cookie に入れた `next` ([`pack_next`]) を載せる。
+    fn with_next(self, packed: &str) -> Self {
+        Self {
+            next: unpack_next(packed),
+            ..self
+        }
+    }
 }
 
 /// Google・LINE・Apple のコールバックの最後の処理。ログインしてよい利用者を決め、ログインを残して、
@@ -939,6 +1056,7 @@ async fn complete_web_login(
     Ok(WebLoginOutcome {
         deletion_cancelled: user.deletion_cancelled,
         device_cookie: web_login.device_cookie,
+        next: None,
     })
 }
 

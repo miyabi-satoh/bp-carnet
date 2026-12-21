@@ -389,6 +389,14 @@ function includedRows(rows: ImportRow[]): ImportRow[] {
 	return rows.filter((row) => row.keep && !row.rowError);
 }
 
+/** 一度に取り込める記録の数。サーバーの `MAX_IMPORT_RECORDS` (`src/api/records.rs`) と同じ。 */
+export const MAX_IMPORT_ROWS = 10_000;
+
+/** 取り込みの対象の行の数。 */
+export function includedRowCount(rows: ImportRow[]): number {
+	return includedRows(rows).length;
+}
+
 /** 対象行の最小日付〜最大日付 (ローカル日、`YYYY-MM-DD`)。対象行が1件も無ければ `null`
  * (取り込むものが無く、実行できない)。
  *

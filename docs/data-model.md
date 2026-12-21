@@ -35,7 +35,7 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 ### `users`
 
 - `id` は `AUTOINCREMENT`。消したユーザーの id を使い回すと、残ったセッションが別人として通るため。
-- `username` は、メールアドレスでも任意の ID でも、書式で分けずに常に小文字にして保存・照合する。
+- `username` は、メールアドレスでも任意の ID でも、書式で分けずに常に前後の空白を取って小文字にして保存・照合する。
   - 列と UNIQUE 制約はそのままで、アプリ側の `auth::normalize_username` で担保する。username を検索条件に使う箇所は、すべてこの関数を通す。
   - 小文字化は ASCII だけ (`to_ascii_lowercase`)。既存行を変換したマイグレーションが使った SQLite の `lower()` と結果をそろえるため。
 - `password_hash` は NOT NULL。パスワードを持たないアカウントは、絶対に一致しないハッシュを入れ、`password_usable = 0` にする。

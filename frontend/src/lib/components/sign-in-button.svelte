@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { LinkedProvider } from '#lib/auth.js';
+	import { externalLoginUrl, nextFrom } from '#lib/login-next.js';
 	import googleGLogo from '#lib/assets/google-g-logo.svg';
 	import lineLoginIcon from '#lib/assets/line-login-icon.png';
 
@@ -17,6 +19,9 @@
 		onclick?: () => void;
 		disabled?: boolean;
 	} = $props();
+
+	/** ログインの後に開く画面 (ログイン画面の `next`) を渡し、ログインの後にサーバーがそこへ戻す。 */
+	const href = $derived(externalLoginUrl(provider, nextFrom(page.url)));
 
 	const classes = $derived([
 		'relative isolate flex h-11 w-full items-center overflow-hidden rounded-md border font-sign-in text-sm font-medium before:pointer-events-none before:absolute before:inset-0 before:bg-black/0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
@@ -78,7 +83,7 @@
 	     data-sveltekit-reload で SvelteKit のクライアントルーターに横取りさせない)。
 	     SvelteKit のルートではなく backend の API パスなので resolve() は使わない。 -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
-	<a href="/api/v1/auth/{provider}/login" data-sveltekit-reload class={classes}>
+	<a {href} data-sveltekit-reload class={classes}>
 		{@render content()}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->

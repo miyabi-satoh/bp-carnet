@@ -49,6 +49,19 @@ export function quotasExhausted(quotas: OcrQuota[] | null): boolean {
 	return quotas !== null && quotas.every((quota) => quota.remainingPercent === 0);
 }
 
+/** 購入した枠があるか。使い切ったときの見出し・文を分けるのに使う。無料の枠は最後に使うので、ふつうの使い切りは
+ * 無料の枠の使い切りだが、購入した人には購入した分も使い切ったと伝える (購入が効いていないと思わせないため)。 */
+export function hasPurchasedQuota(quotas: OcrQuota[] | null): boolean {
+	return quotas?.some((quota) => quota.kind === 'paid') ?? false;
+}
+
+/** 全部の枠を使い切ったときの文。 */
+export function budgetExhaustedMessage(quotas: OcrQuota[] | null): string {
+	return hasPurchasedQuota(quotas)
+		? m.error_ocr_budget_exhausted_purchased()
+		: m.error_ocr_budget_exhausted();
+}
+
 /** 写真を選ぶ `<input type="file">` の `accept`。撮影もできるかは OS に任せ、`capture` は付けない。 */
 export const PHOTO_FILE_ACCEPT = 'image/*';
 
@@ -101,13 +114,20 @@ export function withdrawOcrConsent(): Promise<ApiResult> {
 export type PhotoReadFailure = ApiFailure & { blocked: boolean };
 
 /** 写真を Gemini に送って血圧計液晶の読み取りを依頼する。アップロード前にブラウザ側で
- * リサイズする (`resizeImage`)。リサイズの失敗も通信エラーと同じ汎用文言の失敗にする。 */
+ * リサイズする (`resizeImage`)。リサイズできないのは、ブラウザが画像を読めないとき (HEIC を読めない
+ * ブラウザで iPhone の写真を選んだなど) なので、対応する形式を案内する。 */
 export async function extractFromPhoto(
 	file: File
 ): Promise<{ ok: true; data: OcrResult } | PhotoReadFailure> {
+	let resized: Blob;
+	try {
+		resized = await resizeImage(file);
+	} catch {
+		return { ok: false, message: m.error_ocr_unsupported_mime_type(), blocked: false };
+	}
 	let response: Awaited<ReturnType<typeof postPhoto>>;
 	try {
-		response = await postPhoto(file);
+		response = await postPhoto(resized);
 	} catch {
 		return { ok: false, message: GENERIC_ERROR_MESSAGE(), blocked: false };
 	}
@@ -126,8 +146,7 @@ function blocksReading(body: unknown): boolean {
 	}
 }
 
-async function postPhoto(file: File) {
-	const resized = await resizeImage(file);
+async function postPhoto(resized: Blob) {
 	const formData = new FormData();
 	formData.append('image', resized, 'photo.jpg');
 
