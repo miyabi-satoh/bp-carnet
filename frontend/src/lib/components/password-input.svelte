@@ -5,6 +5,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 	import type { ComponentProps } from 'svelte';
 
 	type Props = Omit<ComponentProps<typeof Input>, 'type' | 'files'> & {
@@ -27,19 +28,25 @@
 	<Input bind:ref bind:value type={visible ? 'text' : 'password'} class="pr-11" {...restProps} />
 	<!-- 入力欄の枠線に重ならないよう、ボタンは枠の内側に収める。ホバーで地を塗ると、入力欄の右端だけ色が
 	     変わって見えるため塗らない。 -->
-	<Button
-		type="button"
-		variant="ghost"
-		size="icon"
-		class="absolute top-0.5 right-0.5 size-10 rounded-sm text-muted-foreground hover:bg-transparent dark:hover:bg-transparent"
+	<WithTooltip
+		label={visible ? m.password_input_hide_label() : m.password_input_show_label()}
 		aria-label={visible ? m.password_input_hide_label() : m.password_input_show_label()}
 		aria-pressed={visible}
 		onclick={() => (visible = !visible)}
 	>
-		{#if visible}
-			<EyeOffIcon />
-		{:else}
-			<EyeIcon />
-		{/if}
-	</Button>
+		{#snippet children(props)}
+			<Button
+				{...props}
+				variant="ghost"
+				size="icon"
+				class="absolute top-0.5 right-0.5 size-10 rounded-sm text-muted-foreground hover:bg-transparent dark:hover:bg-transparent"
+			>
+				{#if visible}
+					<EyeOffIcon />
+				{:else}
+					<EyeIcon />
+				{/if}
+			</Button>
+		{/snippet}
+	</WithTooltip>
 </div>

@@ -30,6 +30,12 @@ export class HomePage {
 		await expect(this.heading).toBeVisible();
 	}
 
+	/** 操作に付けたツールチップ (with-tooltip.svelte)。bits-ui は role を付けないので、部品の印で探す。
+	 * 閉じて消えていく途中のものは数えない。 */
+	get tooltip(): Locator {
+		return this.page.locator('[data-slot="tooltip-content"]:not([data-state="closed"])');
+	}
+
 	/** 記録一覧の見出し。出ていればホーム画面が出そろっている。 */
 	get heading(): Locator {
 		return this.page.getByRole('heading', { name: ja.home_history_title });

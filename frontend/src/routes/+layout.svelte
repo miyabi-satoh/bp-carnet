@@ -18,6 +18,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import BetaBadge from '#lib/components/beta-badge.svelte';
 	import ModeToggle from '#lib/components/mode-toggle.svelte';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 	import LoadFailureScreen from '#lib/components/load-failure-screen.svelte';
 	import AppUpdateScreen from '#lib/components/app-update-screen.svelte';
 	import { appUpdate } from '#lib/app-update.svelte.js';
@@ -110,7 +111,6 @@
 
 <ModeWatcher />
 <NavigationProgress />
-
 {#if showHeader}
 	<header class="flex items-center justify-between p-5 pt-safe-5 pb-3 print:hidden">
 		<div class="flex items-center gap-2">
@@ -124,20 +124,28 @@
 			<!-- アバターのトリガーからログアウト・個人設定を開く。アカウント削除は
 			     すぐ押せる場所に置かず、設定画面の中だけにする。 -->
 			<DropdownMenu.Root>
-				<DropdownMenu.Trigger aria-label={m.layout_user_menu_label()} class="rounded-full">
-					<!-- デザインのアバターには枠線が無いため、Avatar 既定の枠 (after:border) を消す。 -->
-					<Avatar.Root class="size-11 after:border-0">
-						<!-- Google のプロフィール画像は、リファラ付きだと読み込みを拒まれることがあるため送らない。 -->
-						<Avatar.Image
-							src={page.data.user?.avatarUrl ?? undefined}
-							alt=""
-							referrerpolicy="no-referrer"
-						/>
-						<Avatar.Fallback class="bg-secondary text-base font-bold text-secondary-foreground">
-							{avatarInitial}
-						</Avatar.Fallback>
-					</Avatar.Root>
-				</DropdownMenu.Trigger>
+				<WithTooltip label={m.layout_user_menu_label()}>
+					{#snippet children(tooltipProps)}
+						<DropdownMenu.Trigger
+							{...tooltipProps}
+							aria-label={m.layout_user_menu_label()}
+							class="rounded-full"
+						>
+							<!-- デザインのアバターには枠線が無いため、Avatar 既定の枠 (after:border) を消す。 -->
+							<Avatar.Root class="size-11 after:border-0">
+								<!-- Google のプロフィール画像は、リファラ付きだと読み込みを拒まれることがあるため送らない。 -->
+								<Avatar.Image
+									src={page.data.user?.avatarUrl ?? undefined}
+									alt=""
+									referrerpolicy="no-referrer"
+								/>
+								<Avatar.Fallback class="bg-secondary text-base font-bold text-secondary-foreground">
+									{avatarInitial}
+								</Avatar.Fallback>
+							</Avatar.Root>
+						</DropdownMenu.Trigger>
+					{/snippet}
+				</WithTooltip>
 				<!-- 既定の幅は開くボタン (アバター) に揃い、項目が折り返すため、中身の幅にする。 -->
 				<DropdownMenu.Content align="end" class="w-auto">
 					<DropdownMenu.Item onclick={() => goto(resolve('settings'))}>

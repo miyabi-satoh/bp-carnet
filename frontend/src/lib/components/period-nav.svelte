@@ -21,6 +21,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import RoundButton from '#lib/components/round-button.svelte';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -169,7 +170,7 @@
 		notifyChange();
 	}
 
-	/** 「前へ」/「次へ」ボタン押下時、表示中の週/月を ±1 期間ずらす。 */
+	/** 前後のボタンを押したとき、表示中の週/月を ±1 期間ずらす。 */
 	function shiftPeriod(direction: -1 | 1) {
 		if (periodMode === null) return;
 		periodAnchor = shiftAnchor(periodMode, periodAnchor, direction);
@@ -177,7 +178,18 @@
 		notifyChange();
 	}
 
-	/** 「今週へ」/「今月へ」ボタン押下時、基準日を今日に戻す。 */
+	/** 前後のボタンの名前。押すと動く単位 (週・月) を書く。期間を指定している間は押せない。 */
+	function shiftLabel(direction: -1 | 1): string {
+		if (periodMode === 'week') {
+			return direction < 0 ? m.period_nav_prev_week_button() : m.period_nav_next_week_button();
+		}
+		if (periodMode === 'month') {
+			return direction < 0 ? m.period_nav_prev_month_button() : m.period_nav_next_month_button();
+		}
+		return direction < 0 ? m.period_nav_prev_button() : m.period_nav_next_button();
+	}
+
+	/** 期間のラベル (今週・今月を表示) を押したとき、基準日を今日に戻す。 */
 	function jumpToToday() {
 		periodAnchor = today();
 		if (periodMode !== null) {
@@ -191,18 +203,23 @@
 	<!-- 前後ボタンの見た目はデザイン (浮かせる)。置き場所は、デザインの期間の左右から週/月の切り替えの左右へ移した。
 	     期間に1行を全部使わせ、年をまたぐ指定の期間でも狭い画面で折り返さないようにするため。 -->
 	{#snippet shiftButton(direction: -1 | 1)}
-		<RoundButton
-			class="raised {raisedBg}"
-			aria-label={direction < 0 ? m.period_nav_prev_button() : m.period_nav_next_button()}
+		{@const label = shiftLabel(direction)}
+		<WithTooltip
+			{label}
+			aria-label={label}
 			disabled={!currentPeriod || loading}
 			onclick={() => shiftPeriod(direction)}
 		>
-			{#if direction < 0}
-				<ChevronLeftIcon size={20} strokeWidth={2.2} aria-hidden="true" />
-			{:else}
-				<ChevronRightIcon size={20} strokeWidth={2.2} aria-hidden="true" />
-			{/if}
-		</RoundButton>
+			{#snippet children(props)}
+				<RoundButton {...props} class="raised {raisedBg}">
+					{#if direction < 0}
+						<ChevronLeftIcon size={20} strokeWidth={2.2} aria-hidden="true" />
+					{:else}
+						<ChevronRightIcon size={20} strokeWidth={2.2} aria-hidden="true" />
+					{/if}
+				</RoundButton>
+			{/snippet}
+		</WithTooltip>
 	{/snippet}
 	<div class="flex items-center gap-2">
 		{@render shiftButton(-1)}
@@ -232,10 +249,12 @@
 		{@render shiftButton(1)}
 	</div>
 	<!-- ラベルのタップで今週/今月へジャンプする (デザインに専用ボタンが無いため集約)。
+	     見えるラベルにない行き先は、ツールチップで補う。
 	     読み上げの名前は、見えている期間の後に行き先を添える (見えている文字を名前の頭に含める。WCAG 2.5.3)。 -->
-	<button
-		type="button"
-		class="min-h-11 text-sm font-bold disabled:pointer-events-none disabled:opacity-100"
+	<WithTooltip
+		label={periodMode === 'week'
+			? m.period_nav_this_week_tooltip()
+			: m.period_nav_this_month_tooltip()}
 		disabled={!currentPeriod || loading}
 		aria-label={currentPeriod
 			? periodMode === 'week'
@@ -244,12 +263,19 @@
 			: undefined}
 		onclick={jumpToToday}
 	>
-		{#each splitPeriodLabel(periodLabel) as part, i (i)}{#if i > 0}<wbr />{/if}<span
-				class="whitespace-nowrap"
+		{#snippet children(props)}
+			<button
+				{...props}
+				class="min-h-11 text-sm font-bold disabled:pointer-events-none disabled:opacity-100"
 			>
-				{part}
-			</span>{/each}
-	</button>
+				{#each splitPeriodLabel(periodLabel) as part, i (i)}{#if i > 0}<wbr />{/if}<span
+						class="whitespace-nowrap"
+					>
+						{part}
+					</span>{/each}
+			</button>
+		{/snippet}
+	</WithTooltip>
 	<details bind:open={filterPanelOpen} class="group text-sm">
 		<!-- 開閉の矢印を添えて押せるものだと分かるようにし、押せる範囲は文字と矢印の幅だけにする
 		     (`flex` で行いっぱいにすると、文字の無い右側を押しても開いてしまうため)。 -->

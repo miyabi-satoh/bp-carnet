@@ -3,6 +3,7 @@
 	import RoundButton from '#lib/components/round-button.svelte';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import * as m from '#lib/paraglide/messages.js';
+	import WithTooltip from '#lib/components/with-tooltip.svelte';
 
 	/** 共通ヘッダーの代わりに置く、丸い戻るボタンと見出し。
 	 * ページの上端に置く前提で、上の余白に画面の上端の帯を含める。
@@ -33,15 +34,18 @@
 
 <div class="flex items-center justify-between gap-3 pt-safe-5 pb-5">
 	<div class="flex min-w-0 items-center gap-3">
-		<RoundButton
-			href={backHref}
-			class="raised bg-card"
+		<WithTooltip
+			label={m.common_back_button()}
 			aria-label={backLabel}
 			disabled={backDisabled}
 			onclick={onback}
 		>
-			<ChevronLeftIcon size={18} strokeWidth={2.2} aria-hidden="true" />
-		</RoundButton>
+			{#snippet children(props)}
+				<RoundButton {...props} href={backHref} class="raised bg-card">
+					<ChevronLeftIcon size={18} strokeWidth={2.2} aria-hidden="true" />
+				</RoundButton>
+			{/snippet}
+		</WithTooltip>
 		<h1
 			bind:this={heading}
 			tabindex="-1"
