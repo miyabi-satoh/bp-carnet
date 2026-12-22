@@ -7,7 +7,7 @@
 //   同じ指定のユーティリティ `break-phrase` (layout.css) も、付けた所を同じリストで見る。
 // - `placeholder`: 使わない。例外にする欄は ALLOWED_PLACEHOLDERS に、理由を AGENTS.md に書く。
 
-import { reportViolations, srcFiles } from './src-files.ts';
+import { reportViolations, srcFiles, blankHtmlComments } from './src-files.ts';
 
 const IGNORED_PREFIXES = ['lib/paraglide/', 'lib/api/schema.d.ts'];
 
@@ -28,8 +28,7 @@ const PLACEHOLDER_RE = /(?<![\w$:.[-])placeholder(?![\w:\]-])/g;
  * 行の途中のコメントは、文字列の中の `//`・`/*` (URL・`'image/*'`) と見分けにくいので外さない。 */
 function stripComments(source: string): string {
 	const blank = (comment: string) => comment.replace(/[^\n]/g, ' ');
-	return source
-		.replace(/<!--[\s\S]*?-->/g, blank)
+	return blankHtmlComments(source)
 		.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, blank)
 		.replace(/^[ \t]*\/\/.*$/gm, blank);
 }

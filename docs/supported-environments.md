@@ -29,7 +29,7 @@
   - `native-login`: GoogleSignIn 10 と AppAuth (iOS 15 以降)、LINE SDK 5 (iOS 15.0 以降)、AuthenticationServices (iOS 13 以降)。
   - `app-store-purchase`: StoreKit 2 (iOS 15 以降)。
   - どちらも iOS のバージョンによる分岐 (`#available`) を持たない。UI テストが成功するバージョンと同じ道を、16.4 でも通る。
-- UI テストで通すのは、ID とパスワードのログイン・記録の登録・Google と LINE のログインの画面を出してキャンセル・Apple のサインインで Apple Account がないときの扱い・購入の画面を出してキャンセル。承認と支払いそのものは、外部のアカウントが必要なので通さない。
+- UI テストで通すのは、ID とパスワードのログイン・記録の登録・Google と LINE のログインの画面を出してキャンセル・Apple のサインインで Apple Account がないときの扱い・購入の画面を出してキャンセル・購入の利用規約を Safari で開く。承認と支払いそのものは、外部のアカウントが必要なので通さない。
 
 ## E2E で Firefox だけ違う所
 

@@ -24,9 +24,9 @@ export async function waitForChart(page: Page, seriesCount: number, timeout = 50
 	);
 }
 
-/** ログイン画面の `googleEnabled` (Google ログインボタンの出し分け) は `onMount` の
+/** ログイン・登録画面のログイン方法の出し分けは `onMount` の
  * 非同期フェッチ (`/api/v1/auth/providers`) 完了後に確定する。ボタンの有無でカードの高さが
- * 変わる前の状態を撮らないよう、ログイン画面を開く前に呼び、返った Promise を撮影前に待つ。 */
+ * 変わる前の状態を撮らないよう、画面を開く前に呼び、返った Promise を撮影前に待つ。 */
 export function waitForAuthProviders(page: Page): Promise<Response> {
 	return page.waitForResponse((res) => res.url().endsWith('/api/v1/auth/providers'));
 }

@@ -16,7 +16,7 @@ BP Carnet の開発の手順。Rust (axum) の backend が SvelteKit (SPA) の f
 - frontend: SvelteKit (SPA モード, `adapter-static`) + TypeScript
   - UI: shadcn-svelte (bits-ui) + Tailwind CSS v4
   - API クライアント: openapi-fetch + openapi-typescript (`openapi.json` から型生成)
-  - テスト: vitest (unit)
+  - テスト: vitest (unit)、Playwright (E2E)
 - パッケージ管理: pnpm (frontend)
 
 ## セットアップ
@@ -720,7 +720,7 @@ DB は `bp-carnet.db`。これがなく改名前の `bp-tracker.db` があれば
   `/api` プロキシ先もこの `port` を直接読む)
 - `[log]` `filter` (tracing EnvFilter 書式、`RUST_LOG` があれば優先) / `output` (`stdout` | `file`)
 - `[session]` `secret` (空なら自動生成して `session.key` に永続化) / `secure_cookie` / `expiry_days`
-- `[password]` `min_length` / `required_classes` (パスワードの最小強度。既定は4桁の数字PINを通す緩さ)
+- `[password]` `min_length` / `required_classes` (パスワードの最小強度。既定は8文字以上で文字種の指定なし)
 - `[server]` `public_url` (Google・LINE ログインのリダイレクトURIとメール内リンクの組み立てに使用。Client ID/Secret は
   `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET`・`LINE_LOGIN_CHANNEL_ID` / `_SECRET` を環境変数 (`.env` 可) で渡す)
 - `[server]` `contact_url` (アカウントの衝突・凍結などで案内する問い合わせ先)
@@ -760,7 +760,7 @@ just licenses-check # ライセンス表示が現在の依存と合っている�
 just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift は書き換える)
 just spec <dir>  # 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する (要: mo。原稿はリポジトリの外)
 just fmt         # コード整形 (cargo fmt + prettier)
-just lint        # Lint (clippy + eslint/prettier check)
+just lint        # Lint (clippy + eslint/prettier check + 自前の検査)
 just check       # 型検査 (cargo check + svelte-check)
 just ci          # fmt-check → lint → check → api-types-check → licenses-check → ios-packages-check → test → build → e2e-local を一括実行
 just clean       # ビルド成果物を削除

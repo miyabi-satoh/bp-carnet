@@ -12,7 +12,12 @@ export function* srcFiles(extensions: RegExp, ignoredPrefixes: readonly string[]
 		if (ignoredPrefixes.some((prefix) => path.startsWith(prefix))) continue;
 
 		const absolute = join(SRC_DIR, entry);
-		yield { path, file: relative(REPO_ROOT, absolute), source: readFileSync(absolute, 'utf8') };
+		yield {
+			path,
+			absolute,
+			file: relative(REPO_ROOT, absolute),
+			source: readFileSync(absolute, 'utf8')
+		};
 	}
 }
 
@@ -21,4 +26,9 @@ export function reportViolations(header: string, violations: readonly string[]):
 	console.error(header);
 	for (const violation of violations) console.error(`  ${violation}`);
 	process.exit(1);
+}
+
+/** HTML コメントを空白に替え、行番号を保つ。 */
+export function blankHtmlComments(source: string): string {
+	return source.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
 }

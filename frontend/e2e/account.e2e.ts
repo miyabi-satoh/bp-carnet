@@ -20,12 +20,12 @@ test('アカウントの削除を予約し、猶予期間中にログインす�
 	await expect(dialog.submitButton).toBeEnabled();
 
 	await dialog.submitButton.click();
-	await expect(dialog.scheduledResult).toBeVisible();
+	await expect(dialog.scheduledResult.root).toBeVisible();
 	expect((await findUserByApi(adminRequest, user.username))?.deletionScheduledAt).toBeTruthy();
 
 	// 閉じた後の設定画面には、ボタンの代わりに予定日と取り消し方が出る。
 	await page.keyboard.press('Escape');
-	await expect(dialog.scheduledResult).toHaveCount(0);
+	await expect(dialog.scheduledResult.root).toHaveCount(0);
 	await expect(settings.deletionCancelHint).toBeVisible();
 	await expect(settings.deleteAccountButton).toHaveCount(0);
 

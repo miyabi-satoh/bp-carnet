@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { ja } from '../helpers';
+import { escapeRegExp, ja } from '../helpers';
 import { AdminAddUserDialog } from './admin-add-user-dialog';
 import { AdminCodeGate } from './admin-code-gate';
 import { AdminDeleteUserDialog } from './admin-delete-user-dialog';
@@ -37,14 +37,16 @@ export class AdminUsersPage {
 
 	/** 「全N人」。ほかのテストのユーザーも一覧に載るので、全体の人数は問わない。 */
 	get totalCount(): Locator {
-		return this.page.getByText(new RegExp(`^${ja.admin_users_count.replace('{total}', '\\d+')}$`));
+		return this.page.getByText(
+			new RegExp(`^${escapeRegExp(ja.admin_users_count).replace('\\{total\\}', '\\d+')}$`)
+		);
 	}
 
 	/** 「全N人中{shown}人」。 */
 	filteredCount(shown: number): Locator {
-		const text = ja.admin_users_filtered_count
-			.replace('{total}', '\\d+')
-			.replace('{shown}', String(shown));
+		const text = escapeRegExp(ja.admin_users_filtered_count)
+			.replace('\\{total\\}', '\\d+')
+			.replace('\\{shown\\}', String(shown));
 		return this.page.getByText(new RegExp(`^${text}$`));
 	}
 

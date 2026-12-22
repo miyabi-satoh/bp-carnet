@@ -2,14 +2,14 @@
 // (→ docs/third-party-licenses.md)。
 // package.json の依存ではなく、実際に chunk に入ったモジュールから集める。lint やテストの道具を表示に混ぜないため。
 
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import {
 	buildLicenseDisplay,
 	isAccepted,
-	isLicenseFileName,
+	readLicenseFiles,
 	joinLicenseFiles,
 	repositoryUrl,
 	type ExtractedPackage
@@ -200,14 +200,7 @@ function resolvePackage(from: string, name: string): string {
 
 /** パッケージのライセンス本文。持っていなければ空文字。 */
 function licenseText(dir: string): string {
-	const files = readdirSync(dir, { withFileTypes: true })
-		// LICENSE がシンボリックリンクのパッケージがあるので、`isFile()` だけで絞らない。
-		.filter((entry) => !entry.isDirectory() && isLicenseFileName(entry.name))
-		.map((entry) => entry.name)
-		.sort();
-	return joinLicenseFiles(
-		files.map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
-	);
+	return joinLicenseFiles(readLicenseFiles(dir));
 }
 
 /** EXTRA_TEXT_FILES のファイルを、どの条文かが分かるようファイル名を挟んで並べる。無ければビルドを止める。 */

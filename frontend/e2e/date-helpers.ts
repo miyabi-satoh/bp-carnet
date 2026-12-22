@@ -2,7 +2,8 @@
 // 「今週」などは実行する曜日・時刻とタイムゾーンで変わるため、ユーザーのタイムゾーンでの今日から求める。
 // 暦の計算だけをするので、実行環境のタイムゾーンに左右されないよう UTC の `Date` で扱う。
 // `src/lib/period.ts` と計算が重なるが、使わない。期待値を実装から独立に出すため。
-import { ja } from './helpers';
+// `.ts` まで書くのは、scripts/shots.ts が Node で直接読むため。
+import { ja } from './helpers.ts';
 
 function toUtcDate(date: string): Date {
 	const [year, month, day] = date.split('-').map(Number);

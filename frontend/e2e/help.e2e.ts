@@ -215,8 +215,7 @@ async function openWeekWithPastRecords(page: Page): Promise<HomePage> {
 }
 
 /**
- * ログインの方法とパスワードの決まりの問い合わせに、本番と同じ構成 (LINE・Google・Apple・8文字以上、
- * deploy/cloud/config.production.toml) で答える。
+ * ログインの方法とパスワードの決まりの問い合わせに、本番と同じ構成 (LINE・Google・Apple・8文字以上) で答える。
  * 使い方の画面は本番の構成で撮る。
  * オープンβの表示は、終われば画像が古くなるので出さない。
  */
@@ -253,7 +252,7 @@ userTest.describe('手順', () => {
 	userTest.use({ storageState: NO_LOGIN });
 	userTest.beforeEach(async ({ page }) => {
 		await mockProductionProviders(page);
-		// 本番は写真の読み取りが有効で、ホームに「写真から」のボタンが常に出る。
+		// 本番は写真の読み取りが有効で、ホームに「写真で記録...」のボタンが常に出る。
 		// 無料の枠を使い始める前 (残り100%) の、買い足せる構成で撮る。
 		await mockOcrStatus(page, { quotas: [freeQuota(100)], topupAvailable: true });
 	});
@@ -470,7 +469,7 @@ userTest.describe('手順', () => {
 		const { prevButton: prev, nextButton: next, thisWeekButton: thisWeek } = periodNav;
 		const firstRecord = home.recordCard('起床後').root;
 		await takeHelpShot(page, 'view-records-2', [prev, thisWeek, next]);
-		// 記録のある週が今週とは限らないので、「今週へ」ではなく次へで戻る。
+		// 記録のある週が今週とは限らないので、「今週を表示」ではなく次へで戻る。
 		await prev.click();
 		await expect(firstRecord).toHaveCount(0);
 		await next.click();
@@ -686,7 +685,7 @@ userTest.describe('手順', () => {
 		await expect(dialog.submitButton).toBeEnabled();
 		await takeHelpShot(page, 'delete-account-4', [dialog.submitButton], [accountId]);
 		await dialog.submitButton.click();
-		await expect(dialog.scheduledResult).toBeVisible();
+		await expect(dialog.scheduledResult.root).toBeVisible();
 		await takeHelpShot(page, 'delete-account-5', [], [accountId]);
 	});
 

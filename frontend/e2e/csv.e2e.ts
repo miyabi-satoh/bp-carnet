@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { createRecordByApi, createRecordsByApi, fetchTimeZone } from './api-helpers';
 import { todayIn } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
-import { fetchRoute, ja, waitForApiResponse } from './helpers';
+import { blockChunksAfterLoad, ja, waitForApiResponse } from './helpers';
 import { HomePage } from './pages/home-page';
 import { SettingsPage } from './pages/settings-page';
 
@@ -72,26 +72,10 @@ test('設定画面を開いた後にサーバーへ届かなくなっても、�
 	// 開いたときに読み込むコードが届き終わるまで待ち、その後のコードの取得をすべて断る
 	// (サーバーが止まった・起動中のときと同じく、移るときにコードを取れない)。届き終わったかは、
 	// ページごとのコード (`nodes/`) が4つ (ルートの layout・エラー画面・設定画面・先読みした取り込み) 届いたかで見る。
-	const nodes = new Set<string>();
-	let inFlight = 0;
-	let blocked = false;
-	await page.route('**/_app/immutable/**', async (route) => {
-		if (blocked) return route.abort();
-		inFlight++;
-		try {
-			const response = await fetchRoute(route);
-			if (route.request().url().includes('/_app/immutable/nodes/')) {
-				nodes.add(route.request().url());
-			}
-			await route.fulfill({ response });
-		} finally {
-			inFlight--;
-		}
-	});
+	const blockChunks = await blockChunksAfterLoad(page);
 	const settings = new SettingsPage(page);
 	await settings.open();
-	await expect.poll(() => nodes.size >= 4 && inFlight === 0).toBe(true);
-	blocked = true;
+	await blockChunks();
 
 	const { reviewButton } = await settings.pickImportFile({
 		name: 'records.csv',

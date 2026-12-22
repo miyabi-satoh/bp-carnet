@@ -6,6 +6,9 @@
 // - 同じ条文は1つにまとめ、パッケージからは番号で指す (画面では各パッケージの下にそのまま出す)。
 // - 見せられない形の本文が残っていたら、書き出さずに止める。
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 interface LicenseText {
 	/** SPDX の識別子 (例: `MIT`)。 */
 	id: string;
@@ -27,7 +30,7 @@ export interface ExtractedPackage {
 	texts: LicenseText[];
 }
 
-export interface DisplayPackage {
+interface DisplayPackage {
 	name: string;
 	versions: string[];
 	/** 版ごとに式が違えば ` / ` で並べる。 */
@@ -213,4 +216,13 @@ export function repositoryUrl(repository: unknown): string | null {
 		// ホストを書かない書き方は GitHub を指す (npm の決まり)。
 		.replace(/^(?![a-z]+:\/\/)([\w.-]+\/[\w.-]+)$/, 'https://github.com/$1');
 	return /^https?:\/\//.test(url) ? url : null;
+}
+
+/** ライセンスのファイルを名前順に読む。シンボリックリンクも含める。 */
+export function readLicenseFiles(dir: string): { name: string; text: string }[] {
+	return readdirSync(dir, { withFileTypes: true })
+		.filter((entry) => !entry.isDirectory() && isLicenseFileName(entry.name))
+		.map((entry) => entry.name)
+		.sort()
+		.map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }));
 }

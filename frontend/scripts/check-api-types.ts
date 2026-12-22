@@ -15,9 +15,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REPO_ROOT } from './repo-paths.ts';
+import { FRONTEND_DIR, REPO_ROOT } from './repo-paths.ts';
 
-const frontendDir = join(REPO_ROOT, 'frontend');
 const tmp = mkdtempSync(join(tmpdir(), 'bp-carnet-api-types-'));
 // try/finally ではなく exit イベントで消す。process.exit() は finally を実行しないため
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
@@ -58,8 +57,8 @@ writeFileSync(tmpOpenapi, openapi);
 // pnpm 経由ではなく CLI の実体を node で直接叩く。Windows の `pnpm`・
 // `node_modules/.bin/*` は .cmd で、execFileSync では shell 無しに実行できないため。
 const tmpSchema = join(tmp, 'schema.d.ts');
-const cli = join(frontendDir, 'node_modules', 'openapi-typescript', 'bin', 'cli.js');
-generate(process.execPath, [cli, tmpOpenapi, '-o', tmpSchema], frontendDir);
+const cli = join(FRONTEND_DIR, 'node_modules', 'openapi-typescript', 'bin', 'cli.js');
+generate(process.execPath, [cli, tmpOpenapi, '-o', tmpSchema], FRONTEND_DIR);
 
 const stale = [
 	staleOrNull('openapi.json', openapi),

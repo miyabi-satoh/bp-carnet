@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { ja } from '../helpers';
+import { escapeRegExp, ja } from '../helpers';
 
 /** 期間の切り替え (period-nav.svelte)。ホーム画面とレポートで共通。 */
 export class PeriodNav {
@@ -35,7 +35,9 @@ export class PeriodNav {
 	}
 
 	private oneOf(...names: string[]): Locator {
-		return this.page.getByRole('button', { name: new RegExp(`^(${names.join('|')})$`) });
+		return this.page.getByRole('button', {
+			name: new RegExp(`^(${names.map(escapeRegExp).join('|')})$`)
+		});
 	}
 
 	/** 週の表示中の期間のラベル。押すと今週を表示する。 */
@@ -50,7 +52,7 @@ export class PeriodNav {
 
 	/** 名前は「見えている期間、行き先」(例: `9月7日〜13日、今週を表示`)。期間の部分は問わない。 */
 	private jumpButton(message: string): Locator {
-		const suffix = message.replace('{period}', '');
+		const suffix = escapeRegExp(message.replace('{period}', ''));
 		return this.page.getByRole('button', { name: new RegExp(`${suffix}$`) });
 	}
 

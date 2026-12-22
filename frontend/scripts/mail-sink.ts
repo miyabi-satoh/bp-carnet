@@ -1,4 +1,4 @@
-// backend が送るメールを受け取る SMTP サーバー (e2e・`just spec` の使い捨ての backend と、`just dev-mail`)。
+// backend が送るメールを受け取る SMTP サーバー (e2e・`just app-e2e`・`just spec` の使い捨ての backend と、`just dev-mail`)。
 // `node scripts/mail-sink.ts <dir> <port>` で単体でも立てられる (`just dev-mail`。Ctrl-C で止める)。
 // 受け取ったメールは 1通ずつ JSON (`ReceivedMail`、→ e2e/mail-helpers.ts) にして `dir` に書き出す。
 // e2e の Playwright のテストは別のプロセスで動くため、ファイルで受け渡す。

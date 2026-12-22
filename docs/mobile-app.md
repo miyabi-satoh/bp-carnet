@@ -33,6 +33,7 @@
   - LINE のログイン: LINE SDK の画面 (LINE のアプリがないので Safari の画面) が出て、キャンセルで戻る。
   - Apple のサインイン: Apple Account にサインインしていないシミュレーターで、iOS がサインインを求め、閉じるとログインできなかった旨を出す。
   - 購入: App Store から価格が引け、購入の画面 (Apple Account へのサインイン) が出て、キャンセルしても確認のダイアログが残る。
+  - 購入の利用規約のリンクが Safari でサーバーのページを開く。
 - 承認と支払いは、外部のアカウントが必要なので通さない。backend は、ボタンが出るよう仮の値で Google・LINE・Apple とアプリ内課金を有効にする。
 - StoreKit のテスト用の設定 (`Products.storekit`) は使わない。`xcodebuild test` では効かず、本物の App Store に問い合わせることがある (Apple の開発者フォーラム 826971)。Xcode から手で動かすときの購入の確認に使う。
 

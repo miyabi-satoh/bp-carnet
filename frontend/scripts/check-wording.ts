@@ -7,9 +7,9 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { REPO_ROOT } from './repo-paths.ts';
+import { FRONTEND_DIR, REPO_ROOT } from './repo-paths.ts';
+import { blankHtmlComments } from './src-files.ts';
 
-const FRONTEND_DIR = join(REPO_ROOT, 'frontend');
 const HELP_DIR = join(FRONTEND_DIR, 'src', 'lib', 'help');
 
 const KANA_HAN = String.raw`\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー`;
@@ -66,9 +66,7 @@ function helpLines(): Line[] {
 		if (!entry.endsWith('.md')) continue;
 		const file = join(HELP_DIR, entry);
 		// HTML のコメント (`<!-- -->`) は画面に出ないので、空白に置き換えて行の番号を保つ。
-		const source = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, (comment) =>
-			comment.replace(/[^\n]/g, ' ')
-		);
+		const source = blankHtmlComments(readFileSync(file, 'utf8'));
 		source.split('\n').forEach((text, index) => {
 			// リンクの行き先 (`](/settings)`) と差し込み (`{m.xxx()}`) は文言ではない。
 			const wording = text.replace(/\]\([^)]*\)/g, ']').replace(/\{[^}]*\}/g, '');

@@ -79,9 +79,14 @@ export class PhotoPage {
 		return this.page.getByRole('button', { name: ja.photo_page_retake_button, exact: true });
 	}
 
+	/** 「別の写真を選択...」で `file` を選ぶ。 */
+	async chooseRetake(file: Parameters<typeof chooseFile>[2]): Promise<void> {
+		await chooseFile(this.page, this.retakeButton, file);
+	}
+
 	/** 「別の写真を選択...」で `file` を選び、読み取る。 */
 	async retake(file: Parameters<typeof chooseFile>[2]): Promise<void> {
-		await chooseFile(this.page, this.retakeButton, file);
+		await this.chooseRetake(file);
 		await this.readButton.click();
 	}
 

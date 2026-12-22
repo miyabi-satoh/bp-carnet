@@ -80,16 +80,12 @@ final class AppUITests: XCTestCase {
 
     func testPurchaseSheetCanBeCancelled() throws {
         try signInWithPassword()
-        element("ユーザーメニュー").tap()
-        element("設定").tap()
-        element("読み取りを購入...").tap()
+        openPurchaseDialog()
 
         // App Store から商品を引けると、価格が出て購入へ進める。
         let agree = element("同意して購入へ進む")
         XCTAssertTrue(agree.waitForExistence(timeout: 30), app.debugDescription)
-        let loaded = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"), object: query("価格を読み込んでいます..."))
-        XCTAssertEqual(XCTWaiter().wait(for: [loaded], timeout: 30), .completed, "App Store の価格が出ない")
+        XCTAssertEqual(waitUntilGone(query("価格を読み込んでいます..."), timeout: 30), .completed, "App Store の価格が出ない")
         agree.tap()
 
         // StoreKit の購入は、サインインしていないシミュレーターでは Apple Account へのサインインから始まる。
@@ -106,9 +102,7 @@ final class AppUITests: XCTestCase {
 
     func testPurchaseTermsOpenInSafari() throws {
         try signInWithPassword()
-        element("ユーザーメニュー").tap()
-        element("設定").tap()
-        element("読み取りを購入...").tap()
+        openPurchaseDialog()
 
         // 新しいタブで開くリンクは、アプリの画面 (capacitor://localhost) でなく、サーバーのページを Safari で開く。
         element("利用規約").tap()
@@ -118,6 +112,17 @@ final class AppUITests: XCTestCase {
         let heading = safari.webViews.firstMatch.descendants(matching: .any)["利用規約"].firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 30), "Safari が利用規約のページを開いていない\n\(safari.debugDescription)")
         app.activate()
+    }
+
+    private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval) -> XCTWaiter.Result {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter().wait(for: [gone], timeout: timeout)
+    }
+
+    private func openPurchaseDialog() {
+        element("ユーザーメニュー").tap()
+        element("設定").tap()
+        element("読み取りを購入...").tap()
     }
 
     // MARK: - 操作
@@ -143,8 +148,7 @@ final class AppUITests: XCTestCase {
             // 前のタップで閉じかけていれば、押さずに閉じるのを待つ。
             let target = alert.buttons[button]
             if target.exists { target.tap() }
-            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: alert)
-            if XCTWaiter().wait(for: [gone], timeout: 3) == .completed { return }
+            if waitUntilGone(alert, timeout: 3) == .completed { return }
         }
         XCTFail("通知が閉じない\n\(springboard.debugDescription)")
     }

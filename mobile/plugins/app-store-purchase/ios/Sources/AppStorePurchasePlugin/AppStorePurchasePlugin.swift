@@ -38,6 +38,14 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
         updates?.cancel()
     }
 
+    private func findProduct(_ productId: String, call: CAPPluginCall) async throws -> Product? {
+        guard let product = try await Product.products(for: [productId]).first else {
+            call.reject("商品が見つかりません", "NOT_FOUND")
+            return nil
+        }
+        return product
+    }
+
     /// 商品の表示用の価格 (`displayPrice`)。見つからなければ `NOT_FOUND` で失敗させる。
     @objc func product(_ call: CAPPluginCall) {
         guard let productId = call.getString("productId") else {
@@ -46,10 +54,7 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         Task {
             do {
-                guard let product = try await Product.products(for: [productId]).first else {
-                    call.reject("商品が見つかりません", "NOT_FOUND")
-                    return
-                }
+                guard let product = try await findProduct(productId, call: call) else { return }
                 call.resolve(["displayPrice": product.displayPrice])
             } catch {
                 call.reject(error.localizedDescription, nil, error)
@@ -68,10 +73,7 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         Task {
             do {
-                guard let product = try await Product.products(for: [productId]).first else {
-                    call.reject("商品が見つかりません", "NOT_FOUND")
-                    return
-                }
+                guard let product = try await findProduct(productId, call: call) else { return }
                 switch try await product.purchase(options: [.appAccountToken(token)]) {
                 case .success(let result):
                     let transaction = await keep(result)

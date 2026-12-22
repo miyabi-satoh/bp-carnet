@@ -9,12 +9,9 @@
 // 取りこぼしを埋めるため、内蔵リストに無い既知の非推奨プロパティを
 // SUPPLEMENTARY_DEPRECATED で補う。
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import stylelint from 'stylelint';
-import { REPO_ROOT } from './repo-paths.ts';
-
-const SRC_DIR = join(REPO_ROOT, 'frontend', 'src');
+import { srcFiles } from './src-files.ts';
 
 /** stylelint の property-no-deprecated にまだ収録されていない既知の非推奨プロパティ。
  * 新しく見つかったらここに足す。 */
@@ -24,20 +21,8 @@ const SUPPLEMENTARY_DEPRECATED: Record<string, string> = {
 
 type Problem = { file: string; property: string; message: string };
 
-function isExcludedPath(path: string): boolean {
-	// shadcn-svelte のレジストリ由来コンポーネントはプロジェクト側の改変対象外 (AGENTS.md)。
-	return path.includes(join('src', 'lib', 'components', 'ui'));
-}
-
-function collectFiles(dir: string, ext: string): string[] {
-	const files: string[] = [];
-	for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
-		if (!entry.isFile() || extname(entry.name) !== ext) continue;
-		const path = join(entry.parentPath, entry.name);
-		if (!isExcludedPath(path)) files.push(path);
-	}
-	return files;
-}
+// shadcn-svelte の部品はレジストリから取得するため検査しない。
+const ignored = ['lib/components/ui/'];
 
 // Tailwind 任意プロパティ構文: `[property-name:value]`。プロパティ名は CSS のカスタム
 // プロパティ以外は英小文字とハイフンのみなのでこの範囲に絞る。Tailwind のクラス文字列は
@@ -45,15 +30,14 @@ function collectFiles(dir: string, ext: string): string[] {
 // インデックスシグネチャ `[name: string]: unknown` 等を誤検出する)。
 const ARBITRARY_PROPERTY_RE = /\[([a-z-]+):[^\]]+\]/g;
 const arbitraryOccurrences: { file: string; property: string }[] = [];
-for (const file of collectFiles(SRC_DIR, '.svelte')) {
-	const text = readFileSync(file, 'utf8');
+for (const { absolute: file, source: text } of srcFiles(/\.svelte$/, ignored)) {
 	for (const match of text.matchAll(ARBITRARY_PROPERTY_RE)) {
 		arbitraryOccurrences.push({ file, property: match[1] });
 	}
 }
 const uniqueArbitraryProps = [...new Set(arbitraryOccurrences.map((o) => o.property))];
 
-const cssFiles = collectFiles(SRC_DIR, '.css');
+const cssFiles = [...srcFiles(/\.css$/, ignored)].map(({ absolute }) => absolute);
 
 async function checkStylelintBuiltinList(): Promise<Problem[]> {
 	const problems: Problem[] = [];

@@ -2,7 +2,11 @@
 // 同意の文は LINE・Google・Apple のボタンにも掛かるので、使う構成を `/auth/providers` の応答を差し替えて確かめる。
 // 同意が記録されることは backend の結合テスト (tests/api/) で確かめる。
 import type { BrowserContext } from '@playwright/test';
-import { AUTH_PROVIDERS_WITH_APPLE, mockAuthProviders } from './auth-mocks';
+import {
+	AUTH_PROVIDERS_WITH_APPLE,
+	mockAuthProviders,
+	mockAuthProvidersUnavailable
+} from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { consentText, isAbove, ja } from './helpers';
 import { LegalPage } from './pages/legal-page';
@@ -87,7 +91,7 @@ test.describe('本番の構成', () => {
 });
 
 test('構成を問い合わせられなくても、規約のページは本文を出す', async ({ page }) => {
-	await page.route('**/api/v1/auth/providers', (route) => route.fulfill({ status: 503 }));
+	await mockAuthProvidersUnavailable(page);
 	await page.goto('/privacy');
 
 	await expect(new LegalPage(page).body).toBeVisible();
