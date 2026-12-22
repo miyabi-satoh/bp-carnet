@@ -124,8 +124,8 @@
 			</div>
 			<div class="flex items-center gap-2">
 				<ModeToggle />
-				<!-- アバターのトリガーからログアウト・個人設定を開く。アカウント削除は
-			     すぐ押せる場所に置かず、設定画面の中だけにする。 -->
+				<!-- アバターのトリガーからログアウト・個人設定を開く。アカウント削除はすぐ押せる場所に置かず、
+				     設定画面の中だけにする。 -->
 				<DropdownMenu.Root>
 					<WithTooltip label={m.layout_user_menu_label()}>
 						{#snippet children(tooltipProps)}
@@ -161,8 +161,8 @@
 							<CircleQuestionMarkIcon />
 							{m.help_title()}
 						</DropdownMenu.Item>
-						<!-- 管理画面の入口はここだけ (設定画面には置かない)。全画面から届き、管理者以外には
-					     そもそも出さないため (docs/authentication.md)。 -->
+						<!-- 管理画面の入口はここだけ (設定画面には置かない)。全画面から届き、管理者以外にはそもそも
+						     出さないため (docs/authentication.md)。 -->
 						{#if page.data.user?.role === 'admin'}
 							<DropdownMenu.Item onclick={() => goto(resolve('admin/users'))}>
 								<UsersIcon />

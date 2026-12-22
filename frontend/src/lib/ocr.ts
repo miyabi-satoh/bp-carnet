@@ -68,27 +68,23 @@ export const PHOTO_FILE_ACCEPT = 'image/*';
 /** ホーム画面で選んだ、写真で記録のページへ渡す写真。 */
 export const photoFileHandoff = createFileHandoff('/record/photo');
 
-/** `GET /api/v1/ocr/status` — 未ログイン以外は失敗させない。取得できなければ、有効かは `null`
- * (分からない)、買い足しは出さない扱いにする (通信エラー等で誤って買い足しの導線を出さないため)。
+/** 状態が分からないときの値 (取得する前・取得できなかったとき)。分からないものは出さない側にそろえる
+ * (通信エラー等で誤って買い足しの導線を出さないため)。 */
+export const UNKNOWN_OCR_STATUS: Readonly<OcrStatus> = {
+	enabled: null,
+	quotas: null,
+	quotaLow: false,
+	topupAvailable: false,
+	consented: null
+};
+
+/** `GET /api/v1/ocr/status` — 未ログイン以外は失敗させない。取得できなければ `UNKNOWN_OCR_STATUS` を返す。
  * 無効なら、枠の残りも買い足しも意味を持たないので、出さない値にそろえる (サーバーは無効でも枠を返す)。 */
 export async function fetchOcrStatus(): Promise<OcrStatus> {
 	const result = await unwrapRequest(client.GET('/api/v1/ocr/status'));
-	if (!result.ok)
-		return {
-			enabled: null,
-			quotas: null,
-			quotaLow: false,
-			topupAvailable: false,
-			consented: null
-		};
+	if (!result.ok) return { ...UNKNOWN_OCR_STATUS };
 	if (!result.data.enabled)
-		return {
-			enabled: false,
-			quotas: null,
-			quotaLow: false,
-			topupAvailable: false,
-			consented: result.data.consented
-		};
+		return { ...UNKNOWN_OCR_STATUS, enabled: false, consented: result.data.consented };
 	return {
 		enabled: result.data.enabled,
 		quotas: result.data.quotas ?? null,
@@ -110,7 +106,7 @@ export function withdrawOcrConsent(): Promise<ApiResult> {
 }
 
 /** 写真の読み取りの失敗。`blocked` は、写真を選び直しても読み取れない失敗
- * (枠を使い切った、読み取りが無効)。このとき画面は「もう一度」を出さない (docs/mobile-app.md)。 */
+ * (枠を使い切った、読み取りが無効)。このとき画面は「もう一度」を出さない。 */
 export type PhotoReadFailure = ApiFailure & { blocked: boolean };
 
 /** 写真を Gemini に送って血圧計液晶の読み取りを依頼する。アップロード前にブラウザ側で
@@ -193,7 +189,7 @@ export function memoRowStatus(row: MemoRow): ImportRowStatus {
 }
 
 /** 手書きメモの行に添える「何をすればよいか」の文。仮の時刻を振ったことはここでは伝えない
- * (全行に並んで邪魔になるため。シートを開いたときだけ出す、docs/ocr.md)。 */
+ * (全行に並んで邪魔になるため。シートを開いたときだけ出す)。 */
 export function memoRowNote(row: MemoRow): string | undefined {
 	if (row.measuredOnDate === '') return m.import_rows_note_date_unread();
 	if (row.rowError) return row.rowError;
@@ -204,7 +200,7 @@ export function memoRowNote(row: MemoRow): string | undefined {
 /** 手書きメモの "MM-DD" を、今日 (個人設定のタイムゾーンでの日付) を基準に年を補完した "YYYY-MM-DD" に変換する。
  * 手書きメモには年が書かれないことが多いため今年と仮定するが、それだと未来日になって
  * しまう場合 (例: 昨年12月分のメモを年明けに読み込んだ) は 1 年前だったとみなす。
- * 古い手帳なら、一覧の「年」の欄で直してもらう (`shiftMemoRowsYear`、docs/ocr.md)。
+ * 古い手帳なら、一覧の「年」の欄で直してもらう (`shiftMemoRowsYear`)。
  * "MM-DD" として解釈できない場合、または今年・去年のどちらとしても実在しない日付
  * (OCR誤読による "02-31" 等) の場合は空にする。行は「要確認」になり、日付を入れてもらう
  * (今日にすると、読めなかったことに気づかないまま今日の記録として取り込まれるため)。 */
@@ -245,7 +241,7 @@ export function memoRowsYear(rows: readonly MemoRow[]): number | null {
 	return year;
 }
 
-/** 手書きメモの行の年を、「年」の欄で選んだ年に合わせてずらす (docs/ocr.md)。1ページの行は続いた日付なので、
+/** 手書きメモの行の年を、「年」の欄で選んだ年に合わせてずらす。1ページの行は続いた日付なので、
  * アプリが決めた日付の行をすべて同じ年数だけずらす (12月から1月へまたぐページも、またいだまま移る)。
  * ずらした先に無い日付 (うるう日) は、そのまま出して「要確認」にする。 */
 export function shiftMemoRowsYear(rows: MemoRow[], year: number): void {
@@ -305,7 +301,7 @@ export function memoRowsFromReadings(
 	return rows;
 }
 
-/** 読み直しで置き換えられる既存の記録から、メモを行に引き継ぐ (docs/ocr.md)。
+/** 読み直しで置き換えられる既存の記録から、メモを行に引き継ぐ。
  * 同じ日・同じ朝/夜の枠で収縮期・拡張期が一致する記録があれば、そのメモで行のメモを上書きする
  * (手帳から読み取った文章より、画面から書いたメモを優先する)。記録1件は1行にだけ引き継ぎ、
  * 時刻まで一致する記録を先に対応づける。メモの無い記録は対象にしない。

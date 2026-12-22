@@ -1,5 +1,5 @@
 // 設定画面の「このアプリについて」。
-import { mockAuthProviders } from './auth-mocks';
+import { mockAuthProviders, mockAuthProvidersUnavailable } from './auth-mocks';
 import { test, expect } from './fixtures';
 import { ja } from './helpers';
 import { SettingsPage } from './pages/settings-page';
@@ -24,7 +24,7 @@ test('使い方・規約・プライバシーポリシー・第三者のソフ�
 });
 
 test('問い合わせ先を問い合わせられなければ、問い合わせ先の行だけを出さない', async ({ page }) => {
-	await page.route('**/api/v1/auth/providers', (route) => route.fulfill({ status: 503 }));
+	await mockAuthProvidersUnavailable(page);
 	const settings = new SettingsPage(page);
 	await settings.open();
 

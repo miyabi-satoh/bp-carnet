@@ -28,7 +28,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { EMPTY_OCR_ENV, startBackend } from './backend-process.ts';
+import { EMPTY_OCR_ENV, startBackend, INTERRUPT_SIGNALS } from './backend-process.ts';
 import { REPO_ROOT } from './repo-paths.ts';
 import { shots, VIEWPORTS, DEFAULT_VIEWPORTS, type ViewportName } from './shots.ts';
 
@@ -98,7 +98,7 @@ async function main(): Promise<void> {
 	// finallyを経由せず即座にプロセスを終了させるため、登録しないと一時起動したbackend
 	// プロセスが孤児化し、一時ディレクトリ(BP_CARNET_HOME)も残ってしまう
 	// (CIでのタイムアウトkillや親プロセス終了時のシグナル伝播で起こりうる)。
-	for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+	for (const signal of INTERRUPT_SIGNALS) {
 		process.on(signal, () => {
 			cleanup().finally(() => process.exit(130));
 		});

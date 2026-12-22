@@ -87,7 +87,7 @@ async fn admin_users_reports_per_user_state(pool: SqlitePool) {
 }
 
 /// `passwordUsable` は一覧の「パスワード再設定...」を出すかの判断に使われるため、
-/// Google 専用アカウントと ID/PW アカウントで値が分かれることを固定する。
+/// 外部のログインだけで使うアカウントと ID/PW アカウントで値が分かれることを固定する。
 #[sqlx::test]
 async fn admin_users_reports_whether_a_user_has_a_password(pool: SqlitePool) {
     insert_admin(&pool, "admin", "password").await;
@@ -521,7 +521,7 @@ async fn reset_password_cuts_off_every_session_of_the_target(pool: SqlitePool) {
     assert_eq!(admin_session.status(), StatusCode::OK);
 }
 
-/// パスワードを持たないユーザー (Google 専用アカウント) には設定しない。新しく持たせるのは
+/// パスワードを持たないユーザー (外部のログインだけで使うアカウント) には設定しない。新しく持たせるのは
 /// 本人のメール確認が前提で、管理者が起点の再設定とは別の機能になる。
 #[sqlx::test]
 async fn reset_password_rejects_a_google_only_account(pool: SqlitePool) {

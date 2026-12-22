@@ -56,14 +56,14 @@ pub struct MeResponse {
     /// タイムゾーンが自動設定か。`true` なら、frontend はブラウザのタイムゾーンが `timezone` と違うときに
     /// `PUT /settings/detected-timezone` で揃える。
     timezone_auto: bool,
-    /// 表示名。Google ログインで取得したプロフィールの名前 (無ければ `null`)。
+    /// 表示名。外部のログイン (Google・LINE・Apple) で取得した名前 (無ければ `null`)。
     display_name: Option<String>,
-    /// プロフィール画像の URL。Google ログインで取得したものだけ (無ければ `null`)。
+    /// プロフィール画像の URL。Google・LINE のログインで取得したものだけ (無ければ `null`)。
     avatar_url: Option<String>,
     /// 権限。frontend は管理者向けの導線の表示可否をこれで判断する。
     role: Role,
-    /// ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。`false` (Google 専用
-    /// アカウント) では、設定画面に「パスワードを変更」の行を出さない。
+    /// ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。`false` (外部の
+    /// ログインだけで使うアカウント) では、設定画面に「パスワードを変更」の行を出さない。
     password_usable: bool,
     /// 連携している外部アカウント。設定画面の「ログイン方法」に並べる。
     linked_providers: Vec<Provider>,
@@ -574,7 +574,7 @@ struct CallbackParams {
     #[serde(default)]
     state: Option<String>,
     /// ユーザーが同意画面でキャンセルした場合等に付く (例: Google の `access_denied`、
-    /// LINE の `ACCESS_DENIED`)。値の中身は使わず、有無だけを見る。
+    /// LINE の `ACCESS_DENIED`)。キャンセルを表す値なら、失敗と分けて扱う。
     #[serde(default)]
     error: Option<String>,
 }
@@ -653,7 +653,7 @@ fn callback_response(
 #[utoipa::path(
     get,
     path = "/auth/google/callback",
-    responses((status = 303, description = "ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト")),
+    responses((status = 303, description = "ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト")),
 )]
 async fn google_callback(
     State(state): State<AppState>,
@@ -667,7 +667,6 @@ async fn google_callback(
 }
 
 /// `google_callback` 本体。`&'static str` はフロントエンドに渡す `oauthError` コード。
-/// 成功時の `bool` は、このログインで削除予約を取り消したかどうか。
 async fn handle_google_callback(
     state: &AppState,
     session: &Session,
@@ -693,9 +692,9 @@ async fn handle_google_callback(
         client_ip,
         &account,
         &RevocationTokens::default(),
+        &next,
     )
     .await
-    .map(|outcome| outcome.with_next(&next))
 }
 
 /// `google_account` が断った理由。ウェブはログイン画面へ戻すときのコードに、アプリは `AppError` に換える。
@@ -750,7 +749,7 @@ pub(super) async fn google_account(
 #[utoipa::path(
     get,
     path = "/auth/line/callback",
-    responses((status = 303, description = "ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト")),
+    responses((status = 303, description = "ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト")),
 )]
 async fn line_callback(
     State(state): State<AppState>,
@@ -808,9 +807,9 @@ async fn handle_line_callback(
         client_ip,
         &account,
         &revocation_tokens,
+        &next,
     )
     .await
-    .map(|outcome| outcome.with_next(&next))
 }
 
 /// LINE の ID トークンを確かめ、ログインする人のアカウントを得る。ウェブとアプリ (docs/mobile-app.md)
@@ -839,7 +838,7 @@ pub(super) async fn line_account(
     post,
     path = "/auth/apple/callback",
     request_body(content = AppleCallbackForm, content_type = "application/x-www-form-urlencoded"),
-    responses((status = 303, description = "ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト")),
+    responses((status = 303, description = "ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト")),
 )]
 async fn apple_callback(
     State(state): State<AppState>,
@@ -916,9 +915,9 @@ async fn handle_apple_callback(
         client_ip,
         &account,
         &revocation_tokens,
+        &next,
     )
     .await
-    .map(|outcome| outcome.with_next(&next))
 }
 
 /// Apple の認可コードを引き換え、ログインする人のアカウントと、連携の取り消しに使うトークンを得る。
@@ -1004,16 +1003,6 @@ struct WebLoginOutcome {
     next: Option<String>,
 }
 
-impl WebLoginOutcome {
-    /// ログインを始めたときに state の Cookie に入れた `next` ([`pack_next`]) を載せる。
-    fn with_next(self, packed: &str) -> Self {
-        Self {
-            next: unpack_next(packed),
-            ..self
-        }
-    }
-}
-
 /// Google・LINE・Apple のコールバックの最後の処理。ログインしてよい利用者を決め、ログインを残して、
 /// セッションを確立する。
 async fn complete_web_login(
@@ -1023,6 +1012,7 @@ async fn complete_web_login(
     client_ip: Option<std::net::IpAddr>,
     account: &ExternalAccount,
     revocation_tokens: &RevocationTokens,
+    next: &str,
 ) -> Result<WebLoginOutcome, &'static str> {
     let failed = CallbackErrors::of(account.provider).failed;
     let attempt = Attempt {
@@ -1056,7 +1046,7 @@ async fn complete_web_login(
     Ok(WebLoginOutcome {
         deletion_cancelled: user.deletion_cancelled,
         device_cookie: web_login.device_cookie,
-        next: None,
+        next: unpack_next(next),
     })
 }
 

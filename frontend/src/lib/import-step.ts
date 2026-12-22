@@ -1,7 +1,7 @@
 import { page } from '$app/state';
 import { pushPageState, replacePageState } from '#lib/shallow-history.js';
 
-// 「編集 → 取り込み内容の確認」の2段階のページ (CSV の取り込みのページ・写真で記録のページ) で
+// 「編集 → 取り込み内容の確認」の2段階のページ (ファイルの取り込みのページ・写真で記録のページ) で
 // 共通の、確認の段階を履歴に積む扱い。
 
 /** 確認の段階へ進んだ履歴か。 */

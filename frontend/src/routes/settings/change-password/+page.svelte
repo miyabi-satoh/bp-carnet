@@ -5,6 +5,7 @@
 	import { cn } from '#lib/utils.js';
 	import { PAGE_CLASS } from '#lib/styles.js';
 	import * as Field from '#lib/components/ui/field/index.js';
+	import CurrentPasswordField from '#lib/components/current-password-field.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
@@ -12,10 +13,8 @@
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import PageResult from '#lib/components/page-result.svelte';
-	import PasswordInput from '#lib/components/password-input.svelte';
 	import { NewPasswordState } from '#lib/new-password.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
-	import RequiredMark from '#lib/components/required-mark.svelte';
 
 	const passwordForm = new NewPasswordState();
 
@@ -68,17 +67,7 @@
 		<div class="rounded-lg raised bg-card p-6">
 			<form onsubmit={handleSubmit}>
 				<Field.FieldGroup class="gap-3.5">
-					<Field.Field>
-						<Field.FieldLabel for="current-password">
-							{m.settings_change_password_current_label()}<RequiredMark />
-						</Field.FieldLabel>
-						<PasswordInput
-							id="current-password"
-							autocomplete="current-password"
-							bind:value={currentPassword}
-							required
-						/>
-					</Field.Field>
+					<CurrentPasswordField bind:value={currentPassword} />
 					<NewPasswordFields
 						policy={passwordForm.policy}
 						passwordLabel={m.common_new_password_label()}

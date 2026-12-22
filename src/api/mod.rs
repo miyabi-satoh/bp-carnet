@@ -48,8 +48,7 @@ async fn validate_new_user(
     username: &str,
     password: String,
 ) -> Result<(String, String), AppError> {
-    // 保存される形で検証する。正規化で変わるのは大文字小文字だけだが、検証と保存で
-    // 見ている文字列がずれないようにしておく。
+    // 検証と保存で見ている文字列がずれないよう、保存される形で検証する。
     let username = crate::auth::normalize_username(username);
     validation::validate_username(&username).map_err(username_error)?;
     crate::auth::validate_password(&state.password, &password)?;

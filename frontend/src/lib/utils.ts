@@ -27,12 +27,9 @@ export function parseOptionalStrictInt(raw: string): number | undefined | null {
 	return parseStrictInt(raw);
 }
 
-/** 隠れたファイル入力のピッカーを開く。同じファイルを続けて選んでも change が発火するよう、
- * 開く前に value をリセットする。 */
-export function openFilePicker(input: HTMLInputElement | null): void {
-	if (!input) return;
-	input.value = '';
-	input.click();
+/** 2桁に満たない数の前を 0 で埋める (日付・時刻の書式に使う)。 */
+export function pad2(n: number | string): string {
+	return String(n).padStart(2, '0');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

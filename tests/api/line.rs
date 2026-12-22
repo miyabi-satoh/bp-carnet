@@ -297,16 +297,25 @@ async fn line_callback_does_not_link_a_frozen_account(pool: SqlitePool) {
     assert_eq!(count_identities(&pool, LoginProvider::Line, None).await, 0);
 }
 
-#[sqlx::test]
-async fn line_callback_cancels_a_scheduled_deletion(pool: SqlitePool) {
-    let mock = start_line_mock(line_id_token("U1", Some("scheduled@example.com"))).await;
+/// LINE でログインしたことがあり、`scheduled_at` に削除を予約したユーザーを用意する。
+async fn line_user_scheduled_for_deletion(
+    pool: &SqlitePool,
+    email: &str,
+    scheduled_at: &str,
+) -> (LineMock, Router) {
+    let mock = start_line_mock(line_id_token("U1", Some(email))).await;
     let app = test_app_with_line_login(pool.clone(), &mock).await;
     run_login_flow(&app, LoginProvider::Line).await;
-    set_deletion_scheduled(
+    set_deletion_scheduled(pool, email, scheduled_at, "user").await;
+    (mock, app)
+}
+
+#[sqlx::test]
+async fn line_callback_cancels_a_scheduled_deletion(pool: SqlitePool) {
+    let (_, app) = line_user_scheduled_for_deletion(
         &pool,
         "scheduled@example.com",
         "2100-01-01T00:00:00.000Z",
-        "user",
     )
     .await;
 
@@ -323,24 +332,11 @@ async fn line_callback_cancels_a_scheduled_deletion(pool: SqlitePool) {
 /// アクセストークンを取り直し、ステートレスチャネルアクセストークンを添えて送る。
 #[sqlx::test]
 async fn purge_revokes_the_line_link_before_deleting(pool: SqlitePool) {
-    let mock = start_line_mock(line_id_token("U1", Some("leaving@example.com"))).await;
-    let app = test_app_with_line_login(pool.clone(), &mock).await;
-    run_login_flow(&app, LoginProvider::Line).await;
-    set_deletion_scheduled(
-        &pool,
-        "leaving@example.com",
-        "2000-01-01T00:00:00.000Z",
-        "user",
-    )
-    .await;
+    let (mock, _) =
+        line_user_scheduled_for_deletion(&pool, "leaving@example.com", "2000-01-01T00:00:00.000Z")
+            .await;
 
-    let deleted = bp_carnet::account::purge_expired(
-        &pool,
-        &line_client(&mock),
-        &AppleLoginClient::disabled(),
-    )
-    .await
-    .expect("物理削除できるはず");
+    let deleted = purge_with_line(&pool, &mock).await;
 
     assert_eq!(deleted, 1);
     assert_eq!(count_users(&pool).await, 0);
@@ -375,28 +371,15 @@ async fn purge_revokes_the_line_link_before_deleting(pool: SqlitePool) {
 /// 取り消せなくても (トークンの期限切れ等)、アカウントの削除は止めない。
 #[sqlx::test]
 async fn purge_deletes_even_when_the_line_link_cannot_be_revoked(pool: SqlitePool) {
-    let mock = start_line_mock(line_id_token("U1", Some("leaving@example.com"))).await;
-    let app = test_app_with_line_login(pool.clone(), &mock).await;
-    run_login_flow(&app, LoginProvider::Line).await;
-    set_deletion_scheduled(
-        &pool,
-        "leaving@example.com",
-        "2000-01-01T00:00:00.000Z",
-        "user",
-    )
-    .await;
+    let (mock, _) =
+        line_user_scheduled_for_deletion(&pool, "leaving@example.com", "2000-01-01T00:00:00.000Z")
+            .await;
     *mock
         .deauthorize_status
         .lock()
         .expect("mutex lock should not be poisoned") = StatusCode::BAD_REQUEST;
 
-    let deleted = bp_carnet::account::purge_expired(
-        &pool,
-        &line_client(&mock),
-        &AppleLoginClient::disabled(),
-    )
-    .await
-    .expect("物理削除できるはず");
+    let deleted = purge_with_line(&pool, &mock).await;
 
     assert_eq!(deleted, 1);
     assert_eq!(count_users(&pool).await, 0);
@@ -405,24 +388,11 @@ async fn purge_deletes_even_when_the_line_link_cannot_be_revoked(pool: SqlitePoo
 /// 猶予期間中のアカウントは、連携も取り消さない。
 #[sqlx::test]
 async fn purge_leaves_the_line_link_of_an_account_in_the_grace_period(pool: SqlitePool) {
-    let mock = start_line_mock(line_id_token("U1", Some("staying@example.com"))).await;
-    let app = test_app_with_line_login(pool.clone(), &mock).await;
-    run_login_flow(&app, LoginProvider::Line).await;
-    set_deletion_scheduled(
-        &pool,
-        "staying@example.com",
-        "2100-01-01T00:00:00.000Z",
-        "user",
-    )
-    .await;
+    let (mock, _) =
+        line_user_scheduled_for_deletion(&pool, "staying@example.com", "2100-01-01T00:00:00.000Z")
+            .await;
 
-    let deleted = bp_carnet::account::purge_expired(
-        &pool,
-        &line_client(&mock),
-        &AppleLoginClient::disabled(),
-    )
-    .await
-    .expect("物理削除できるはず");
+    let deleted = purge_with_line(&pool, &mock).await;
 
     assert_eq!(deleted, 0);
     assert!(

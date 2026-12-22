@@ -3,6 +3,7 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { ADMIN_STORAGE_STATE } from './e2e/auth';
 import { KEEP_DATA } from './e2e/kept-data';
+import { HELP_SHOTS_ENABLED } from './e2e/help-shots';
 
 // e2eはSvelteKitのSPAビルド単体ではなく、backend(/api/v1)込みのbp-carnetに対して行う。
 // backendの起動方法は複数ある(release exe・`just dev-backend`・`just e2e-local`の一時起動・
@@ -81,7 +82,7 @@ export default defineConfig({
 		// 使い方の手順の画像 (→ e2e/help-shots.ts) はライトテーマで撮る。グラフは
 		// 「視差効果を減らす」が無効だと描画をアニメーションするため、途中の状態を撮らないよう有効にする。
 		// 日時の入力欄の書式は `locale` ではなくブラウザ自体の表示言語で決まるため、起動時に日本語にする。
-		...(process.env.E2E_HELP_SHOTS === '1'
+		...(HELP_SHOTS_ENABLED
 			? {
 					colorScheme: 'light' as const,
 					reducedMotion: 'reduce' as const,

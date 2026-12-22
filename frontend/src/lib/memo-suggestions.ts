@@ -1,9 +1,8 @@
 // メモの候補。過去のメモを「、」で区切った言葉を、直近の期間でよく使う順に並べ、
 // メモ欄の下にチップで出す。タップすると「、」を挟んで後ろに足す。
 
-import { client } from '#lib/api/client.js';
-import { unwrapRequest } from '#lib/api/errors.js';
 import { formatDateOnly, localToday } from '#lib/period.js';
+import { fetchRecords } from '#lib/records.js';
 
 /** メモの言葉の区切り。候補を足すときにも挟む。 */
 const MEMO_SEPARATOR = '、';
@@ -83,10 +82,6 @@ export async function fetchMemoPhrases(timeZone: string): Promise<string[]> {
 	const today = localToday(timeZone);
 	const from = new Date(today);
 	from.setDate(from.getDate() - (MEMO_SUGGESTION_DAYS - 1));
-	const result = await unwrapRequest(
-		client.GET('/api/v1/records', {
-			params: { query: { from: formatDateOnly(from), to: formatDateOnly(today) } }
-		})
-	);
+	const result = await fetchRecords({ from: formatDateOnly(from), to: formatDateOnly(today) });
 	return result.ok ? rankMemoPhrases(result.data) : [];
 }

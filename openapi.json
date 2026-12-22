@@ -172,7 +172,7 @@
     "/api/v1/account/password": {
       "put": {
         "summary": "自分のパスワードを変更する (docs/authentication.md)。",
-        "description": "Google 専用アカウントには絶対に一致しないハッシュが入っているため、現在のパスワードの\n照合で必ず弾かれる。この経路を特別扱いする必要は無い。\n\n変更すると、この端末以外のセッションは無効になる (docs/authentication.md)。乗っ取りを疑って\n変更したときに、奪われたセッションがそのまま残らないようにするため。操作した本人は\n続けて使えるよう、この端末のセッションだけ新しい世代に更新する。",
+        "description": "外部のログインだけで使うアカウントには絶対に一致しないハッシュが入っているため、現在のパスワードの\n照合で必ず弾かれる。この経路を特別扱いする必要は無い。\n\n変更すると、この端末以外のセッションは無効になる (docs/authentication.md)。乗っ取りを疑って\n変更したときに、奪われたセッションがそのまま残らないようにするため。操作した本人は\n続けて使えるよう、この端末のセッションだけ新しい世代に更新する。",
         "operationId": "change_password",
         "requestBody": {
           "content": {
@@ -790,7 +790,7 @@
     "/api/v1/admin/users/{id}/password": {
       "put": {
         "summary": "ユーザーのパスワードを再設定する (docs/authentication.md)。",
-        "description": "対象のセッションはすべて断たれる (docs/authentication.md)。本人による変更と違い操作しているのは別人なので、\n生き残らせるセッションが無い。\n\n再設定できないのは次の2つ。\n\n- 自分自身。本人の変更 (`PUT /account/password`) は現在のパスワードの照合を通すので、\n  セッションだけを奪った相手にこちらを迂回路として使わせない\n- パスワードを持たないユーザー (Google 専用アカウント)。新しく持たせるのは、同じく\n  セッションだけを奪った相手に ID/PW ログインの経路を作らせないため本人のメール確認が\n  前提で、管理者が起点の再設定とは別の機能になる",
+        "description": "対象のセッションはすべて断たれる (docs/authentication.md)。本人による変更と違い操作しているのは別人なので、\n生き残らせるセッションが無い。\n\n再設定できないのは次の2つ。\n\n- 自分自身。本人の変更 (`PUT /account/password`) は現在のパスワードの照合を通すので、\n  セッションだけを奪った相手にこちらを迂回路として使わせない\n- パスワードを持たないユーザー (外部のログインだけで使うアカウント)。新しく持たせるのは、同じく\n  セッションだけを奪った相手に ID/PW ログインの経路を作らせないため本人のメール確認が\n  前提で、管理者が起点の再設定とは別の機能になる",
         "operationId": "reset_password",
         "parameters": [
           {
@@ -859,7 +859,7 @@
             }
           },
           "409": {
-            "description": "自分自身、または対象がパスワードを持たない (Google 専用アカウント)",
+            "description": "自分自身、または対象がパスワードを持たない (外部のログインだけで使うアカウント)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1568,7 +1568,7 @@
         },
         "responses": {
           "303": {
-            "description": "ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト"
+            "description": "ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト"
           }
         }
       }
@@ -1720,7 +1720,7 @@
         "operationId": "google_callback",
         "responses": {
           "303": {
-            "description": "ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト"
+            "description": "ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト"
           }
         }
       }
@@ -1753,7 +1753,7 @@
         "operationId": "line_callback",
         "responses": {
           "303": {
-            "description": "ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト"
+            "description": "ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト"
           }
         }
       }
@@ -3212,6 +3212,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "保存されているタイムゾーンが tzdb に存在しない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3995,7 +4005,7 @@
               "string",
               "null"
             ],
-            "description": "表示名 (Google ログインで取得したもの)。一覧では、あればこちらを見出しに使う。"
+            "description": "表示名 (外部のログインで取得したもの)。一覧では、あればこちらを見出しに使う。"
           },
           "frozen": {
             "type": "boolean"
@@ -4029,7 +4039,7 @@
           },
           "passwordUsable": {
             "type": "boolean",
-            "description": "ID/PW ログインに使えるパスワードを持つか。`false` (Google 専用アカウント) には\n管理者からパスワードを再設定できないため、一覧のボタンを出さない。"
+            "description": "ID/PW ログインに使えるパスワードを持つか。`false` (外部のログインだけで使うアカウント) には\n管理者からパスワードを再設定できないため、一覧のボタンを出さない。"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -4345,7 +4355,7 @@
               "string",
               "null"
             ],
-            "description": "ユーザーが同意画面でキャンセルした場合等に付く (例: Google の `access_denied`、\nLINE の `ACCESS_DENIED`)。値の中身は使わず、有無だけを見る。"
+            "description": "ユーザーが同意画面でキャンセルした場合等に付く (例: Google の `access_denied`、\nLINE の `ACCESS_DENIED`)。キャンセルを表す値なら、失敗と分けて扱う。"
           },
           "state": {
             "type": [
@@ -4493,7 +4503,7 @@
       },
       "CreateUserResponse": {
         "type": "object",
-        "description": "管理画面から作ったユーザー。ユーザーIDは保存される形 (小文字) を返す。",
+        "description": "管理画面から作ったユーザー。ユーザーIDは保存される形 (前後の空白を除いた小文字) を返す。",
         "required": [
           "id",
           "username"
@@ -4838,7 +4848,7 @@
               "string",
               "null"
             ],
-            "description": "プロフィール画像の URL。Google ログインで取得したものだけ (無ければ `null`)。"
+            "description": "プロフィール画像の URL。Google・LINE のログインで取得したものだけ (無ければ `null`)。"
           },
           "deletionOrigin": {
             "oneOf": [
@@ -4864,7 +4874,7 @@
               "string",
               "null"
             ],
-            "description": "表示名。Google ログインで取得したプロフィールの名前 (無ければ `null`)。"
+            "description": "表示名。外部のログイン (Google・LINE・Apple) で取得した名前 (無ければ `null`)。"
           },
           "id": {
             "type": "integer",
@@ -4879,7 +4889,7 @@
           },
           "passwordUsable": {
             "type": "boolean",
-            "description": "ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。`false` (Google 専用\nアカウント) では、設定画面に「パスワードを変更」の行を出さない。"
+            "description": "ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。`false` (外部の\nログインだけで使うアカウント) では、設定画面に「パスワードを変更」の行を出さない。"
           },
           "role": {
             "$ref": "#/components/schemas/Role",

@@ -21,9 +21,8 @@ import {
 	seedUser,
 	startBackend
 } from './backend-process.ts';
-import { REPO_ROOT } from './repo-paths.ts';
+import { FRONTEND_DIR, REPO_ROOT } from './repo-paths.ts';
 
-const FRONTEND_DIR = path.join(REPO_ROOT, 'frontend');
 const PROJECT = path.join(REPO_ROOT, 'mobile', 'ios', 'App', 'App.xcodeproj');
 const RESULT_BUNDLE = path.join(FRONTEND_DIR, 'test-results', 'ios.xcresult');
 
@@ -152,9 +151,7 @@ async function restorePublicBuild(): Promise<void> {
 		['run', 'build'],
 		['exec', 'cap', 'sync', 'ios']
 	]) {
-		const { code } = await exec('pnpm', args, { env });
-		if (stopRequested()) throw new Interrupted();
-		if (code !== 0) throw new Error(`pnpm ${args.join(' ')} が ${code} で終わった`);
+		await run('pnpm', args, env);
 	}
 }
 

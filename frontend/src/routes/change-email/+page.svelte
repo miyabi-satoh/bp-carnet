@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import { completeEmailChange, emailChangeTarget } from '#lib/auth.js';
+	import { emailLinkParams } from '#lib/email-link.svelte.js';
 	import AuthCard from '#lib/components/auth-card.svelte';
 	import AuthPageHeader from '#lib/components/auth-page-header.svelte';
 	import CenteredScreen from '#lib/components/centered-screen.svelte';
@@ -16,10 +16,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import MailIcon from '@lucide/svelte/icons/mail';
 
-	/** メールアドレスの変更のリンクに載っているトークン。この画面の間は変わらない。 */
-	const token = page.url.searchParams.get('token');
-	/** アプリから申し込んだリンクか (`app=1`)。済んだらホーム画面ではなく、アプリへ戻す。 */
-	const fromApp = page.url.searchParams.get('app') === '1';
+	const { token, fromApp } = emailLinkParams();
 
 	/** 変更先。`undefined` は問い合わせ中、`null` はリンクが使えない。 */
 	let newEmail = $state<string | null | undefined>(undefined);

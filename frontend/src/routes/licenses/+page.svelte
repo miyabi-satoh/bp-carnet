@@ -5,7 +5,7 @@
 	import { isNativeApp } from '#lib/native-app.js';
 	import NewTabLink from '#lib/components/new-tab-link.svelte';
 	import * as m from '#lib/paraglide/messages.js';
-	import { SECTION_TITLE_CLASS, PAGE_CLASS } from '#lib/styles.js';
+	import { LIST_CARD_CLASS, SECTION_TITLE_CLASS, PAGE_CLASS } from '#lib/styles.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { DisplayPackage, LicenseDisplay } from '../../../scripts/license-display';
@@ -44,7 +44,7 @@
 				<p class="text-sm text-muted-foreground">{m.licenses_unavailable()}</p>
 			{:else}
 				{@const list = section.list}
-				<ul class="divide-y overflow-hidden rounded-lg raised bg-card">
+				<ul class={LIST_CARD_CLASS}>
 					{#each list.packages as pkg (pkg.name)}
 						{@const key = `${section.key}:${pkg.name}`}
 						<li>
@@ -83,7 +83,7 @@
 											     置き場所を出す。リンクは開閉の summary の外に置く。中に置くと、押したときに
 											     開閉とリンクのどちらが働くかが紛らわしい。 -->
 											<p class="flex flex-wrap items-center gap-x-1 text-sm">
-												{m.licenses_source()}:
+												{m.licenses_source()}
 												<NewTabLink
 													href={pkg.repository}
 													rel="external noopener noreferrer"

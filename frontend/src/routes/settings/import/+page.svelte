@@ -47,13 +47,14 @@
 	import { LeaveGuard } from '#lib/leave-guard.svelte.js';
 	import { holdReload } from '#lib/sw-update.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
-	import { openFilePicker } from '#lib/utils.js';
+	import { FOOTER_PRIMARY_CLASS } from '#lib/styles.js';
 	import {
 		fetchPeriodThresholds,
 		DEFAULT_PERIOD_THRESHOLDS,
 		type PeriodThresholds
 	} from '#lib/settings.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import FilePicker from '#lib/components/file-picker.svelte';
 	import FileReadConsentDialog from '#lib/components/file-read-consent-dialog.svelte';
 	import ImportRows from '#lib/components/import-rows.svelte';
 	import ImportPreview from '#lib/components/import-preview.svelte';
@@ -84,7 +85,7 @@
 	 * 取り込みのページを履歴に残さない。 */
 	let fromSettings = false;
 
-	let fileInput = $state<HTMLInputElement | null>(null);
+	let filePicker = $state<ReturnType<typeof FilePicker> | null>(null);
 
 	let consentDialog = $state<ReturnType<typeof FileReadConsentDialog> | null>(null);
 	/** 同意を待っている読み取り。同意したら実行し、断ったら捨てる。 */
@@ -123,12 +124,7 @@
 	});
 
 	function pickFile() {
-		openFilePicker(fileInput);
-	}
-
-	function handleFileChange(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (file) load(file);
+		filePicker?.show();
 	}
 
 	/** 行の状態。PDF から読み取った行は、読み取りの自信も見る (写真の手帳の読み取りと同じ)。 */
@@ -319,13 +315,7 @@
 	}
 </script>
 
-<input
-	bind:this={fileInput}
-	type="file"
-	accept={IMPORT_FILE_ACCEPT}
-	class="hidden"
-	onchange={handleFileChange}
-/>
+<FilePicker bind:this={filePicker} accept={IMPORT_FILE_ACCEPT} onpick={load} />
 
 <!-- ファイルを選ぶ前後で続けて使うので、見出しは設定画面と同じ PageHeader にし、
      下端のボタンの帯を画面の下に留める。 -->
@@ -352,7 +342,7 @@
 		<div class="flex flex-1 flex-col gap-4 px-5 pb-5">
 			{#if stage === 'pick'}
 				<p class="text-sm leading-relaxed text-muted-foreground">
-					{m.import_description()}
+					{m.import_page_description()}
 				</p>
 				<Button type="button" onclick={pickFile}>{m.import_page_pick_file_button()}</Button>
 			{:else if stage === 'reading'}
@@ -381,7 +371,7 @@
 
 				<Button
 					type="button"
-					class="flex-1 shadow-soft dark:shadow-none"
+					class={['flex-1', FOOTER_PRIMARY_CLASS]}
 					disabled={range === null}
 					onclick={pushPreviewStep}
 				>

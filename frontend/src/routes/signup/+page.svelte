@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { fetchAuthProviders, type LoadFailure, requestSignup } from '#lib/auth.js';
+	import { requestSignup } from '#lib/auth.js';
+	import { AuthProvidersState } from '#lib/auth-providers.svelte.js';
 	import AuthPageHeader from '#lib/components/auth-page-header.svelte';
 	import BackToLoginLink from '#lib/components/back-to-login-link.svelte';
 	import BetaNotice from '#lib/components/beta-notice.svelte';
@@ -13,26 +14,10 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import MailIcon from '@lucide/svelte/icons/mail';
 
-	/** 使えるログイン方式を問い合わせ終えたか。 */
-	let loaded = $state(false);
-	/** 「オープンβテスト中」の一文を出す構成か。 */
-	let betaNotice = $state(false);
-	/** 使えるログイン方式を問い合わせられなかった理由。あれば画面の代わりに「再試行」を出す。 */
-	let loadFailure = $state<LoadFailure | null>(null);
+	const authProviders = new AuthProvidersState();
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 
-	async function loadProviders() {
-		const result = await fetchAuthProviders();
-		if (!result.ok) {
-			loadFailure = result.failure;
-			return;
-		}
-		loadFailure = null;
-		betaNotice = result.data.betaNotice;
-		loaded = true;
-	}
-
-	onMount(loadProviders);
+	onMount(authProviders.load);
 
 	async function handleSubmit(email: string) {
 		const result = await requestSignup(email);
@@ -43,17 +28,17 @@
 	}
 </script>
 
-{#if loadFailure}
-	<LoadFailureScreen failure={loadFailure} onretry={loadProviders} />
+{#if authProviders.failure}
+	<LoadFailureScreen failure={authProviders.failure} onretry={authProviders.load} />
 {:else}
 	<!-- デザインに無い画面のため、ResetPassword と同じ組み方 (見出し + カード1枚) に揃える。 -->
 	<CenteredScreen>
 		<AuthPageHeader icon={MailIcon} title={m.signup_title()} />
 
-		{#if !loaded}
+		{#if authProviders.providers === null}
 			<LoadingIndicator />
 		{:else}
-			{#if betaNotice}
+			{#if authProviders.providers.betaNotice}
 				<BetaNotice />
 			{/if}
 			<EmailRequestForm
@@ -73,5 +58,5 @@
 	</CenteredScreen>
 {/if}
 
-<!-- 失敗の画面に替わっても、出しているお知らせ (Google・LINE・Apple のログインの失敗など) を消さない。 -->
+<!-- 登録の申し込みの失敗を出す。 -->
 <NoticeDialog bind:this={errorDialog} />

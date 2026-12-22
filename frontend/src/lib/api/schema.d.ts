@@ -80,7 +80,7 @@ export interface paths {
         get?: never;
         /**
          * 自分のパスワードを変更する (docs/authentication.md)。
-         * @description Google 専用アカウントには絶対に一致しないハッシュが入っているため、現在のパスワードの
+         * @description 外部のログインだけで使うアカウントには絶対に一致しないハッシュが入っているため、現在のパスワードの
          *     照合で必ず弾かれる。この経路を特別扱いする必要は無い。
          *
          *     変更すると、この端末以外のセッションは無効になる (docs/authentication.md)。乗っ取りを疑って
@@ -232,7 +232,7 @@ export interface paths {
          *
          *     - 自分自身。本人の変更 (`PUT /account/password`) は現在のパスワードの照合を通すので、
          *       セッションだけを奪った相手にこちらを迂回路として使わせない
-         *     - パスワードを持たないユーザー (Google 専用アカウント)。新しく持たせるのは、同じく
+         *     - パスワードを持たないユーザー (外部のログインだけで使うアカウント)。新しく持たせるのは、同じく
          *       セッションだけを奪った相手に ID/PW ログインの経路を作らせないため本人のメール確認が
          *       前提で、管理者が起点の再設定とは別の機能になる
          */
@@ -1187,7 +1187,7 @@ export interface components {
              * @example 2026-10-12T00:00:00.000Z
              */
             deletionScheduledAt?: string | null;
-            /** @description 表示名 (Google ログインで取得したもの)。一覧では、あればこちらを見出しに使う。 */
+            /** @description 表示名 (外部のログインで取得したもの)。一覧では、あればこちらを見出しに使う。 */
             displayName?: string | null;
             frozen: boolean;
             /** Format: int64 */
@@ -1214,7 +1214,7 @@ export interface components {
              */
             ocrSpentYen: number;
             /**
-             * @description ID/PW ログインに使えるパスワードを持つか。`false` (Google 専用アカウント) には
+             * @description ID/PW ログインに使えるパスワードを持つか。`false` (外部のログインだけで使うアカウント) には
              *     管理者からパスワードを再設定できないため、一覧のボタンを出さない。
              */
             passwordUsable: boolean;
@@ -1367,7 +1367,7 @@ export interface components {
             code?: string | null;
             /**
              * @description ユーザーが同意画面でキャンセルした場合等に付く (例: Google の `access_denied`、
-             *     LINE の `ACCESS_DENIED`)。値の中身は使わず、有無だけを見る。
+             *     LINE の `ACCESS_DENIED`)。キャンセルを表す値なら、失敗と分けて扱う。
              */
             error?: string | null;
             state?: string | null;
@@ -1429,7 +1429,7 @@ export interface components {
             /** @example kyoko */
             username: string;
         };
-        /** @description 管理画面から作ったユーザー。ユーザーIDは保存される形 (小文字) を返す。 */
+        /** @description 管理画面から作ったユーザー。ユーザーIDは保存される形 (前後の空白を除いた小文字) を返す。 */
         CreateUserResponse: {
             /** Format: int64 */
             id: number;
@@ -1581,7 +1581,7 @@ export interface components {
         };
         /** @description ログイン中ユーザー。ログイン応答 (`UserResponse`) と違い、画面の表示に要る個人設定も返す。 */
         MeResponse: {
-            /** @description プロフィール画像の URL。Google ログインで取得したものだけ (無ければ `null`)。 */
+            /** @description プロフィール画像の URL。Google・LINE のログインで取得したものだけ (無ければ `null`)。 */
             avatarUrl?: string | null;
             deletionOrigin?: components["schemas"]["DeletionOrigin"] | null;
             /**
@@ -1589,15 +1589,15 @@ export interface components {
              * @example 2026-10-12T00:00:00.000Z
              */
             deletionScheduledAt?: string | null;
-            /** @description 表示名。Google ログインで取得したプロフィールの名前 (無ければ `null`)。 */
+            /** @description 表示名。外部のログイン (Google・LINE・Apple) で取得した名前 (無ければ `null`)。 */
             displayName?: string | null;
             /** Format: int64 */
             id: number;
             /** @description 連携している外部アカウント。設定画面の「ログイン方法」に並べる。 */
             linkedProviders: components["schemas"]["Provider"][];
             /**
-             * @description ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。`false` (Google 専用
-             *     アカウント) では、設定画面に「パスワードを変更」の行を出さない。
+             * @description ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。`false` (外部の
+             *     ログインだけで使うアカウント) では、設定画面に「パスワードを変更」の行を出さない。
              */
             passwordUsable: boolean;
             /** @description 権限。frontend は管理者向けの導線の表示可否をこれで判断する。 */
@@ -2726,7 +2726,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 自分自身、または対象がパスワードを持たない (Google 専用アカウント) */
+            /** @description 自分自身、または対象がパスワードを持たない (外部のログインだけで使うアカウント) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3365,7 +3365,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト */
+            /** @description ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -3516,7 +3516,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト */
+            /** @description ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -3558,7 +3558,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ログイン成功 (/) 、または失敗 (/login?oauthError=...) へのリダイレクト */
+            /** @description ログイン成功 (開始時の `next`、無ければ `/`。削除予約を取り消したときは `/?deletionCancelled=1`)・キャンセル (`/login`)・失敗 (`/login?oauthError=...`) のいずれかへのリダイレクト */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -4946,6 +4946,15 @@ export interface operations {
             };
             /** @description 未ログイン */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 保存されているタイムゾーンが tzdb に存在しない */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

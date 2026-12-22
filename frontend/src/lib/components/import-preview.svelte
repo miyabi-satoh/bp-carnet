@@ -20,9 +20,11 @@
 	import LoadError from '#lib/components/load-error.svelte';
 	import NoticeBox from '#lib/components/notice-box.svelte';
 	import ScreenFooter from '#lib/components/screen-footer.svelte';
+	import ShowMoreButton from '#lib/components/show-more-button.svelte';
 	import { RECORD_LIST_PAGE_SIZE } from '#lib/records-view.svelte.js';
+	import { FOOTER_PRIMARY_CLASS } from '#lib/styles.js';
 
-	/** 取り込み内容の確認 (CSVの取り込みのページ・写真で記録のページで共通)。見出しは呼び出し側の
+	/** 取り込み内容の確認 (ファイルの取り込みのページ・写真で記録のページで共通)。見出しは呼び出し側の
 	 * ページがこの前に置く。
 	 * 取り込みの実行は呼び出し側 (`ImportConfirmation`) が持ち、この画面は確定を知らせるだけにする。 */
 	let {
@@ -102,7 +104,6 @@
 		return { groups: shown, count };
 	});
 	let totalRows = $derived(groups.reduce((sum, group) => sum + group.rows.length, 0));
-	let moreCount = $derived(Math.min(totalRows - shownGroups.count, RECORD_LIST_PAGE_SIZE));
 
 	/** 一度に取り込める数を超えているときの案内。サーバーは超えた分を断るだけで、どの行が悪いかを示せないため、
 	 * 送る前に伝えて確定させない。 */
@@ -214,11 +215,10 @@
 					</ul>
 				</section>
 			{/each}
-			{#if moreCount > 0}
-				<Button type="button" variant="outline" onclick={() => (rowLimit += RECORD_LIST_PAGE_SIZE)}>
-					{m.record_list_show_more_button({ count: moreCount })}
-				</Button>
-			{/if}
+			<ShowMoreButton
+				remaining={totalRows - shownGroups.count}
+				onclick={() => (rowLimit += RECORD_LIST_PAGE_SIZE)}
+			/>
 		</div>
 	{/if}
 </div>
@@ -235,7 +235,7 @@
 	</Button>
 	<LoadingButton
 		type="button"
-		class="flex-1 shadow-soft dark:shadow-none"
+		class={['flex-1', FOOTER_PRIMARY_CLASS]}
 		loading={importing}
 		disabled={!canConfirm}
 		onclick={confirmImport}

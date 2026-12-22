@@ -78,7 +78,7 @@ pub enum AppError {
     /// 送られた版番号と今の記録が食い違うだけなので 409。
     #[error("the record has been changed elsewhere")]
     RecordConflict,
-    /// パスワードを持たないユーザー (Google 専用アカウント) に、管理者がパスワードを
+    /// パスワードを持たないユーザー (外部のログインだけで使うアカウント) に、管理者がパスワードを
     /// 再設定しようとした。リクエスト自体は妥当で、今の状態と衝突するだけなので 409。
     #[error("this user has no password to reset")]
     CannotResetPassword,
@@ -190,8 +190,7 @@ pub enum AppError {
     /// 打ち切っていたが、その改善として位置付ける)。
     #[error("{} of {total} row(s) are invalid", errors.len())]
     BatchValidation { total: usize, errors: Vec<RowError> },
-    /// Stripe 決済 (OCR 枠買い足し) の設定 (env var・`[payments.stripe] enabled`) が
-    /// そろっていない。
+    /// OCR 枠の買い足しの決済 (ウェブは Stripe、アプリはアプリ内課金) の設定がそろっていない。
     #[error("payments are not configured on this server")]
     PaymentsDisabled,
     /// Webhook の `Stripe-Signature` ヘッダーの検証に失敗した (署名不一致・タイムスタンプが

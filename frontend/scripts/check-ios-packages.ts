@@ -9,25 +9,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { REPO_ROOT } from './repo-paths.ts';
-
-const IOS_DIR = 'mobile/ios';
-const CAP_APP_SPM = join(REPO_ROOT, IOS_DIR, 'App/CapApp-SPM');
-const RESOLVED = join(
-	REPO_ROOT,
-	IOS_DIR,
-	'App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
-);
+import { CAP_APP_SPM, RESOLVED, LOCAL_PACKAGE_RE, type Pin } from './ios-packages.ts';
 
 const RESOLVE_HINT =
 	'mac で xcodebuild -resolvePackageDependencies -project mobile/ios/App/App.xcodeproj -scheme App を流し、Package.resolved をコミットする';
 
 // プレリリース (`-beta.1` など) は比べ方が変わるので読まない。今の依存には出てこない。
 const PLAIN_VERSION = /^\d+(\.\d+){0,2}$/;
-
-interface Pin {
-	location: string;
-	state: { version?: string };
-}
 
 const problems: string[] = [];
 
@@ -53,9 +41,7 @@ const pins = new Map(
 const capAppManifest = readFileSync(join(CAP_APP_SPM, 'Package.swift'), 'utf8');
 const manifests = [
 	CAP_APP_SPM,
-	...[...capAppManifest.matchAll(/\.package\(name:\s*"[^"]+",\s*path:\s*"([^"]+)"/g)].map((m) =>
-		resolve(CAP_APP_SPM, m[1])
-	)
+	...[...capAppManifest.matchAll(LOCAL_PACKAGE_RE)].map((m) => resolve(CAP_APP_SPM, m[1]))
 ];
 for (const dir of manifests) {
 	const manifest = readFileSync(join(dir, 'Package.swift'), 'utf8');

@@ -21,12 +21,17 @@ use crate::settings;
 use crate::state::AppState;
 use crate::validation;
 
+/// 1/1000円を円にする (小数は切り上げ)。
+fn milli_yen_to_yen(amount: i64) -> i64 {
+    (amount + 999) / 1000
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AdminUserResponse {
     id: i64,
     username: String,
-    /// 表示名 (Google ログインで取得したもの)。一覧では、あればこちらを見出しに使う。
+    /// 表示名 (外部のログインで取得したもの)。一覧では、あればこちらを見出しに使う。
     display_name: Option<String>,
     role: Role,
     frozen: bool,
@@ -37,7 +42,7 @@ pub struct AdminUserResponse {
     ocr_spent_yen: i64,
     /// 買い足した枠の残り (円、小数は切り上げ)。無ければ 0。
     ocr_paid_remaining_yen: i64,
-    /// ID/PW ログインに使えるパスワードを持つか。`false` (Google 専用アカウント) には
+    /// ID/PW ログインに使えるパスワードを持つか。`false` (外部のログインだけで使うアカウント) には
     /// 管理者からパスワードを再設定できないため、一覧のボタンを出さない。
     password_usable: bool,
     /// 削除予定日時 (UTC、RFC3339)。`null` なら予約なし。
@@ -106,8 +111,8 @@ async fn list_users(
                     role: row.role,
                     frozen: row.frozen != 0,
                     ocr_budget_yen: row.ocr_budget_yen,
-                    ocr_spent_yen: (row.ocr_spent_milli_yen + 999) / 1000,
-                    ocr_paid_remaining_yen: paid.map_or(0, |paid| (paid + 999) / 1000),
+                    ocr_spent_yen: milli_yen_to_yen(row.ocr_spent_milli_yen),
+                    ocr_paid_remaining_yen: paid.map_or(0, milli_yen_to_yen),
                     password_usable: row.password_usable != 0,
                     deletion_scheduled_at: row.deletion_scheduled_at,
                     deletion_origin: row.deletion_origin,
@@ -557,7 +562,7 @@ pub struct CreateUserRequest {
     role: Option<Role>,
 }
 
-/// 管理画面から作ったユーザー。ユーザーIDは保存される形 (小文字) を返す。
+/// 管理画面から作ったユーザー。ユーザーIDは保存される形 (前後の空白を除いた小文字) を返す。
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateUserResponse {
@@ -634,7 +639,7 @@ pub struct ResetPasswordRequest {
 ///
 /// - 自分自身。本人の変更 (`PUT /account/password`) は現在のパスワードの照合を通すので、
 ///   セッションだけを奪った相手にこちらを迂回路として使わせない
-/// - パスワードを持たないユーザー (Google 専用アカウント)。新しく持たせるのは、同じく
+/// - パスワードを持たないユーザー (外部のログインだけで使うアカウント)。新しく持たせるのは、同じく
 ///   セッションだけを奪った相手に ID/PW ログインの経路を作らせないため本人のメール確認が
 ///   前提で、管理者が起点の再設定とは別の機能になる
 #[utoipa::path(
@@ -648,7 +653,7 @@ pub struct ResetPasswordRequest {
         (status = 401, description = "未ログイン", body = ErrorResponse),
         (status = 403, description = "管理者ではない", body = ErrorResponse),
         (status = 404, description = "対象のユーザーが存在しない", body = ErrorResponse),
-        (status = 409, description = "自分自身、または対象がパスワードを持たない (Google 専用アカウント)", body = ErrorResponse),
+        (status = 409, description = "自分自身、または対象がパスワードを持たない (外部のログインだけで使うアカウント)", body = ErrorResponse),
         (status = 415, description = "Content-Type が application/json でない", body = ErrorResponse),
         (status = 422, description = "パスワードが設定のポリシーを満たさない", body = ErrorResponse),
     )

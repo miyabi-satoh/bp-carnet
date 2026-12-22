@@ -1,6 +1,6 @@
 // 「オープンβテスト中」の表示 (docs/architecture.md)。`[server] beta_notice` のときに出す。
 // e2e の backend は出さない開発・テストの構成なので、出す構成は `/auth/providers` の応答を差し替えて確かめる。
-import { mockAuthProviders } from './auth-mocks';
+import { mockAuthProviders, mockAuthProvidersUnavailable } from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { HomePage } from './pages/home-page';
 import { LoginPage } from './pages/login-page';
@@ -58,7 +58,7 @@ test('出さない構成や、構成を問い合わせられないときは、�
 	await expect(home.header.betaBadge).toHaveCount(0);
 
 	await page.unroute('**/api/v1/auth/providers');
-	await page.route('**/api/v1/auth/providers', (route) => route.fulfill({ status: 503 }));
+	await mockAuthProvidersUnavailable(page);
 	await page.reload();
 	await expect(home.header.userMenuButton).toBeVisible();
 	await expect(home.header.betaBadge).toHaveCount(0);

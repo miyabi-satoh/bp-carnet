@@ -105,7 +105,7 @@ public class NativeLoginPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Sign in with Apple で認可コードを得る。`nonce` はサーバーが発行したもの (`/app/auth/nonce`)。
     /// 名前は最初の承認のときだけ返る。閉じられたら `CANCELED` で失敗させる。
-    /// アプリに Sign in with Apple の entitlement が要る (Developer Program の登録のあとに足す。docs/mobile-app.md)。
+    /// アプリに Sign in with Apple の entitlement が要る (App.entitlements、docs/mobile-app.md)。
     @objc func signInWithApple(_ call: CAPPluginCall) {
         guard let nonce = call.getString("nonce") else {
             call.reject("nonce が要ります")

@@ -417,8 +417,6 @@ pub struct CheckoutSession {
     /// `"paid"` | `"unpaid"` | `"no_payment_required"`。
     pub payment_status: String,
     pub mode: String,
-    pub client_reference_id: Option<String>,
-    pub payment_intent: Option<String>,
     /// 最小通貨単位 (JPYはゼロ小数通貨なので円そのもの)。Webhook処理時に、実際に決済された額が
     /// サーバーが設定したPriceどおりかを再検証するために使う。
     pub amount_total: Option<i64>,

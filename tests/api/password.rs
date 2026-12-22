@@ -117,7 +117,7 @@ async fn change_password_rejects_a_password_below_the_configured_policy(pool: Sq
     .await;
 }
 
-/// Google 専用アカウントはパスワードを持たないため、設定画面の「パスワードを変更」を
+/// 外部のログインだけで使うアカウントはパスワードを持たないため、設定画面の「パスワードを変更」を
 /// 出さないための判定を `/auth/me` が返す。
 #[sqlx::test]
 async fn me_reports_whether_the_account_has_a_usable_password(pool: SqlitePool) {

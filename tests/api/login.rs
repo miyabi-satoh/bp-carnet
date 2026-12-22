@@ -27,17 +27,7 @@ async fn secure_login_issues_host_prefixed_session_cookie(pool: SqlitePool) {
     assert_eq!(me_response.status(), StatusCode::OK);
 
     // ログアウトで消す Set-Cookie にも Secure が要る。無いとブラウザが捨て、Cookie が残る。
-    let logout_response = send(
-        &app,
-        request(
-            Method::POST,
-            "/api/v1/auth/logout",
-            Some(&cookie),
-            &[],
-            None,
-        ),
-    )
-    .await;
+    let logout_response = send(&app, logout_request(&cookie)).await;
     assert_eq!(logout_response.status(), StatusCode::NO_CONTENT);
     let cookies = set_cookie_values(&logout_response);
     let removal =
@@ -134,17 +124,7 @@ async fn login_me_logout_flow(pool: SqlitePool) {
     assert_eq!(me["username"], "admin");
     assert_eq!(me["timezone"], "Asia/Tokyo");
 
-    let logout_response = send(
-        &app,
-        request(
-            Method::POST,
-            "/api/v1/auth/logout",
-            Some(&cookie),
-            &[],
-            None,
-        ),
-    )
-    .await;
+    let logout_response = send(&app, logout_request(&cookie)).await;
     assert_eq!(logout_response.status(), StatusCode::NO_CONTENT);
 
     let me_after_logout = send(&app, get("/api/v1/auth/me", Some(&cookie))).await;

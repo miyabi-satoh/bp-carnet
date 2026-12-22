@@ -188,7 +188,7 @@ describe('importRowStatus / initialKeep', () => {
 			[{}, 'ok'],
 			[{ rowError: 'x' }, 'error'],
 			// 時刻を書かない使い方が普通なので、仮の時刻を振っただけでは知らせない
-			// (「朝」「夜」と出して伝える。docs/ocr.md)。
+			// (「朝」「夜」と出して伝える)。
 			[{ timeIsPlaceholder: true }, 'ok']
 		];
 		for (const [overrides, expected] of cases) {

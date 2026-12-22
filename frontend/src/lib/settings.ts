@@ -4,6 +4,7 @@ import type { components } from '#lib/api/schema.js';
 import * as m from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { parseClockTime, type DayPeriod } from '#lib/period.js';
+import { pad2 } from '#lib/utils.js';
 
 export type Settings = components['schemas']['SettingsResponse'];
 
@@ -123,7 +124,7 @@ function utcOffsetMinutes(zone: string, now: Date): number | undefined {
 function formatUtcOffset(minutes: number): string {
 	const sign = minutes < 0 ? '-' : '+';
 	const abs = Math.abs(minutes);
-	return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+	return `UTC${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
 }
 
 /** タイムゾーンの表示 (例: `Asia/Tokyo (日本標準時)`)。表示名を引けないゾーン (閲覧環境の

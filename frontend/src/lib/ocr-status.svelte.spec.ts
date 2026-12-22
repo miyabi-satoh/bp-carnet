@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OcrStatus } from '#lib/ocr.js';
 
-vi.mock('#lib/ocr.js', () => ({ fetchOcrStatus: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), preloadCode: vi.fn() }));
+vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
+vi.mock('#lib/ocr.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/ocr.js')>()),
+	fetchOcrStatus: vi.fn()
+}));
 import { fetchOcrStatus } from '#lib/ocr.js';
 import { OcrStatusState } from './ocr-status.svelte';
 

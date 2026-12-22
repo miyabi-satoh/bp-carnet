@@ -26,13 +26,15 @@
 		type Settings
 	} from '#lib/settings.js';
 	import { formatDateLabel, formatFutureDateLabel, type DayPeriod } from '#lib/period.js';
-	import { LIST_ROW_CLASS, SECTION_TITLE_CLASS, PAGE_CLASS } from '#lib/styles.js';
-	import { cn, openFilePicker } from '#lib/utils.js';
+	import { LIST_CARD_CLASS, LIST_ROW_CLASS, SECTION_TITLE_CLASS, PAGE_CLASS } from '#lib/styles.js';
+	import { cn } from '#lib/utils.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
+	import FilePicker from '#lib/components/file-picker.svelte';
 	import FieldErrorList from '#lib/components/field-error-list.svelte';
+	import ListRowChevron from '#lib/components/list-row-chevron.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
@@ -45,7 +47,6 @@
 	import TopupConfirmDialog from '#lib/components/topup-confirm-dialog.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import { exportRecords } from '#lib/export.js';
@@ -61,7 +62,7 @@
 
 	/** 保存・エクスポートで起きた通信エラー。書き込み系の失敗は各ダイアログと揃えてモーダルで表示する。 */
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
-	/** CSV の取り込みを終えて戻ったときの知らせ。 */
+	/** ファイルの取り込みを終えて戻ったときの知らせ。 */
 	let importedDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 	/** ブラウザで CSV を書き出したときの知らせ。 */
 	let exportedDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
@@ -291,18 +292,16 @@
 
 	/** エクスポート処理中かどうか (同時に1つしか実行しない想定)。 */
 	let exporting = $state(false);
-	let importFileInput = $state<HTMLInputElement | null>(null);
+	let importFilePicker = $state<ReturnType<typeof FilePicker> | null>(null);
 
 	/** 取り込むファイルをすぐ選ばせ、選んだら取り込みのページへ渡す (docs/import-export.md)。選んでいる間にも
 	 * 取り込みのページのコードを読み込む (開いたときの読み込みが失敗していたとき)。 */
 	function pickImportFile() {
 		importFileHandoff.preload();
-		openFilePicker(importFileInput);
+		importFilePicker?.show();
 	}
 
-	function handleImportFileChange(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (!file) return;
+	function handleImportFilePick(file: File) {
 		importFileHandoff.set(file);
 		goto(resolve('settings/import'));
 	}
@@ -489,12 +488,12 @@
 			</section>
 		{/if}
 
-		<!-- CSV出力・インポート。デザインに無いセクションだが、導線は設定画面に置く
+		<!-- CSV の書き出しと、ファイルの取り込み。デザインに無いセクションだが、導線は設定画面に置く
 		     (→ docs/import-export.md)。設定の取得可否に関わらず描く (期間閾値の取得に失敗していても
-		     CSV操作はできてよい)。 -->
+		     書き出しと取り込みはできてよい)。 -->
 		<section aria-labelledby="data-heading">
 			<h2 id="data-heading" class={SECTION_TITLE_CLASS}>{m.settings_data_section_title()}</h2>
-			<div class="divide-y overflow-hidden rounded-lg raised bg-card">
+			<div class={LIST_CARD_CLASS}>
 				<button
 					type="button"
 					class={LIST_ROW_CLASS}
@@ -511,12 +510,10 @@
 					{m.settings_import_button()}
 				</button>
 			</div>
-			<input
-				bind:this={importFileInput}
-				type="file"
+			<FilePicker
+				bind:this={importFilePicker}
 				accept={IMPORT_FILE_ACCEPT}
-				class="hidden"
-				onchange={handleImportFileChange}
+				onpick={handleImportFilePick}
 			/>
 		</section>
 
@@ -525,7 +522,7 @@
 		{#if ocrQuotas !== null || ocrConsented}
 			<section id="ocr" aria-labelledby="ocr-heading">
 				<h2 id="ocr-heading" class={SECTION_TITLE_CLASS}>{m.settings_ocr_section_title()}</h2>
-				<div class="divide-y overflow-hidden rounded-lg raised bg-card">
+				<div class={LIST_CARD_CLASS}>
 					{#each ocrQuotas ?? [] as quota, index (index)}
 						<div class="flex flex-col gap-2 px-4 py-3.5">
 							<div class="flex items-baseline justify-between gap-2">
@@ -592,28 +589,18 @@
 		<section aria-labelledby="account-heading">
 			<h2 id="account-heading" class={SECTION_TITLE_CLASS}>{m.settings_account_section_title()}</h2>
 
-			<div class="divide-y overflow-hidden rounded-lg raised bg-card">
+			<div class={LIST_CARD_CLASS}>
 				<p class="px-4 py-3.5 text-base text-subtle-foreground">{page.data.user?.username}</p>
 
 				<a href={resolve('settings/change-email')} class={LIST_ROW_CLASS}>
 					{m.settings_change_email_button()}
-					<ChevronRightIcon
-						size={16}
-						strokeWidth={2.2}
-						class="shrink-0 text-subtle-foreground"
-						aria-hidden="true"
-					/>
+					<ListRowChevron />
 				</a>
-				<!-- Google 専用アカウントは変更できるパスワードを持たないため、行自体を出さない。 -->
+				<!-- 外部ログインだけのアカウントは変更できるパスワードを持たないため、行自体を出さない。 -->
 				{#if page.data.user?.passwordUsable}
 					<a href={resolve('settings/change-password')} class={LIST_ROW_CLASS}>
 						{m.settings_change_password_button()}
-						<ChevronRightIcon
-							size={16}
-							strokeWidth={2.2}
-							class="shrink-0 text-subtle-foreground"
-							aria-hidden="true"
-						/>
+						<ListRowChevron />
 					</a>
 				{/if}
 				<button
@@ -640,7 +627,7 @@
 					{m.settings_login_methods_section_title()}
 				</h2>
 
-				<div class="divide-y overflow-hidden rounded-lg raised bg-card">
+				<div class={LIST_CARD_CLASS}>
 					{#each linkedProviders as provider (provider)}
 						<div class="flex min-h-13 items-center justify-between gap-2 px-4 py-2">
 							<span class="flex flex-col gap-1 py-1.5 text-base">
@@ -671,16 +658,11 @@
 		     問い合わせ先は、URL が分かるまで出さない。 -->
 		<section aria-labelledby="about-heading">
 			<h2 id="about-heading" class={SECTION_TITLE_CLASS}>{m.settings_about_section_title()}</h2>
-			<div class="divide-y overflow-hidden rounded-lg raised bg-card">
+			<div class={LIST_CARD_CLASS}>
 				{#each aboutPages as { href, label } (href)}
 					<a {href} class={LIST_ROW_CLASS}>
 						{label}
-						<ChevronRightIcon
-							size={16}
-							strokeWidth={2.2}
-							class="shrink-0 text-subtle-foreground"
-							aria-hidden="true"
-						/>
+						<ListRowChevron />
 					</a>
 				{/each}
 				{#if contactUrl}

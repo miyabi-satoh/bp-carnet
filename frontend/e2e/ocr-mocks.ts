@@ -1,4 +1,4 @@
-// 写真の読み取り (Gemini) を呼ばずに、読み取りの画面を流す。使い方のページの手順 (→ help.e2e.ts) で使う。
+// 写真の読み取り (Gemini) を呼ばずに、読み取りの画面を流す。写真のテスト (photo.e2e.ts) と使い方のページの手順 (help.e2e.ts) で使う。
 // 本物の Gemini で流すシナリオ (`@ocr`) とは別物で、API キーの無い普段の実行でも流せる。
 // 仕様書のスクリーンショット (scripts/shots.ts) も使い、Node で直接読むので、相対 import は `.ts` まで書く。
 import type { Page } from '@playwright/test';

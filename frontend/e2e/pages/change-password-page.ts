@@ -6,7 +6,7 @@ export class ChangePasswordPage {
 	constructor(private readonly page: Page) {}
 
 	get currentPassword(): Locator {
-		return this.page.getByLabel(requiredLabel(ja.settings_change_password_current_label), {
+		return this.page.getByLabel(requiredLabel(ja.common_current_password_label), {
 			exact: true
 		});
 	}

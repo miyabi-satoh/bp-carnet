@@ -10,6 +10,7 @@ import {
 import { instantWithOffset, isValidDateTime, toLocalDateTime } from '#lib/period.js';
 import { splitMeasuredAt } from '#lib/record-form.js';
 import type { PeriodThresholds } from '#lib/settings.js';
+import { pad2 } from '#lib/utils.js';
 
 /** 他のアプリが書き出した表の形のテキスト (CSV など) の、列の意味。Gemini が先頭の数行から決める
  * (`POST /ocr/table-columns`、docs/import-export.md「他のアプリのファイル」)。 */
@@ -175,8 +176,7 @@ export function tableMeasuredAt(
 	const time = clockTime(timeText === '' ? date.rest.replace(/^\s*[T,]?\s*/i, '') : timeText);
 	if (time === null) return null;
 
-	const pad = (value: number) => String(value).padStart(2, '0');
-	const measuredOnDate = `${String(date.year).padStart(4, '0')}-${pad(date.month)}-${pad(date.day)}`;
+	const measuredOnDate = `${String(date.year).padStart(4, '0')}-${pad2(date.month)}-${pad2(date.day)}`;
 	if (time === undefined) {
 		return isValidDateTime(date.year, date.month, date.day) ? { measuredOnDate, time: '' } : null;
 	}
@@ -187,7 +187,7 @@ export function tableMeasuredAt(
 		);
 		return splitMeasuredAt(toLocalDateTime(utcInstant, timeZone));
 	}
-	return { measuredOnDate, time: `${pad(time.hour)}:${pad(time.minute)}` };
+	return { measuredOnDate, time: `${pad2(time.hour)}:${pad2(time.minute)}` };
 }
 
 /** 脈拍の欄。測っていないことを `0` や `-` で書くアプリがあるので、未入力として読む

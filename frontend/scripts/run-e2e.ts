@@ -15,7 +15,8 @@ import {
 	ocrConfig,
 	SEED_PASSWORD,
 	seedUser,
-	startBackend
+	startBackend,
+	INTERRUPT_SIGNALS
 } from './backend-process.ts';
 
 const ADMIN_USERNAME = 'admin';
@@ -67,7 +68,7 @@ function signalTree(child: ChildProcess, force: boolean): void {
 /**
  * Playwright を、使い捨ての backend と管理者で流し、終了コードを返す。中断されたら 130 を返す。
  * `pnpm run test:e2e` を使わないのは、あちらが毎回 `playwright install` を走らせるため。
- * push のたびに走らせない。ブラウザは `just install` で入れる。
+ * ブラウザは `just install` で入れる。
  */
 function runPlaywright(baseURL: string, storageState: string, mailDir: string): Promise<number> {
 	return new Promise((resolve, reject) => {
@@ -143,7 +144,7 @@ async function main(): Promise<number> {
 	// 親まで落ちると finally の片付けが走らず、一時 BP_CARNET_HOME が残る。親は落とさずに、
 	// Playwright を止めてから片付けへ進める。何度受けても止める処理は1回だけ。
 	// Ctrl-C だけでなく、kill (SIGTERM) や端末を閉じたとき (SIGHUP) も同じにする。
-	for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+	for (const signal of INTERRUPT_SIGNALS) {
 		process.on(signal, () => {
 			interrupted = true;
 			stopRunningPlaywright?.();

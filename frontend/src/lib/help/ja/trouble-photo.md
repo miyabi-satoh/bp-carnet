@@ -14,7 +14,7 @@
 
 <HelpStep n={2}>
 
-「{m.photo_page_quota_exhausted_title()}」と出たら、写真では読み取れません。次の手順で数字を入れます。
+「{m.ocr_quota_card_quota_exhausted_title()}」と出たら、写真では読み取れません。次の手順で数字を入れます。
 
 </HelpStep>
 

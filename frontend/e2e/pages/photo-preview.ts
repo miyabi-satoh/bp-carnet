@@ -22,7 +22,7 @@ export class PhotoPreview {
 
 	/** 全画面で出す拡大ボタン。 */
 	get openButton(): Locator {
-		return this.scope.getByRole('button', { name: ja.photo_page_preview_open_label, exact: true });
+		return this.scope.getByRole('button', { name: ja.photo_preview_open_label, exact: true });
 	}
 
 	/** 拡大ボタンで全画面を開く。 */

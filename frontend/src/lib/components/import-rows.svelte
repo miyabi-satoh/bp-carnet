@@ -9,13 +9,14 @@
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import NoticeBox from '#lib/components/notice-box.svelte';
 	import RecordValues from '#lib/components/record-values.svelte';
+	import ShowMoreButton from '#lib/components/show-more-button.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { RECORD_LIST_PAGE_SIZE } from '#lib/records-view.svelte.js';
 
-	/** 読み込んだ行の一覧 (docs/import-export.md)。CSV でも手書きメモの読み取りでも同じ形で並べ、
+	/** 読み込んだ行の一覧 (docs/import-export.md)。ファイルの取り込みでも手書きメモの読み取りでも同じ形で並べ、
 	 * 値を直すのは行の「編集...」から開くシートに任せる (ラベルの無い欄に必須の印を置けないため、
 	 * 一覧の中では直さない)。 */
 	let {
@@ -35,7 +36,7 @@
 		periods: PeriodThresholds;
 		/** 今年 (`YYYY`、`currentYearIn`)。今年でない行にだけ年を付ける。 */
 		thisYear: string;
-		/** 行の状態。読み取りの自信を見るかどうかが CSV と写真で違うので、呼び出し側が決める。 */
+		/** 行の状態。読み取りの自信を見るかどうかがファイルと写真で違うので、呼び出し側が決める。 */
 		statusOf: (row: T) => ImportRowStatus;
 		/** 行に添える「何をすればよいか」の文。無ければ出さない。 */
 		noteOf: (row: T) => string | undefined;
@@ -53,7 +54,7 @@
 
 	const headingId = $props.id();
 
-	/** 確かめてほしい行だけに絞るか。行が多いときのための絞り込み (docs/import-export.md)。 */
+	/** 確かめてほしい行だけに絞るか。行が多いときのための絞り込み。 */
 	let needsReviewOnly = $state(false);
 
 	// 送る行の条件 (`#lib/import` の `includedRows`) と揃える。チェックの入ったエラー行を
@@ -68,7 +69,6 @@
 	 * `RECORD_LIST_PAGE_SIZE`)。絞り込みを切り替えたら戻す。 */
 	let listLimit = $state(RECORD_LIST_PAGE_SIZE);
 	const listed = $derived(shown.slice(0, listLimit));
-	const moreCount = $derived(Math.min(shown.length - listLimit, RECORD_LIST_PAGE_SIZE));
 
 	// 直した記録も絞り込みに残す (直した結果をその場で見返せるように)。
 	const needsReviewCount = $derived(
@@ -98,8 +98,8 @@
 <section class="flex flex-col gap-3" aria-labelledby={headingId}>
 	<h2 id={headingId} class="text-base font-extrabold">{m.import_rows_title()}</h2>
 	{@render beforeList?.()}
-	<!-- 取り込める記録が1件も無い間は、理由と次の操作を一覧の上に出す (docs/ocr.md)。
-	     CSV でも写真でも同じ見せ方にし、写真だけ読み取り直しの案内を足す。
+	<!-- 取り込める記録が1件も無い間は、理由と次の操作を一覧の上に出す。
+	     ファイルでも写真でも同じ見せ方にし、写真だけ読み取り直しの案内を足す。
 	     日本語は句点で切れるのでそのまま繋ぐ。言語を足すときは、足す側の文言の先頭に区切りを入れる。 -->
 	{#if keptCount === 0}
 		<NoticeBox variant="muted" message={m.import_rows_description_none() + (noneKeptNote ?? '')} />
@@ -109,7 +109,7 @@
 			{m.import_rows_count({ total: rows.length, kept: keptCount })}
 		</p>
 		{#if needsReviewCount > 0}
-			<!-- 押せるものは押せるように見せる ため、絞り込みは枠のあるボタンにする。 -->
+			<!-- 押せるものは押せるように見せるため、絞り込みは枠のあるボタンにする。 -->
 			<Button
 				type="button"
 				variant={needsReviewOnly ? 'default' : 'outline'}
@@ -137,9 +137,9 @@
 			<li
 				class={[
 					'flex items-start justify-between gap-3 rounded-md raised bg-card p-3 sm:p-4',
-					// 取り込まない記録は薄くする。「要確認」の記録は薄くしない (docs/import-export.md)。
+					// 取り込まない記録は薄くする。「要確認」の記録は薄くしない。
 					!row.keep && status === 'ok' && 'opacity-60',
-					// 枠の色は「要確認」のバッジの補助 (色だけで見分けさせない、docs/import-export.md)。
+					// 枠の色は「要確認」のバッジの補助 (色だけで見分けさせない)。
 					status === 'error' && 'ring-2 ring-destructive/70',
 					status === 'warn' && 'ring-2 ring-coral-foreground/70'
 				]}
@@ -219,9 +219,8 @@
 			</li>
 		{/each}
 	</ul>
-	{#if moreCount > 0}
-		<Button type="button" variant="outline" onclick={() => (listLimit += RECORD_LIST_PAGE_SIZE)}>
-			{m.record_list_show_more_button({ count: moreCount })}
-		</Button>
-	{/if}
+	<ShowMoreButton
+		remaining={shown.length - listLimit}
+		onclick={() => (listLimit += RECORD_LIST_PAGE_SIZE)}
+	/>
 </section>

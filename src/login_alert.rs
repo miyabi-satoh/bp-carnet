@@ -107,7 +107,7 @@ impl Alerter {
             .unwrap_or_default();
         let ip = ip.map_or_else(
             || UNKNOWN_IP.to_string(),
-            |ip| ip.to_canonical().to_string(),
+            crate::forwarded::canonical_ip_string,
         );
         tracing::warn!(user_id, "管理画面の確認コードの誤りを、運営者に知らせます");
         mailer

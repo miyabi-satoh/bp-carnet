@@ -67,9 +67,7 @@ test.describe('確認コードを求める構成', () => {
 
 		const dialog = await adminUsers.openAddUser();
 		const password = uniquePassword();
-		await dialog.username.fill(uniqueId('e2e-expired'));
-		await dialog.password.fill(password);
-		await dialog.passwordConfirmation.fill(password);
+		await dialog.fill(uniqueId('e2e-expired'), password);
 		await dialog.submitButton.click();
 
 		await expect(adminUsers.codeGate.code).toBeVisible();
@@ -100,9 +98,7 @@ test('画面からユーザーを追加すると、一覧に出てそのユー�
 	const adminUsers = new AdminUsersPage(page);
 	await adminUsers.open();
 	const dialog = await adminUsers.openAddUser();
-	await dialog.username.fill(username);
-	await dialog.password.fill(password);
-	await dialog.passwordConfirmation.fill(password);
+	await dialog.fill(username, password);
 	await dialog.submitButton.click();
 	await expect(dialog.done.root).toContainText(
 		ja.admin_users_add_done_description.replace('{username}', username)

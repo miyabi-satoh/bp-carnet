@@ -12,7 +12,8 @@ vi.mock('#lib/admin.js', async (importOriginal) => ({
 }));
 import { setUserOcrLimit } from '#lib/admin.js';
 import { closeIcon } from './dialog.test-helpers';
-import Harness from './admin-ocr-limit-dialog.test-harness.svelte';
+import AdminOcrLimitDialog from './admin-ocr-limit-dialog.svelte';
+import DialogHarness from './dialog.test-harness.svelte';
 
 const USER: AdminUser = {
 	id: 2,
@@ -26,6 +27,17 @@ const USER: AdminUser = {
 	lastSeenAt: '2026-09-20T00:00:00.000Z'
 };
 
+const onsaved = vi.fn();
+
+/** 開くボタンと並べて描く。累計の金額の既定値は80円。 */
+function renderDialog() {
+	return render(DialogHarness, {
+		component: AdminOcrLimitDialog,
+		args: [USER, 80],
+		componentProps: { onsaved }
+	});
+}
+
 function pendingSave() {
 	let finish: (result: ApiResult) => void = () => {};
 	vi.mocked(setUserOcrLimit).mockImplementation(() => new Promise((resolve) => (finish = resolve)));
@@ -34,6 +46,7 @@ function pendingSave() {
 
 beforeEach(() => {
 	vi.mocked(setUserOcrLimit).mockReset();
+	onsaved.mockReset();
 });
 
 describe('AdminOcrLimitDialog', () => {
@@ -41,7 +54,7 @@ describe('AdminOcrLimitDialog', () => {
 	// 閉じる途中の中身が置き去りになり、覆いが画面の操作を塞ぐ。
 	it('送信中は中身を作り直さず、× は無効で Esc でも閉じない。保存できたら閉じ、開き直せる', async () => {
 		const finish = pendingSave();
-		const screen = await render(Harness, { user: USER });
+		const screen = await renderDialog();
 		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByLabelText(m.admin_users_ocr_budget_mode_label()).selectOptions('custom');
 		const yen = page.getByLabelText(requiredLabel(m.admin_users_ocr_budget_label()));
@@ -54,7 +67,7 @@ describe('AdminOcrLimitDialog', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.element(page.getByRole('dialog')).toBeInTheDocument();
 		finish({ ok: true });
-		await expect.element(screen.getByTestId('saved-count')).toHaveTextContent('1');
+		await vi.waitFor(() => expect(onsaved).toHaveBeenCalledTimes(1));
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 
 		await screen.getByRole('button', { name: 'open' }).click();
@@ -66,7 +79,7 @@ describe('AdminOcrLimitDialog', () => {
 
 	it('累計の金額は、既定値・無制限・金額の指定から選べる', async () => {
 		pendingSave();
-		const screen = await render(Harness, { user: USER });
+		const screen = await renderDialog();
 		await screen.getByRole('button', { name: 'open' }).click();
 		const mode = page.getByLabelText(m.admin_users_ocr_budget_mode_label());
 		await expect.element(mode).toHaveValue('default');
@@ -83,7 +96,7 @@ describe('AdminOcrLimitDialog', () => {
 
 	it('累計の金額が値域外なら送らずにエラーを出す', async () => {
 		pendingSave();
-		const screen = await render(Harness, { user: USER });
+		const screen = await renderDialog();
 		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByLabelText(m.admin_users_ocr_budget_mode_label()).selectOptions('custom');
 		await page.getByLabelText(requiredLabel(m.admin_users_ocr_budget_label())).fill('100001');

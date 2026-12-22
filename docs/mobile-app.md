@@ -33,6 +33,7 @@
   - LINE のログイン: LINE SDK の画面 (LINE のアプリがないので Safari の画面) が出て、キャンセルで戻る。
   - Apple のサインイン: Apple Account にサインインしていないシミュレーターで、iOS がサインインを求め、閉じるとログインできなかった旨を出す。
   - 購入: App Store から価格が引け、購入の画面 (Apple Account へのサインイン) が出て、キャンセルしても確認のダイアログが残る。
+  - 購入の利用規約のリンクが Safari でサーバーのページを開く。
 - 承認と支払いは、外部のアカウントが必要なので通さない。backend は、ボタンが出るよう仮の値で Google・LINE・Apple とアプリ内課金を有効にする。
 - StoreKit のテスト用の設定 (`Products.storekit`) は使わない。`xcodebuild test` では効かず、本物の App Store に問い合わせることがある (Apple の開発者フォーラム 826971)。Xcode から手で動かすときの購入の確認に使う。
 
@@ -100,7 +101,7 @@ WebView のままでは動かないものを、`frontend/src/lib/native-app.ts` 
 
 - 印刷: `window.print()` は何もしないので、iOS の印刷を呼ぶ `@capgo/capacitor-printer` の `printWebView` に替える。
 - CSV の書き出し: ダウンロード (`a[download]`) は何もしないので、キャッシュのディレクトリにファイルを書き、共有シートで渡す。渡したらファイルを消す。
-- Google・LINE のログイン: ウェブのリダイレクトだとアプリの外の Safari が開いて戻れないので、上のネイティブの入口を使う。
+- Google・LINE・Apple のログイン: ウェブのリダイレクトだとアプリの外の Safari が開いて戻れないので、上のネイティブの入口を使う。
 - ステータスバー: 既定は端末の外観に従うので、画面のライト・ダークに合わせて `SystemBars.setStyle` で文字色を変える。
 - 言語: `Info.plist` の `CFBundleDevelopmentRegion`・`CFBundleLocalizations` を `ja` だけにする。iOS はアプリが対応する言語から OS の部品 (写真の選択・共有シート・日付のピッカーなど) の言語を選ぶため。
 - OCR 枠の買い足しは、アプリではアプリ内課金で売る。サーバーが受け付けないとき (`/ocr/status` の `appStoreTopupAvailable` が `false`) は導線を出さない (→ docs/payments.md)。

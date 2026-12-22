@@ -5,9 +5,10 @@ import { createRecordByApi, fetchTimeZone } from './api-helpers';
 import { addDays, todayIn, weekLabel } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import {
-	chooseFile,
 	errorResponse,
-	fetchRoute,
+	blockChunksAfterLoad,
+	countRequests,
+	INTERNAL_ERROR_RESPONSE,
 	ja,
 	settledBox,
 	waitForApiResponse
@@ -29,6 +30,14 @@ import {
 
 test.use({ storageState: NO_LOGIN });
 
+/** ユーザーのタイムゾーンでの昨日。 */
+async function yesterday(page: Page): Promise<string> {
+	return addDays(todayIn(await fetchTimeZone(page.request)), -1);
+}
+
+/** 血圧計の見本の写真に写る値。 */
+const values = { systolic: 120, diastolic: 80, pulse: 70 };
+
 /** 読み取りが `result` を返すようにし、ホーム画面の「写真で記録...」で `photo` の写真 (`exif` を渡せばその Exif 付き) を選んでページへ移る。 */
 async function openPhotoPageFromHome(
 	page: Page,
@@ -46,10 +55,10 @@ async function openPhotoPageFromHome(
 /** 手帳の読み取り結果を返すようにし、ホーム画面の「写真で記録...」で写真を選んでページへ移る。 */
 async function openNotebookRows(page: Page): Promise<PhotoPage> {
 	// いつ流しても先の日付にならないよう、昨日の朝・夜にする。
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	const yesterdayDate = await yesterday(page);
 	const rows: NotebookRow[] = [
-		{ date: yesterday, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 },
-		{ date: yesterday, time: '21:00', systolic: 124, diastolic: 82, pulse: 68 }
+		{ date: yesterdayDate, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 },
+		{ date: yesterdayDate, time: '21:00', systolic: 124, diastolic: 82, pulse: 68 }
 	];
 	const photoPage = await openPhotoPageFromHome(page, notebookResult(rows), {
 		kind: 'notebook',
@@ -59,12 +68,46 @@ async function openNotebookRows(page: Page): Promise<PhotoPage> {
 	return photoPage;
 }
 
+/** 2年前の同じ日にメモ付きの記録がある状態で、手帳の1行を読み取ったページを開く。`year` は読み取った行の年。 */
+async function openTwoYearsAgoNotebook(page: Page) {
+	const today = todayIn(await fetchTimeZone(page.request));
+	// 2年前にうるう日が無いと日付がずれるので、2月29日は避ける。
+	const date = addDays(today, today.endsWith('-03-01') ? -2 : -1);
+	const year = Number(date.slice(0, 4));
+	await createRecordByApi(page.request, {
+		localMeasuredAt: `${year - 2}${date.slice(4)}T07:00`,
+		systolic: 120,
+		diastolic: 80,
+		pulse: 70,
+		memo: '2年前のメモ'
+	});
+	const rows: NotebookRow[] = [{ date, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 }];
+	const photoPage = await openPhotoPageFromHome(page, notebookResult(rows), {
+		kind: 'notebook',
+		rows
+	});
+	return { photoPage, year };
+}
+
 // 手帳に「夜」とだけ書いた日の1件を、並び順の規則で朝にしない (docs/ocr.md)。
 test('手帳の時刻の無い行は、行に書かれた朝・夜の時間帯に振る', async ({ page }) => {
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	const yesterdayDate = await yesterday(page);
 	const rows: NotebookRow[] = [
-		{ date: yesterday, systolic: 131, diastolic: 85, pulse: 64, memo: '夜だけ', period: 'evening' },
-		{ date: addDays(yesterday, -1), systolic: 126, diastolic: 80, pulse: 68, memo: '書き込み無し' }
+		{
+			date: yesterdayDate,
+			systolic: 131,
+			diastolic: 85,
+			pulse: 64,
+			memo: '夜だけ',
+			period: 'evening'
+		},
+		{
+			date: addDays(yesterdayDate, -1),
+			systolic: 126,
+			diastolic: 80,
+			pulse: 68,
+			memo: '書き込み無し'
+		}
 	];
 	const { rows: importRows } = await openPhotoPageFromHome(page, notebookResult(rows), {
 		kind: 'notebook',
@@ -80,9 +123,9 @@ test('手帳の時刻の無い行は、行に書かれた朝・夜の時間帯�
 test('読み取った記録がすべてエラーなら、取り込める記録が無いと伝え、直すと消える', async ({
 	page
 }) => {
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	const yesterdayDate = await yesterday(page);
 	const rows: NotebookRow[] = [
-		{ date: yesterday, time: '07:00', systolic: 72, diastolic: 84, pulse: 70 }
+		{ date: yesterdayDate, time: '07:00', systolic: 72, diastolic: 84, pulse: 70 }
 	];
 	const { rows: importRows, noneKeptNote } = await openPhotoPageFromHome(
 		page,
@@ -107,10 +150,10 @@ test('読み取った記録がすべてエラーなら、取り込める記録�
 test('読み取りに自信の無い記録は「要確認」を付けて薄くせず、直すと「修正済み」にして絞り込みにも残す', async ({
 	page
 }) => {
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	const yesterdayDate = await yesterday(page);
 	const rows: NotebookRow[] = [
-		{ date: yesterday, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 },
-		{ date: yesterday, time: '21:00', systolic: 138, diastolic: 88, pulse: 66 }
+		{ date: yesterdayDate, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 },
+		{ date: yesterdayDate, time: '21:00', systolic: 138, diastolic: 88, pulse: 66 }
 	];
 	const result = notebookResult(rows);
 	result.readings![1].confidence = 0.5;
@@ -160,23 +203,7 @@ test('読み取った行のチェックを外した後にページを離れよ�
 test('手帳の年を選び直すと、すべての行の年が変わり、その年の記録からメモを引き継ぎ直す', async ({
 	page
 }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
-	// 2年前にうるう日が無いと日付がずれるので、2月29日は避ける。
-	const date = addDays(today, today.endsWith('-03-01') ? -2 : -1);
-	const year = Number(date.slice(0, 4));
-	const oldDate = `${year - 2}${date.slice(4)}`;
-	await createRecordByApi(page.request, {
-		localMeasuredAt: `${oldDate}T07:00`,
-		systolic: 120,
-		diastolic: 80,
-		pulse: 70,
-		memo: '2年前のメモ'
-	});
-	const rows: NotebookRow[] = [{ date, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 }];
-	const photoPage = await openPhotoPageFromHome(page, notebookResult(rows), {
-		kind: 'notebook',
-		rows
-	});
+	const { photoPage, year } = await openTwoYearsAgoNotebook(page);
 	await expect(photoPage.memoYear).toHaveValue(String(year));
 
 	await photoPage.memoYear.selectOption(String(year - 2));
@@ -192,21 +219,7 @@ test('手帳の年を選び直すと、すべての行の年が変わり、そ�
 });
 
 test('年を選び直しても、画面で直したメモは既存の記録のメモで上書きしない', async ({ page }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
-	const date = addDays(today, today.endsWith('-03-01') ? -2 : -1);
-	const year = Number(date.slice(0, 4));
-	await createRecordByApi(page.request, {
-		localMeasuredAt: `${year - 2}${date.slice(4)}T07:00`,
-		systolic: 120,
-		diastolic: 80,
-		pulse: 70,
-		memo: '2年前のメモ'
-	});
-	const rows: NotebookRow[] = [{ date, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 }];
-	const photoPage = await openPhotoPageFromHome(page, notebookResult(rows), {
-		kind: 'notebook',
-		rows
-	});
+	const { photoPage, year } = await openTwoYearsAgoNotebook(page);
 	const row = photoPage.rows.items.first();
 	const sheet = await photoPage.rows.openRow(row);
 	await sheet.fields.memo.fill('画面で書いたメモ');
@@ -223,9 +236,9 @@ test('年を選び直しても、画面で直したメモは既存の記録の�
 test('日付を読み取れなかった行は、今日にせず「要確認」にして、日付を入れるよう添える', async ({
 	page
 }) => {
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	const yesterdayDate = await yesterday(page);
 	const rows: NotebookRow[] = [
-		{ date: yesterday, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 }
+		{ date: yesterdayDate, time: '07:00', systolic: 120, diastolic: 80, pulse: 70 }
 	];
 	const result = notebookResult(rows);
 	result.readings![0].measuredOn = null;
@@ -277,9 +290,9 @@ test('取り込み内容の確認を出した後にほかで記録が足され�
 	const confirm = photoPage.preview.confirmButton;
 	await expect(confirm).toBeEnabled();
 
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	const yesterdayDate = await yesterday(page);
 	await createRecordByApi(page.request, {
-		localMeasuredAt: `${yesterday}T12:00`,
+		localMeasuredAt: `${yesterdayDate}T12:00`,
 		systolic: 130,
 		diastolic: 85,
 		memo: 'ほかで足した記録'
@@ -344,7 +357,7 @@ test('ホーム画面の「写真で記録...」は、読み取りの状態を�
 	await home.open();
 	await expect(home.photoButton).toBeVisible();
 
-	await reply(0, { status: 500, json: { error: { message: 'x' } } });
+	await reply(0, INTERNAL_ERROR_RESPONSE);
 	// 消えないことを確かめるので、画面が応答を受けて描き直すのを待ってから見る。
 	await page.evaluate(
 		() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -372,26 +385,10 @@ test('ホーム画面を開いた後にサーバーへ届かなくなっても�
 	// 開いたときに読み込むコードが届き終わるまで待ち、その後のコードの取得をすべて断る
 	// (サーバーが止まった・起動中のときと同じく、移るときにコードを取れない)。届き終わったかは、
 	// ページごとのコード (`nodes/`) が4つ (ルートの layout・エラー画面・ホーム画面・先読みした写真で記録) 届いたかで見る。
-	const nodes = new Set<string>();
-	let inFlight = 0;
-	let blocked = false;
-	await page.route('**/_app/immutable/**', async (route) => {
-		if (blocked) return route.abort();
-		inFlight++;
-		try {
-			const response = await fetchRoute(route);
-			if (route.request().url().includes('/_app/immutable/nodes/')) {
-				nodes.add(route.request().url());
-			}
-			await route.fulfill({ response });
-		} finally {
-			inFlight--;
-		}
-	});
+	const blockChunks = await blockChunksAfterLoad(page);
 	const home = new HomePage(page);
 	await home.open();
-	await expect.poll(() => nodes.size >= 4 && inFlight === 0).toBe(true);
-	blocked = true;
+	await blockChunks();
 
 	const photoPage = await home.choosePhoto(photo);
 	await expect(photoPage.readButton).toBeVisible();
@@ -399,7 +396,6 @@ test('ホーム画面を開いた後にサーバーへ届かなくなっても�
 });
 
 test('写真が無いまま開くと「写真を選択...」を出し、選べば読み取る', async ({ page }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page);
 	await mockOcrExtract(page, { json: monitorResult(values) });
 	const photoPage = new PhotoPage(page);
@@ -412,7 +408,6 @@ test('写真が無いまま開くと「写真を選択...」を出し、選べ�
 test('同意していなければ、読み取る前に送り先を示して同意を求め、同意すると読み取る', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page, { consented: false });
 	await mockOcrExtract(page, { json: monitorResult(values) });
 	const home = new HomePage(page);
@@ -431,54 +426,38 @@ test('同意していなければ、読み取る前に送り先を示して同�
 test('同意を求められて「使わない」を選ぶと、写真を送らずに数字で入力するシートを開く', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page, { consented: false });
 	await mockOcrExtract(page, { json: monitorResult(values) });
-	let extractCalls = 0;
-	page.on('request', (request) => {
-		if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/ocr') {
-			extractCalls += 1;
-		}
-	});
+	const extractCalls = countRequests(page, 'POST', '/ocr');
 	const home = new HomePage(page);
 	await home.open();
 	const photoPage = await home.pickPhoto(await samplePhoto(page, { kind: 'monitor', values }));
 	await photoPage.consent.declineButton.click();
 	await page.waitForURL('/');
 	await expect(home.addSheet.root).toBeVisible();
-	expect(extractCalls).toBe(0);
+	expect(extractCalls()).toBe(0);
 });
 
 // 誤って選んだ写真で読み取りの枠を使わないよう、「読み取り」を押すまで読み取らない (docs/ocr.md)。
 test('写真を選んでも「読み取り」を押すまで読み取らず、選び直した写真を読み取る', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page);
 	await mockOcrExtract(page, { json: monitorResult(values) });
-	let extractCalls = 0;
-	page.on('request', (request) => {
-		if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/ocr') {
-			extractCalls++;
-		}
-	});
+	const extractCalls = countRequests(page, 'POST', '/ocr');
 	const home = new HomePage(page);
 	await home.open();
 	const photoPage = await home.choosePhoto(await samplePhoto(page, { kind: 'monitor', values }));
 	await expect(photoPage.photoPreview.image).toBeVisible();
 	await expect(photoPage.readButton).toBeVisible();
 
-	await chooseFile(
-		page,
-		photoPage.retakeButton,
-		await samplePhoto(page, { kind: 'monitor', values })
-	);
+	await photoPage.chooseRetake(await samplePhoto(page, { kind: 'monitor', values }));
 	await expect(photoPage.readButton).toBeVisible();
-	expect(extractCalls).toBe(0);
+	expect(extractCalls()).toBe(0);
 
 	await photoPage.readButton.click();
 	await expect(photoPage.fields.systolic).toHaveValue('120');
-	expect(extractCalls).toBe(1);
+	expect(extractCalls()).toBe(1);
 });
 
 // 読み取りの枠の残りは、読み取りの画面の上に、今使っている枠を量によらず同じ枠 (見出し・ゲージ・割合) で出す。
@@ -533,7 +512,6 @@ test('買い足した枠を使う間は、その枠の残りを出し、ほか�
 test('残りが0%のとき、ホーム画面で写真を選んで開いても「読み取り」を出さず、「数字で入力」を出す', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page, { quotas: [freeQuota(0)], quotaLow: true });
 	const home = new HomePage(page);
 	await home.open();
@@ -569,7 +547,6 @@ test('読み取りが無効なら、直接開いても「写真を選択...」�
 test('読み取りで無料枠の使い切り (429) を受けたら、使い切りの枠と「数字で入力」だけを出す', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page, { quotas: [freeQuota(60)] });
 	await mockOcrExtract(page, errorResponse(429, 'ocr_budget_exhausted'));
 	const photoPage = new PhotoPage(page);
@@ -584,7 +561,6 @@ test('読み取りで無料枠の使い切り (429) を受けたら、使い切�
 test('読み取りに失敗したら「もう一度」に加えて、「数字で入力」と使い方のページへのリンクを出す', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	await mockOcrStatus(page);
 	await mockOcrExtract(page, errorResponse(502, 'ocr_upstream_error'));
 	const photoPage = new PhotoPage(page);
@@ -619,7 +595,6 @@ test('血圧値を読み取れなかったら、写っていたものに応じ�
 
 // 「低」だけ案内を替え、写真と見比べるよう促す (docs/ocr.md)。
 test('血圧計の読み取りで信頼度が「低」なら、写真と見比べるよう案内する', async ({ page }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	const result = monitorResult(values);
 	result.reading!.confidence = 0.5;
 	const photoPage = await openPhotoPageFromHome(page, result, { kind: 'monitor', values });
@@ -635,7 +610,6 @@ test('血圧計の読み取りで信頼度が「低」なら、写真と見比�
 test('血圧計の写真の撮影日時 (Exif) を測定日時の既定値にし、読めなければ現在時刻にする', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	const today = todayIn(await fetchTimeZone(page.request));
 	const yesterday = addDays(today, -1);
 	const photoPage = await openPhotoPageFromHome(
@@ -664,7 +638,6 @@ test('血圧計の読み取り結果は、ページの中のフォームで直�
 		diastolic: 85,
 		memo: '今日の記録'
 	});
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
 	const { fields, createButton: submit } = await openPhotoPageFromHome(
 		page,
 		monitorResult(values),
@@ -701,22 +674,16 @@ test('血圧計の読み取り結果は、ページの中のフォームで直�
 test('血圧計の読み取りで、同じ日時・同じ値の記録がすでにあれば、登録する前に確かめる', async ({
 	page
 }) => {
-	const values = { systolic: 120, diastolic: 80, pulse: 70 };
-	const yesterday = addDays(todayIn(await fetchTimeZone(page.request)), -1);
-	await createRecordByApi(page.request, { localMeasuredAt: `${yesterday}T07:15`, ...values });
+	const yesterdayDate = await yesterday(page);
+	await createRecordByApi(page.request, { localMeasuredAt: `${yesterdayDate}T07:15`, ...values });
 	const photoPage = await openPhotoPageFromHome(
 		page,
 		monitorResult(values),
 		{ kind: 'monitor', values },
-		{ dateTimeOriginal: `${yesterday.replaceAll('-', ':')} 07:15:42` }
+		{ dateTimeOriginal: `${yesterdayDate.replaceAll('-', ':')} 07:15:42` }
 	);
 	const { sameRecord } = photoPage;
-	let posted = 0;
-	page.on('request', (request) => {
-		if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/records') {
-			posted += 1;
-		}
-	});
+	const posted = countRequests(page, 'POST', '/records');
 
 	// やめれば登録せず、ページに留まる。
 	await photoPage.createButton.click();
@@ -724,7 +691,7 @@ test('血圧計の読み取りで、同じ日時・同じ値の記録がすで�
 	await sameRecord.cancelButton.click();
 	await expect(sameRecord.root).toHaveCount(0);
 	await expect(photoPage.createButton).toBeEnabled();
-	expect(posted).toBe(0);
+	expect(posted()).toBe(0);
 
 	// 「登録」を選べば、同じ記録をもう1件登録する。
 	const created = waitForApiResponse(page, 'POST', '/records');
@@ -751,13 +718,33 @@ test.describe('写真の拡大', () => {
 	/** ダブルタップとみなす間隔 (photo-zoom.svelte.ts の DOUBLE_TAP_MS) より長く待つ時間。 */
 	const AFTER_DOUBLE_TAP_WINDOW_MS = 400;
 
+	/** 血圧計の写真を読み取ったページを開く。 */
+	async function openZoomPhoto(page: Page): Promise<PhotoPage> {
+		return openPhotoPageFromHome(page, monitorResult(values), { kind: 'monitor', values });
+	}
+
+	/** `at` を中心に左右へ `start` px ずつ離した2本の指で触れ、`moves` の距離へ順に動かして離す。 */
+	async function pinch(
+		page: Page,
+		at: { x: number; y: number },
+		start: number,
+		moves: number[]
+	): Promise<void> {
+		const cdp = await page.context().newCDPSession(page);
+		const fingers = (half: number) => [
+			{ x: at.x - half, y: at.y, id: 0 },
+			{ x: at.x + half, y: at.y, id: 1 }
+		];
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(start) });
+		for (const half of moves) {
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(half) });
+		}
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	}
+
 	/** 血圧計の読み取り結果を出し、プレビューから拡大表示を開く。 */
 	async function openLightbox(page: Page) {
-		const values = { systolic: 120, diastolic: 80, pulse: 70 };
-		const photoPage = await openPhotoPageFromHome(page, monitorResult(values), {
-			kind: 'monitor',
-			values
-		});
+		const photoPage = await openZoomPhoto(page);
 		const { openButton } = photoPage.photoPreview;
 		const { root: lightbox, photo, closeButton } = await photoPage.photoPreview.openLightbox();
 		// 開く動きの間は、画面への操作がすべて <html> に届き、写真には届かない。動きが終わるまで待つ。
@@ -854,11 +841,7 @@ test.describe('写真の拡大', () => {
 
 	/** 血圧計の読み取り結果を出し、ページの写真の枠 (`preview`) と、その中の写真を返す。 */
 	async function openPreview(page: Page) {
-		const values = { systolic: 120, diastolic: 80, pulse: 70 };
-		const photoPage = await openPhotoPageFromHome(page, monitorResult(values), {
-			kind: 'monitor',
-			values
-		});
+		const photoPage = await openZoomPhoto(page);
 		const preview = photoPage.photoPreview;
 		const photo = preview.image;
 		await expect(photo).toBeVisible();
@@ -939,19 +922,8 @@ test.describe('写真の拡大', () => {
 		await photo.dblclick();
 		await expectTransform(photo, { scale: 1, x: 0, y: 0 });
 		const center = await photoCenter(photo);
-		const cdp = await page.context().newCDPSession(page);
 		// 中心から下へずらした所を挟む2本の指。
-		const at = { x: center.x, y: center.y + 20 };
-		const fingers = (half: number) => [
-			{ x: at.x - half, y: at.y, id: 0 },
-			{ x: at.x + half, y: at.y, id: 1 }
-		];
-
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) });
-		for (const half of [30, 40, 50]) {
-			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(half) });
-		}
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await pinch(page, { x: center.x, y: center.y + 20 }, 20, [30, 40, 50]);
 
 		// 2.5 倍にしても指の間の所が動かないよう、中心からのずれの 1.5 倍だけ逆へ動かす。
 		const transform = await photoTransform(photo);
@@ -1126,18 +1098,7 @@ test.describe('写真の拡大', () => {
 		test.skip(browserName !== 'chromium', TWO_FINGER_SKIP_REASON);
 		const { photo } = await openLightbox(page);
 		const center = await photoCenter(photo);
-		const cdp = await page.context().newCDPSession(page);
-		/** 中心から左右に `half` px ずつ離した2本の指。 */
-		const fingers = (half: number) => [
-			{ x: center.x - half, y: center.y, id: 0 },
-			{ x: center.x + half, y: center.y, id: 1 }
-		];
-
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(50) });
-		for (const half of [75, 100, 125]) {
-			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(half) });
-		}
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await pinch(page, center, 50, [75, 100, 125]);
 
 		// 指の間隔が 100px から 250px に広がったので 2.5 倍。
 		await expect.poll(async () => (await photoTransform(photo)).scale).toBeCloseTo(2.5, 2);

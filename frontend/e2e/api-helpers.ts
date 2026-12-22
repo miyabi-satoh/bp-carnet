@@ -210,7 +210,7 @@ export async function removeUserByApi(request: APIRequestContext, id: number): P
 	await sendForCleanup(request, 'post', `/admin/users/${id}/deletion`, `ユーザー (id=${id}) `);
 }
 
-export type AdminUserSummary = {
+type AdminUserSummary = {
 	id: number;
 	username: string;
 	deletionScheduledAt?: string | null;

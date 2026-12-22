@@ -8,11 +8,11 @@
 	import { PAGE_CLASS } from '#lib/styles.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import CurrentPasswordField from '#lib/components/current-password-field.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import EmailSentNotice from '#lib/components/email-sent-notice.svelte';
-	import PasswordInput from '#lib/components/password-input.svelte';
 	import RequiredMark from '#lib/components/required-mark.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 
@@ -88,17 +88,7 @@
 						/>
 					</Field.Field>
 					{#if passwordUsable}
-						<Field.Field>
-							<Field.FieldLabel for="current-password">
-								{m.settings_change_email_password_label()}<RequiredMark />
-							</Field.FieldLabel>
-							<PasswordInput
-								id="current-password"
-								autocomplete="current-password"
-								bind:value={currentPassword}
-								required
-							/>
-						</Field.Field>
+						<CurrentPasswordField bind:value={currentPassword} />
 					{/if}
 					<Field.Field class="mt-1.5">
 						<LoadingButton type="submit" class="w-full text-base" {loading}>

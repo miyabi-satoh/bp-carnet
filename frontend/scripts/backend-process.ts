@@ -16,6 +16,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { startMailSink, type MailSink } from './mail-sink.ts';
 import { REPO_ROOT } from './repo-paths.ts';
 
+/** 片付けてから終える合図 (Ctrl-C・kill・端末を閉じたとき)。 */
+export const INTERRUPT_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
 const BIN_PATH = path.join(
 	REPO_ROOT,
 	'target',
@@ -62,7 +65,7 @@ export function seedUser(dbPath: string, username: string, role: 'admin' | 'user
 	}
 }
 
-export interface Backend {
+interface Backend {
 	baseURL: string;
 	/** マイグレーション済みの DB ファイル。起動を待ってから返すので、すぐ書き込める。 */
 	dbPath: string;
@@ -196,7 +199,6 @@ export async function startBackend(
 	};
 
 	// 起動待ちの間は、呼び出し側がまだ片付けを持っていない。Ctrl-C・kill・端末を閉じても残さない。
-	const INTERRUPT_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 	const onInterrupt = () => {
 		void stop().finally(() => process.exit(130));
 	};

@@ -36,6 +36,9 @@
 		contact = options.contact ?? false;
 		open = true;
 	}
+
+	/** 本文の下に並ぶリンク (問い合わせのフォーム・使い方)。 */
+	const LINK_CLASS = 'text-sm text-accent-foreground underline hover:text-primary';
 </script>
 
 <AlertDialog.Root bind:open>
@@ -46,18 +49,12 @@
 				{message}{#if contact}{m.common_contact_operator()}{/if}
 			</AlertDialog.Description>
 			{#if contact && contactUrl}
-				<NewTabLink
-					href={contactUrl}
-					class="text-sm text-accent-foreground underline hover:text-primary"
-				>
+				<NewTabLink href={contactUrl} class={LINK_CLASS}>
 					{m.common_contact_form_link()}
 				</NewTabLink>
 			{/if}
 			{#if helpSlug}
-				<a
-					href={resolve('/help/[slug]', { slug: helpSlug })}
-					class="text-sm text-accent-foreground underline hover:text-primary"
-				>
+				<a href={resolve('/help/[slug]', { slug: helpSlug })} class={LINK_CLASS}>
 					{m.notice_help_link()}
 				</a>
 			{/if}

@@ -13,7 +13,8 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 	scheduleAccountDeletion: vi.fn()
 }));
 import { scheduleAccountDeletion } from '#lib/auth.js';
-import Harness from './delete-account-dialog.test-harness.svelte';
+import DeleteAccountDialog from './delete-account-dialog.svelte';
+import DialogHarness from './dialog.test-harness.svelte';
 
 beforeEach(() => {
 	vi.mocked(scheduleAccountDeletion).mockReset();
@@ -27,7 +28,7 @@ describe('DeleteAccountDialog', () => {
 		vi.mocked(scheduleAccountDeletion).mockImplementation(
 			() => new Promise((resolve) => (finish = resolve))
 		);
-		const screen = await render(Harness);
+		const screen = await render(DialogHarness, { component: DeleteAccountDialog });
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		const confirmation = page.getByLabelText(

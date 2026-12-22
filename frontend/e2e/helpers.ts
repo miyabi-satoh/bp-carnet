@@ -136,3 +136,45 @@ export async function isAbove(upper: Locator, lower: Locator): Promise<boolean> 
 	if (upperBox === null || lowerBox === null) throw new Error('比べる要素が見えていません');
 	return upperBox.y + upperBox.height <= lowerBox.y;
 }
+
+/** 画面のコードの取得を、後から断れるようにする。ページを開く前に呼び、開いた後に返った関数を呼ぶと、
+ * ページごとのコード (`nodes/`) が4つ届き終わるのを待ってから、以降の取得をすべて断る。 */
+export async function blockChunksAfterLoad(page: Page): Promise<() => Promise<void>> {
+	const nodes = new Set<string>();
+	let inFlight = 0;
+	let blocked = false;
+	await page.route('**/_app/immutable/**', async (route) => {
+		if (blocked) return route.abort();
+		inFlight++;
+		try {
+			const response = await fetchRoute(route);
+			if (route.request().url().includes('/_app/immutable/nodes/'))
+				nodes.add(route.request().url());
+			await route.fulfill({ response });
+		} finally {
+			inFlight--;
+		}
+	});
+	return async () => {
+		await expect.poll(() => nodes.size >= 4 && inFlight === 0).toBe(true);
+		blocked = true;
+	};
+}
+
+/** `method` の API への要求の数を数え始める。返った関数で今の数を読む。`apiPath` は {@link isApiResponse} と同じ。 */
+export function countRequests(page: Page, method: string, apiPath: string): () => number {
+	let count = 0;
+	page.on('request', (request) => {
+		if (request.method() === method && new URL(request.url()).pathname === `/api/v1${apiPath}`)
+			count++;
+	});
+	return () => count;
+}
+
+/** `code` の無い 500 の応答。画面は汎用のエラーの文言を出す。 */
+export const INTERNAL_ERROR_RESPONSE = { status: 500, json: { error: { message: 'x' } } };
+
+/** 文言を正規表現の中でそのまま読ませる (ラベルの「...」を任意の文字にしない)。 */
+export function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}

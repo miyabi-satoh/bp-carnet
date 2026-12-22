@@ -7,12 +7,11 @@ use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use super::ocr::{read_upload_field, spend};
+use super::ocr::{begin_reading, read_upload_field, spend};
 use crate::auth::AuthUser;
 use crate::error::{AppError, AppJson, AppMultipart, ErrorResponse};
 use crate::ocr::OcrError;
 use crate::ocr_files::{DocumentReadings, TABLE_SAMPLE_MAX_CHARS, TableColumns};
-use crate::ocr_usage;
 use crate::state::AppState;
 
 /// 送れる PDF の上限。Gemini に本文へ埋めて送れる大きさ (リクエスト全体で 20MB、base64 で約1.33倍になる) に
@@ -74,9 +73,7 @@ async fn table_columns(
         )));
     }
 
-    // 同じユーザーの読み取りを1件ずつにしてから、枠の残りを見る (`InFlight`、写真と共通)。
-    let _in_flight = state.ocr_in_flight.begin(user.id)?;
-    ocr_usage::ensure_budget(&state.pool, user.id, state.ocr_free_budget_yen).await?;
+    let _in_flight = begin_reading(&state, user.id).await?;
 
     let result = state.ocr.table_columns(&request.sample).await;
     Ok(Json(spend(&state, user.id, result).await?))
@@ -115,8 +112,7 @@ async fn read_document(
         return Err(AppError::OcrUnsupportedFile);
     }
 
-    let _in_flight = state.ocr_in_flight.begin(user.id)?;
-    ocr_usage::ensure_budget(&state.pool, user.id, state.ocr_free_budget_yen).await?;
+    let _in_flight = begin_reading(&state, user.id).await?;
 
     let result = state.ocr.read_document(&file).await;
     spend(&state, user.id, result)

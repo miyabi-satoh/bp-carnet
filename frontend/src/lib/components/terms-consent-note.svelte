@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { SLOT_MARK } from '#lib/message-slot.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import NewTabLink from '#lib/components/new-tab-link.svelte';
 
@@ -11,11 +12,11 @@
 		message: (inputs: { terms: string; privacy: string }) => string;
 	} = $props();
 
-	/** 文言を差し込み口で切り分けるための印。文言には現れない文字にする。 */
-	const MARK = '␟';
-
 	const parts = $derived(
-		message({ terms: `${MARK}terms${MARK}`, privacy: `${MARK}privacy${MARK}` }).split(MARK)
+		message({
+			terms: `${SLOT_MARK}terms${SLOT_MARK}`,
+			privacy: `${SLOT_MARK}privacy${SLOT_MARK}`
+		}).split(SLOT_MARK)
 	);
 </script>
 

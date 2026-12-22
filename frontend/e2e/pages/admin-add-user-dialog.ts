@@ -29,6 +29,12 @@ export class AdminAddUserDialog {
 		return this.root.getByRole('button', { name: ja.admin_users_add_submit_button, exact: true });
 	}
 
+	async fill(username: string, password: string): Promise<void> {
+		await this.username.fill(username);
+		await this.password.fill(password);
+		await this.passwordConfirmation.fill(password);
+	}
+
 	/** 見出しの ×。 */
 	get closeButton(): Locator {
 		return this.root.getByRole('button', { name: ja.common_close_button, exact: true });

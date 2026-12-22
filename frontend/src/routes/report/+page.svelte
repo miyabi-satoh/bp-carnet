@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { buildChartData, parseSeriesParam, type ChartSeriesKey } from '#lib/bp-chart.js';
 	import { GENERIC_ERROR_MESSAGE } from '#lib/api/errors.js';
-	import { LatestRequest } from '#lib/latest-request.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import {
 		formatDateLabel,
@@ -13,7 +13,8 @@
 		parseLocalDate,
 		formatOpenPeriodLabel
 	} from '#lib/period.js';
-	import { fetchRecordsWithSummary, type BpSummary, type RecordResponse } from '#lib/records.js';
+	import { fetchRecordsWithSummary } from '#lib/records.js';
+	import { RecordsViewState } from '#lib/records-view.svelte.js';
 	import { buildReportHref } from '#lib/report.js';
 	import { printPage } from '#lib/native-app.js';
 	import PrinterIcon from '@lucide/svelte/icons/printer';
@@ -56,10 +57,8 @@
 			})
 	);
 
-	let records = $state<RecordResponse[]>([]);
-	let bpSummary = $state<BpSummary | null>(null);
-	let loading = $state(true);
-	let loadErrorMessage = $state('');
+	/** 記録の一覧と集計。一覧はメイン画面の履歴と同じ新しい順のまま印刷する。 */
+	const recordsView = new RecordsViewState(fetchRecordsWithSummary);
 	let printErrorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 
 	/** 印刷の画面を開く。アプリの印刷は失敗を返すことがあるので、エラーのダイアログに出す。 */
@@ -71,7 +70,7 @@
 		}
 	}
 
-	let chartData = $derived(buildChartData(bpSummary?.days ?? []));
+	let chartData = $derived(buildChartData(recordsView.summary?.days ?? []));
 
 	/** 表のセルの余白。紙面では少し広げる。 */
 	const cellClass = 'px-1.5 py-2 print:px-2.5 print:py-1.5';
@@ -79,31 +78,6 @@
 	 * 紙面は開いた端末によらず5列にする。 */
 	const wideOnlyClass = 'hidden sm:table-cell print:table-cell';
 	const narrowOnlyClass = 'sm:hidden print:hidden';
-
-	/** `fromParam`/`toParam` が短時間に続けて変わると取得が並行しうるので、遅れて届いた古い期間の応答で
-	 * 新しい期間の表示を上書きしない。 */
-	const loadRequest = new LatestRequest();
-
-	async function loadRecords(from: string, to: string) {
-		const isLatest = loadRequest.begin();
-		loading = true;
-		loadErrorMessage = '';
-		const result = await fetchRecordsWithSummary(from, to);
-		if (!isLatest()) return;
-		loading = false;
-		if (!result.ok) {
-			loadErrorMessage = result.message;
-			return;
-		}
-		// 一覧はメイン画面の履歴と同じ新しい順のまま印刷する。
-		records = result.records;
-		bpSummary = result.summary;
-	}
-
-	/** 失敗した取得をやり直す。やり直しの間に期間が変わったら、その結果は捨てる (期間の取得が新しく始まるため)。 */
-	function retryLoad() {
-		return loadRecords(fromParam, toParam);
-	}
 
 	/** 紙面 (A4横) に出すグラフの大きさ (`BpChart` の `printSize`)。幅は用紙の297mmから
 	 * `@page` の余白・ページの p-6・平均カードの列 (w-70 と gap-12)・グラフのカードの p-3 と
@@ -113,8 +87,10 @@
 	// 初回表示、および `fromParam`/`toParam` (URLクエリ) が変わるたびにデータを取得し直す。
 	// 印刷の画面は自動では開かない。「印刷...」ボタンで開く。
 	$effect(() => {
-		loadRecords(fromParam, toParam);
-		return () => loadRequest.cancel();
+		const [from, to] = [fromParam, toParam];
+		// `recordsView` の期間も読み書きするので、それで取得し直しが起きないよう追跡から外す。
+		untrack(() => recordsView.changePeriod(from, to));
+		return recordsView.cancel;
 	});
 </script>
 
@@ -127,7 +103,7 @@
 		<PageHeader backHref={resolve('/')} title={m.report_page_title()}>
 			{#snippet actions()}
 				<!-- 読み込み中に押すと「読み込み中...」や前の期間のまま紙に出るため、読み終えるまで押させない。 -->
-				<Button type="button" disabled={loading} onclick={openPrint}>
+				<Button type="button" disabled={recordsView.loading} onclick={openPrint}>
 					<PrinterIcon />
 					{m.report_print_button()}
 				</Button>
@@ -140,7 +116,7 @@
 		<PeriodNav
 			from={fromParam}
 			to={toParam}
-			{loading}
+			loading={recordsView.loading}
 			onCard
 			onchange={(from, to) => updateQuery({ from, to })}
 		/>
@@ -154,23 +130,23 @@
 		<p class="text-sm text-muted-foreground">{periodLabel}</p>
 	</div>
 
-	{#if loading}
+	{#if recordsView.loading}
 		<LoadingIndicator />
-	{:else if loadErrorMessage}
-		<LoadError message={loadErrorMessage} onretry={retryLoad} />
-	{:else if records.length === 0}
+	{:else if recordsView.errorMessage}
+		<LoadError message={recordsView.errorMessage} onretry={recordsView.load} />
+	{:else if recordsView.records.length === 0}
 		<p class="text-sm text-muted-foreground">{m.report_empty()}</p>
 	{:else}
-		{#if records.length >= 2}
+		{#if recordsView.records.length >= 2}
 			<!-- 紙面は平均カードの縦積み (左) とグラフ (右) の2カラム。画面でも広い幅では紙面と
 		     同じ並びにする。1件だけならテーブルだけにする。 -->
 			<div class="flex flex-col gap-4 lg:flex-row lg:gap-12 print:flex-row print:gap-12">
 				{#if chartData.length === 0}
-					<p class="text-sm text-muted-foreground">{m.bp_summary_empty()}</p>
+					<p class="text-sm text-muted-foreground">{m.record_summary_empty()}</p>
 				{:else}
 					<BpStatsSummary
-						morning={bpSummary?.morning}
-						evening={bpSummary?.evening}
+						morning={recordsView.summary?.morning}
+						evening={recordsView.summary?.evening}
 						unit="inline"
 						class="lg:w-70 lg:shrink-0 lg:grid-cols-1 lg:content-start print:w-70 print:shrink-0 print:grid-cols-1 print:content-start"
 					/>
@@ -203,7 +179,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each records as record (record.id)}
+				{#each recordsView.records as record (record.id)}
 					{@const measuredAt = formatLocalDateTimeWithWeekday(record.localMeasuredAt)}
 					<tr class="border-b print:break-inside-avoid">
 						<!-- スマホ幅では日付と時刻を2段にし、メモの幅を空ける。 -->

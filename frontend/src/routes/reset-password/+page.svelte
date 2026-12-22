@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { completePasswordReset, isEmailLinkUsable, requestPasswordReset } from '#lib/auth.js';
+	import { completePasswordReset, requestPasswordReset } from '#lib/auth.js';
+	import { EmailLinkState } from '#lib/email-link.svelte.js';
 	import AuthCard from '#lib/components/auth-card.svelte';
 	import AuthPageHeader from '#lib/components/auth-page-header.svelte';
 	import BackToLoginLink from '#lib/components/back-to-login-link.svelte';
@@ -16,20 +16,15 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import LockIcon from '@lucide/svelte/icons/lock';
 
-	/** 再設定のメールのリンクに載っているトークン。無ければ再設定の申し込みを受け付ける。 */
-	const token = page.url.searchParams.get('token');
-	/** アプリから申し込んだリンクか (`app=1`)。済んだらアプリに戻ってログインするよう案内する。 */
-	const fromApp = page.url.searchParams.get('app') === '1';
+	/** 再設定のメールのリンク。`token` が無ければ再設定の申し込みを受け付ける。 */
+	const link = new EmailLinkState('password-reset');
+	const { token, fromApp } = link;
 
-	/** リンクがまだ使えるか。`null` は問い合わせ中 (リンクから開いたときだけ使う)。 */
-	let usable = $state<boolean | null>(null);
 	/** 再設定できたらフォームを結果に差し替える。 */
 	let done = $state(false);
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 
-	onMount(async () => {
-		if (token !== null) usable = await isEmailLinkUsable('password-reset', token);
-	});
+	onMount(link.check);
 
 	async function handleRequest(email: string) {
 		const result = await requestPasswordReset(email);
@@ -43,11 +38,7 @@
 		if (token === null) return;
 		const result = await completePasswordReset(token, password);
 		if (!result.ok) {
-			// 入力している間に期限が切れたら、開いたときと同じく申し込み直す先へ導く。
-			if (result.code === 'invalid_email_token') {
-				usable = false;
-				return;
-			}
+			if (link.expireOn(result)) return;
 			errorDialog?.show(m.reset_password_error_title(), result.message);
 			return;
 		}
@@ -65,9 +56,9 @@
 			onsubmit={handleRequest}
 		/>
 	{:else}
-		{#if usable === null}
+		{#if link.usable === null}
 			<LoadingIndicator />
-		{:else if !usable}
+		{:else if !link.usable}
 			<EmailLinkExpired
 				description={m.reset_password_expired_description()}
 				retryHref={resolve('reset-password')}

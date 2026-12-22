@@ -1,12 +1,12 @@
-//! Google・LINE のログイン開始からコールバックまでの間、CSRF (state) 検証用の `state` と
-//! PKCE の `code_verifier` (LINE は ID トークンの `nonce` も) を保持する専用 Cookie。
-//! プロバイダーごとに名前を分け、両方を並行して始めても互いを上書きしないようにする。
+//! Google・LINE・Apple のログイン開始からコールバックまでの間、CSRF (state) 検証用の `state`、PKCE の
+//! `code_verifier` (Google・LINE)、ID トークンの `nonce` (LINE・Apple)、ログインの後に開く `next` を保持する
+//! 専用 Cookie。プロバイダーごとに名前を分け、並行して始めても互いを上書きしないようにする。
 //!
 //! 既存のセッション Cookie (`src/session.rs`) とは別に独立して発行・破棄する。理由:
-//! Google・LINE → 自ホストへのコールバックはクロスサイトのトップレベル GET ナビゲーションであり、
-//! tower-sessions のデフォルト `SameSite=Strict` (`src/csrf.rs` のモジュールコメント参照) の
-//! セッション Cookie はこの時点では送信されない。このCookieは state 検証専用でセッション
-//! 確立には一切関与しないため、`SameSite=Lax` にしても既存の CSRF 防御モデル
+//! 提供元 → 自ホストへのコールバックはクロスサイトの遷移であり、`SameSite=Strict` のセッション Cookie
+//! (`src/csrf.rs` のモジュールコメント参照) はこの時点では送信されない。トップレベルの GET で戻る Google・LINE は
+//! `SameSite=Lax`、POST (`form_post`) で戻る Apple は `SameSite=None` にする。この Cookie は state 検証専用で
+//! セッション確立には一切関与しないため、既存の CSRF 防御モデル
 //! (`crate::csrf::same_origin_check` + セッション Cookie の `SameSite=Strict`) への影響はない。
 //!
 //! 新規 crate は追加していない: `tower_sessions::cookie` が `cookie` crate (0.18 系) を

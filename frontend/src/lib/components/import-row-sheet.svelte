@@ -5,7 +5,7 @@
 	import RecordFormSheet from '#lib/components/record-form-sheet.svelte';
 	import PhotoPreview from '#lib/components/photo-preview.svelte';
 
-	/** 取り込みの記録を直すシート (docs/import-export.md)。CSV の取り込みと手書きメモの読み取りで共通。
+	/** 取り込みの記録を直すシート (docs/import-export.md)。ファイルの取り込みと手書きメモの読み取りで共通。
 	 * 一覧から開くので削除は出さない (モード「編集・削除なし」)。開いた時点から入力エラーを出す。
 	 * `show(row)` で開き、「更新」で行に書き戻す (`applyEditedRow`)。 */
 	let {
@@ -35,11 +35,11 @@
 	 * 閉じるアニメーションの途中で消えて見えるため、行から導出しない)。 */
 	let notice = $state<string | undefined>(undefined);
 
-	/** 行の値を直すシートを開く。仮の時刻を振ったことは、ここでだけ伝える (docs/ocr.md)。一覧では
+	/** 行の値を直すシートを開く。仮の時刻を振ったことは、ここでだけ伝える。一覧では
 	 * 時刻の代わりに「朝」「夜」と出すだけにする (全行に断り書きが並ぶのを避けるため)。 */
 	export function show(row: T) {
 		editingRow = row;
-		notice = row.timeIsPlaceholder ? m.import_rows_placeholder_time_notice() : undefined;
+		notice = row.timeIsPlaceholder ? m.import_row_sheet_placeholder_time_notice() : undefined;
 		sheet?.show({
 			measuredOnDate: row.measuredOnDate,
 			time: row.time,

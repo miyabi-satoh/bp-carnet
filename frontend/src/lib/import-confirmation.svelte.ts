@@ -2,8 +2,8 @@ import { importRows, type ExistingEntry, type ImportOutcome, type ImportRow } fr
 import { LatestRequest } from '#lib/latest-request.js';
 import * as m from '#lib/paraglide/messages.js';
 
-/** 確認画面 (`ImportPreview`) で確定した取り込みの実行と、その間の状態 (CSV の取り込みのページ・写真で
- * 記録のページで共通)。ページの script で1つ作り、破棄するときに `reset` する。
+/** 確認画面 (`ImportPreview`) で確定した取り込みの実行と、その間の状態 (ファイルの取り込みのページ・
+ * 写真で記録のページで共通)。ページの script で1つ作り、破棄するときに `reset` する。
  *
  * ADR: 取り込みの実行は確認画面ではなく、呼び出し側のページで持つ。送信中は見出しの戻るボタンと
  * ページを離れる操作 (`LeaveGuard`) も止めるため、確認画面の外からも送信中かを読む。 */
@@ -24,7 +24,7 @@ export class ImportConfirmation {
 		this.#onImported = onImported;
 	}
 
-	/** 取り込みを実行する。成功したら、登録した件数を渡して `onImported` を呼ぶ (閉じ終わるまで `importing` のままにする)。
+	/** 取り込みを実行する。成功したら、登録した件数を渡して `onImported` を呼ぶ (ページを移り終えるまで `importing` のままにする)。
 	 * `existing` は確認画面に出した既存の記録。 */
 	async confirm(rows: ImportRow[], existing: ExistingEntry[]): Promise<void> {
 		if (this.importing) return;
@@ -36,7 +36,7 @@ export class ImportConfirmation {
 		try {
 			outcome = await importRows(rows, existing);
 		} catch (error) {
-			// 送信中の表示のまま固まるとダイアログごと閉じられなくなるため、想定外の例外でも
+			// 送信中のまま固まると、確定もページを離れることもできなくなるため、想定外の例外でも
 			// 必ず解除する。握り潰さず投げ直すのは、呼び出し順序の誤り (`importRows` は対象行が
 			// 無いと throw する) を通信エラーに見せないため。
 			if (isLatest()) this.importing = false;
@@ -57,7 +57,7 @@ export class ImportConfirmation {
 		this.error = outcome.message;
 	}
 
-	/** 閉じた・破棄したとき。進行中の取り込みの結果は捨てる。 */
+	/** ページを破棄するとき。進行中の取り込みの結果は捨てる。 */
 	reset() {
 		this.#importRequest.cancel();
 		this.importing = false;

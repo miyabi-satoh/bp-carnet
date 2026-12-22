@@ -598,6 +598,7 @@ fn records_to_csv(rows: &[ExportRecordResponse]) -> Vec<u8> {
             content_type = "text/csv",
         ),
         (status = 401, description = "未ログイン", body = ErrorResponse),
+        (status = 500, description = "保存されているタイムゾーンが tzdb に存在しない", body = ErrorResponse),
     )
 )]
 async fn export_records(

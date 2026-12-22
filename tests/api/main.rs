@@ -107,7 +107,7 @@ fn disabled_services() -> Services {
         google_login: GoogleLoginClient::disabled(),
         line_login: Arc::new(LineLoginClient::disabled()),
         apple_login: Arc::new(AppleLoginClient::disabled()),
-        mailer: std::sync::Arc::new(Mailer::recording("http://localhost:3010").0),
+        mailer: Arc::new(Mailer::recording("http://localhost:3010").0),
         stripe: StripeClient::disabled(),
         app_store: AppStoreClient::disabled(),
         ocr_costs: test_ocr_costs(),
@@ -197,7 +197,7 @@ async fn start_google_mock_with_sequence(responses: Vec<Value>) -> GoogleMock {
                     .get(i)
                     .or_else(|| responses.last())
                     .expect("responses should not be empty");
-                axum::Json(json!({ "access_token": "mock-access-token", "id_token": unsigned_jwt(claims) }))
+                Json(json!({ "access_token": "mock-access-token", "id_token": unsigned_jwt(claims) }))
             }
         }),
     );
@@ -540,7 +540,7 @@ async fn auth_providers(app: Router) -> Value {
 
 /// エクスポートCSVをレコード列 (ヘッダー名 → 値) として読む。BOM を取り除いてから
 /// csv クレートでパースするので、メモに改行やカンマが入っていても行が崩れない。
-async fn export_csv_rows(response: Response) -> Vec<std::collections::HashMap<String, String>> {
+async fn export_csv_rows(response: Response) -> Vec<HashMap<String, String>> {
     let bytes = body_bytes(response).await;
     assert_eq!(
         &bytes[..3],
@@ -674,20 +674,55 @@ impl LoginProvider {
 
 /// login → callback を一気通貫で叩き、コールバックの `Response` を返す。
 async fn run_login_flow(app: &Router, provider: LoginProvider) -> Response {
-    let path = provider.path();
-    let login_response = send(app, get(&format!("/api/v1/auth/{path}/login"), None)).await;
-    let location = location_header(&login_response);
-    let state = query_param(&location, "state");
-    let state_cookie = cookie_pair(&login_response, provider.state_cookie());
+    let started = start_login_flow(app, provider, "").await;
+    finish_login_flow(app, provider, &started).await
+}
 
+/// ログインの開始の応答から取り出した値。
+struct StartedLogin {
+    /// 提供元の認可画面の URL。
+    location: String,
+    state_cookie: String,
+}
+
+/// ログインを始める。`query` は開始の URL に付ける (`?next=...`。無ければ空)。
+async fn start_login_flow(app: &Router, provider: LoginProvider, query: &str) -> StartedLogin {
+    let path = format!("/api/v1/auth/{}/login{query}", provider.path());
+    let response = send(app, get(&path, None)).await;
+    StartedLogin {
+        location: location_header(&response),
+        state_cookie: cookie_pair(&response, provider.state_cookie()),
+    }
+}
+
+/// [`start_login_flow`] で始めたログインの、提供元から戻るコールバックを送る。
+async fn finish_login_flow(
+    app: &Router,
+    provider: LoginProvider,
+    started: &StartedLogin,
+) -> Response {
+    let path = provider.path();
+    let state = query_param(&started.location, "state");
     send(
         app,
         get(
             &format!("/api/v1/auth/{path}/callback?code=test-code&state={state}"),
-            Some(&state_cookie),
+            Some(&started.state_cookie),
         ),
     )
     .await
+}
+
+/// ログアウトの要求。
+fn logout_request(cookie: &str) -> Request<Body> {
+    request(Method::POST, "/api/v1/auth/logout", Some(cookie), &[], None)
+}
+
+/// 猶予期間を過ぎたアカウントを消し、消した数を返す。LINE の連携の取り消しは `mock` に送る。
+async fn purge_with_line(pool: &SqlitePool, mock: &LineMock) -> u64 {
+    bp_carnet::account::purge_expired(pool, &line_client(mock), &AppleLoginClient::disabled())
+        .await
+        .expect("物理削除できるはず")
 }
 
 /// 接続元アドレスを付与する。`axum::serve` が `ConnectInfo` として入れるものを、
@@ -700,7 +735,7 @@ fn from_peer(mut request: Request<Body>, addr: &str) -> Request<Body> {
     request
 }
 
-/// 本人によるパスワード変更 (docs/authentication.md) のテスト。
+/// 本人によるパスワードの変更の要求。
 fn change_password_request(cookie: Option<&str>, current: &str, new: &str) -> Request<Body> {
     put_json(
         "/api/v1/account/password",
@@ -715,7 +750,7 @@ fn strict_password_config() -> Config {
         .expect("設定を読めるはず")
 }
 
-/// 利用者のアカウント情報・血圧記録の閲覧 (docs/authentication.md) のテスト。
+/// `username` の記録を1件、`measured_at` (UTC) の日時で直接入れる。拡張期は 80。
 async fn insert_record_at(pool: &SqlitePool, username: &str, measured_at: &str, systolic: i64) {
     let user_id = user_id_of(pool, username).await;
     sqlx::query!(
@@ -729,7 +764,7 @@ async fn insert_record_at(pool: &SqlitePool, username: &str, measured_at: &str, 
     .expect("failed to insert test record");
 }
 
-/// 凍結・解除 (docs/authentication.md) のテスト。
+/// 管理者による凍結・解除の要求。
 fn set_frozen_request(cookie: &str, target_id: i64, frozen: bool) -> Request<Body> {
     put_json(
         &format!("/api/v1/admin/users/{target_id}/frozen"),
@@ -738,12 +773,12 @@ fn set_frozen_request(cookie: &str, target_id: i64, frozen: bool) -> Request<Bod
     )
 }
 
-/// 管理画面からのユーザー作成 (docs/authentication.md) のテスト。
+/// 管理者によるユーザーの作成の要求。
 fn create_user_request(cookie: &str, body: Value) -> Request<Body> {
     post_json("/api/v1/admin/users", Some(cookie), body)
 }
 
-/// 管理者によるパスワード再設定 (docs/authentication.md) のテスト。
+/// 管理者によるパスワードの再設定の要求。
 fn reset_password_request(cookie: &str, target_id: i64, password: &str) -> Request<Body> {
     put_json(
         &format!("/api/v1/admin/users/{target_id}/password"),
@@ -752,7 +787,7 @@ fn reset_password_request(cookie: &str, target_id: i64, password: &str) -> Reque
     )
 }
 
-/// 管理者によるユーザー削除 (docs/authentication.md) のテスト。
+/// 管理者によるユーザーの削除の要求。
 fn admin_delete_request(cookie: &str, target_id: i64) -> Request<Body> {
     post_json(
         &format!("/api/v1/admin/users/{target_id}/deletion"),
@@ -780,7 +815,7 @@ async fn test_app_with_mail_and_config(
 ) -> (Router, Arc<Mutex<Vec<SentMail>>>) {
     let (mailer, sent) = Mailer::recording("http://localhost:3010");
     let services = Services {
-        mailer: std::sync::Arc::new(mailer),
+        mailer: Arc::new(mailer),
         ..disabled_services()
     };
     let app = build_test_app(pool, config, services).await;
@@ -929,7 +964,7 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                         let status = *refresh_status.lock().expect("mutex lock should not be poisoned");
                         if status != StatusCode::OK {
                             token_requests.lock().expect("mutex lock should not be poisoned").push(body);
-                            return (status, axum::Json(json!({ "error": "invalid_grant" })));
+                            return (status, Json(json!({ "error": "invalid_grant" })));
                         }
                         json!({ "access_token": "refreshed-access-token", "refresh_token": body["refresh_token"], "expires_in": 2592000 })
                     } else {
@@ -941,7 +976,7 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                         })
                     };
                     token_requests.lock().expect("mutex lock should not be poisoned").push(body);
-                    (StatusCode::OK, axum::Json(response))
+                    (StatusCode::OK, Json(response))
                 }
             }),
         )
@@ -952,7 +987,7 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                 let id_token = id_token.clone();
                 async move {
                     verify_requests.lock().expect("mutex lock should not be poisoned").push(body);
-                    axum::Json(id_token.lock().expect("mutex lock should not be poisoned").clone())
+                    Json(id_token.lock().expect("mutex lock should not be poisoned").clone())
                 }
             }),
         )
@@ -969,7 +1004,7 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                         .to_string();
                     profile_requests.lock().expect("mutex lock should not be poisoned").push(authorization);
                     let user_id = profile_user_id.lock().expect("mutex lock should not be poisoned").clone();
-                    axum::Json(json!({ "userId": user_id, "displayName": "LINE の名前" }))
+                    Json(json!({ "userId": user_id, "displayName": "LINE の名前" }))
                 }
             }),
         )
@@ -979,13 +1014,13 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                 let channel_token_requests = channel_token_requests.clone();
                 async move {
                     channel_token_requests.lock().expect("mutex lock should not be poisoned").push(body);
-                    axum::Json(json!({ "token_type": "Bearer", "access_token": "channel-access-token", "expires_in": 900 }))
+                    Json(json!({ "token_type": "Bearer", "access_token": "channel-access-token", "expires_in": 900 }))
                 }
             }),
         )
         .route(
             "/deauthorize",
-            post_route(move |headers: axum::http::HeaderMap, axum::Json(body): axum::Json<Value>| {
+            post_route(move |headers: axum::http::HeaderMap, Json(body): Json<Value>| {
                 let deauthorize_requests = deauthorize_requests.clone();
                 let deauthorize_status = deauthorize_status.clone();
                 async move {

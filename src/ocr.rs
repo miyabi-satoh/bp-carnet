@@ -1,9 +1,7 @@
 //! 血圧計の液晶、または手書きの血圧記録メモを撮影した写真から、Gemini の
 //! `generateContent` エンドポイントで血圧値 (収縮期・拡張期・脈拍) を読み取る OCR 機能。
 //!
-//! スコープ (現時点): 血圧計液晶の単発読み取り (`monitor_bp`)・手書きメモの複数行読み取り
-//! (`memo`)。推定コスト表示の UI 反映は含まない
-//! (`OcrUsage` は既に返しているため、追加時はこのモジュールへの追記で対応できる)。
+//! Gemini の呼び出し (`generate`) は、表の列の見分けと PDF の読み取り (`crate::ocr_files`) も使う。
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};

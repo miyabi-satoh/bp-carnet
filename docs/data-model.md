@@ -68,7 +68,7 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 ### `oauth_identities`
 
 - キーは `(provider, subject)`。`provider` は `google` / `line` / `apple`、`subject` は各社の `sub`。変わりうる `email` はキーにしない。
-- `refresh_token` (LINE・Apple) と `access_token` (LINE) は、アカウントを消すときに連携を取り消すためだけに持つ。暗号化して入れる (`src/token_cipher.rs`)。
+- `refresh_token` (LINE・Apple) と `access_token` (LINE) は、ログイン方法の解除とアカウントの削除で、提供元との連携を取り消すためだけに持つ。暗号化して入れる (`src/token_cipher.rs`)。
 
 ### `auth_events`
 

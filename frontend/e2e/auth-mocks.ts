@@ -7,15 +7,15 @@ import { errorResponse, fetchRoute } from './helpers.ts';
 
 type AuthProvidersResponse = components['schemas']['AuthProvidersResponse'];
 
-/** 本番の構成 (deploy/cloud/config.production.toml) で有効な、LINE・Google のログイン。オープンβの表示は使う側で足す。 */
-export const PRODUCTION_AUTH_PROVIDERS = {
+/** LINE・Google のログイン。オープンβの表示は使う側で足す。 */
+export const GOOGLE_AND_LINE_PROVIDERS = {
 	googleEnabled: true,
 	lineEnabled: true
 } satisfies Partial<AuthProvidersResponse>;
 
-/** 本番の構成に、Apple のログインを足したもの (使い方の画像・規約の同意の文で使う)。 */
+/** LINE・Google に Apple のログインを足したもの (使い方の画像・規約の同意の文で使う)。 */
 export const AUTH_PROVIDERS_WITH_APPLE = {
-	...PRODUCTION_AUTH_PROVIDERS,
+	...GOOGLE_AND_LINE_PROVIDERS,
 	appleEnabled: true
 } satisfies Partial<AuthProvidersResponse>;
 
@@ -100,4 +100,9 @@ export async function mockAdminVerification(
 		if (code === validCode) return route.fulfill({ status: 204 });
 		return route.fulfill(errorResponse(400, 'invalid_admin_code'));
 	});
+}
+
+/** ログイン方法の問い合わせに失敗する。 */
+export async function mockAuthProvidersUnavailable(page: Page): Promise<void> {
+	await page.route('**/api/v1/auth/providers', (route) => route.fulfill({ status: 503 }));
 }

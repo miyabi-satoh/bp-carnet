@@ -11,25 +11,22 @@
 // (`just licenses-check`)。ネットを見ずに、Windows でも通せるようにするため。
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
 	buildLicenseDisplay,
 	isAccepted,
 	isLicenseFileName,
 	joinLicenseFiles,
+	readLicenseFiles,
 	repositoryUrl,
 	unique,
 	type ExtractedPackage,
 	type LicenseDisplay
 } from './license-display.ts';
 import { dataDir, REPO_ROOT } from './repo-paths.ts';
+import { CAP_APP_SPM, RESOLVED, LOCAL_PACKAGE_RE, type Pin } from './ios-packages.ts';
 
-const RESOLVED = join(
-	REPO_ROOT,
-	'mobile/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
-);
-const CAP_APP_SPM = join(REPO_ROOT, 'mobile/ios/App/CapApp-SPM');
 const OUTPUT = join(REPO_ROOT, 'frontend/static/third-party-licenses/ios.json');
 const CACHE = join(dataDir(), 'license-cache');
 
@@ -40,13 +37,6 @@ const LICENSE_PATTERNS: [string, RegExp][] = [
 	['MIT', /Permission is hereby granted, free of charge/],
 	['BSD-3-Clause', /Redistribution and use in source and binary forms[\s\S]*Neither the name/]
 ];
-
-interface Pin {
-	identity: string;
-	kind: string;
-	location: string;
-	state: { revision: string; version?: string };
-}
 
 interface Source {
 	name: string;
@@ -84,7 +74,7 @@ function swiftPackages(): Source[] {
 function capacitorPlugins(): Source[] {
 	const manifest = readFileSync(join(CAP_APP_SPM, 'Package.swift'), 'utf8');
 	return (
-		[...manifest.matchAll(/\.package\(name: "[^"]+", path: "([^"]+)"\)/g)]
+		[...manifest.matchAll(LOCAL_PACKAGE_RE)]
 			// Package.swift に書いてある `/` 区切りの形で見る。解決した後のパスは Windows では `\` 区切りになる。
 			.filter((match) => match[1].includes('/node_modules/'))
 			.map((match) => resolve(CAP_APP_SPM, match[1]))
@@ -94,10 +84,7 @@ function capacitorPlugins(): Source[] {
 					name: pkg.name,
 					version: pkg.version,
 					extract: () => {
-						const files = readdirSync(dir)
-							.filter(isLicenseFileName)
-							.sort()
-							.map((file) => ({ name: file, text: readFileSync(join(dir, file), 'utf8') }));
+						const files = readLicenseFiles(dir);
 						if (files.length === 0)
 							throw new Error(`${pkg.name}: ライセンスのファイルが無い (${dir})`);
 						return {

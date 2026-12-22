@@ -17,9 +17,16 @@ import {
 	mockAdminVerification,
 	mockAuthProviders,
 	mockLinkedProviders,
-	PRODUCTION_AUTH_PROVIDERS
+	GOOGLE_AND_LINE_PROVIDERS
 } from '../e2e/auth-mocks.ts';
-import { errorResponse, fetchRoute, requiredLabel } from '../e2e/helpers.ts';
+import {
+	chooseFile,
+	escapeRegExp,
+	errorResponse,
+	fetchRoute,
+	requiredLabel
+} from '../e2e/helpers.ts';
+import { addDays, todayIn } from '../e2e/date-helpers.ts';
 import {
 	freeQuota,
 	mockOcrStatus,
@@ -33,12 +40,12 @@ import {
 import { openLoginPage, waitForChart, waitForFonts } from '../e2e/page-waits.ts';
 import { SEED_PASSWORD } from './backend-process.ts';
 
-export interface ShotContext {
+interface ShotContext {
 	baseURL: string;
 	outFile: string;
 }
 
-export type ShotFn = (page: Page, ctx: ShotContext) => Promise<void>;
+type ShotFn = (page: Page, ctx: ShotContext) => Promise<void>;
 
 export type ViewportName = 'desktop' | 'tablet' | 'mobile';
 
@@ -50,7 +57,7 @@ export const VIEWPORTS: Record<ViewportName, { width: number; height: number }> 
 
 export const DEFAULT_VIEWPORTS: ViewportName[] = ['desktop', 'tablet', 'mobile'];
 
-export interface ShotEntry {
+interface ShotEntry {
 	run: ShotFn;
 	/** 省略時は DEFAULT_VIEWPORTS (レスポンシブ比較表になる)。 */
 	viewports?: ViewportName[];
@@ -104,7 +111,7 @@ async function openQuotaExhaustedPhotoPage(page: Page, baseURL: string) {
 	await mockOcrStatus(page, { quotas: [freeQuota(0)], quotaLow: true, topupAvailable: true });
 	await page.goto(`${baseURL}/record/photo`);
 	await page
-		.getByText(ja.photo_page_quota_exhausted_title, { exact: true })
+		.getByText(ja.ocr_quota_card_quota_exhausted_title, { exact: true })
 		.waitFor({ timeout: 5000 });
 }
 
@@ -125,10 +132,16 @@ const HOME_CHART_SERIES = 2;
 // `just spec` のbackendはLINE・Google・Appleを使わない開発・テストの既定で
 // 起動する (generate-spec.ts、e2eのrun-e2e.tsと同じ理由)。そのままではログイン画面が
 // 本番と食い違うため、e2eの mockAuthProviders (auth-mocks.ts) と同じ仕組みで、
-// 本番の構成 (PRODUCTION_AUTH_PROVIDERS) に差し替える。
+// LINE・Google が使える構成 (GOOGLE_AND_LINE_PROVIDERS) に差し替える。
+
+const SAMPLE_MONITOR_VALUES = { systolic: 124, diastolic: 82, pulse: 60 };
+const LINKED_PROVIDERS: Parameters<typeof mockLinkedProviders>[1] = {
+	passwordUsable: true,
+	linkedProviders: ['line', 'google']
+};
 
 /** ホーム画面の「写真で記録...」で `photo` の見本の写真を選び、読み取りが `response` を返す (モック) 写真で記録のページへ移る。
- * `read` が偽なら、選んだ写真を確かめる段階で止め、「読み取る」を押さない。 */
+ * `read` が偽なら、選んだ写真を確かめる段階で止め、「読み取り」を押さない。 */
 async function openPhotoPage(
 	page: Page,
 	baseURL: string,
@@ -139,14 +152,31 @@ async function openPhotoPage(
 	await login(page, baseURL, 'admin', SEED_PASSWORD);
 	await mockOcrExtract(page, response);
 	const file = await samplePhoto(page, photo);
-	const chooser = page.waitForEvent('filechooser');
-	await page.getByRole('button', { name: ja.home_photo_ocr_button, exact: true }).click();
-	await (await chooser).setFiles(file);
+	await chooseFile(
+		page,
+		page.getByRole('button', { name: ja.home_photo_ocr_button, exact: true }),
+		file
+	);
 	await moveMouseAway(page);
 	await page.waitForURL('**/record/photo');
 	const readButton = page.getByRole('button', { name: ja.photo_page_read_button, exact: true });
 	await readButton.waitFor({ timeout: 5000 });
 	if (read) await readButton.click();
+}
+
+/** 血圧計の見本の写真で {@link openPhotoPage} を開く。`response` を省けば、写っている値を読み取る。 */
+async function openSampleMonitor(
+	page: Page,
+	baseURL: string,
+	options: { read?: boolean; response?: Parameters<typeof mockOcrExtract>[1] } = {}
+) {
+	return openPhotoPage(
+		page,
+		baseURL,
+		options.response ?? { json: monitorResult(SAMPLE_MONITOR_VALUES) },
+		{ kind: 'monitor', values: SAMPLE_MONITOR_VALUES },
+		options
+	);
 }
 
 /** `scope` の中の写真の枠の画像の読み込み (デコード) を待つ。枠が空のまま撮らないため。 */
@@ -158,10 +188,7 @@ async function waitForPhotoPreview(scope: Page | Locator) {
 
 /** 日本時間の今日から `offset` 日前の日付 (`YYYY-MM-DD`)。撮影のブラウザ (generate-spec.ts) と同じく、流すマシンのタイムゾーンによらない。 */
 function daysAgo(offset: number): string {
-	const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
-	const date = new Date(`${today}T00:00:00Z`);
-	date.setUTCDate(date.getUTCDate() - offset);
-	return date.toISOString().slice(0, 10);
+	return addDays(todayIn('Asia/Tokyo'), -offset);
 }
 
 /** 手帳の見本。seed の記録 (今週) と重ならない過去の日付にする。2日目は時刻を書いていない
@@ -186,15 +213,19 @@ const SAMPLE_IMPORT_CSV = [
 	'2020-06-11T07:30,128,84,65,散歩後'
 ].join('\r\n');
 
-/** 設定画面の「CSVファイルを読み込む...」で見本のCSVを選び、取り込みのページへ移る。 */
+/** 設定画面の「ファイルから読み込む...」で見本のCSVを選び、取り込みのページへ移る。 */
 async function openCsvImport(page: Page, baseURL: string) {
 	await login(page, baseURL, 'admin', SEED_PASSWORD);
 	await page.goto(`${baseURL}/settings`);
-	const chooser = page.waitForEvent('filechooser');
-	await page.getByRole('button', { name: ja.settings_import_button, exact: true }).click();
-	await (
-		await chooser
-	).setFiles({ name: 'records.csv', mimeType: 'text/csv', buffer: Buffer.from(SAMPLE_IMPORT_CSV) });
+	await chooseFile(
+		page,
+		page.getByRole('button', { name: ja.settings_import_button, exact: true }),
+		{
+			name: 'records.csv',
+			mimeType: 'text/csv',
+			buffer: Buffer.from(SAMPLE_IMPORT_CSV)
+		}
+	);
 	await page.waitForURL('**/settings/import');
 }
 
@@ -202,7 +233,7 @@ export const shots: Record<string, ShotEntry> = {
 	// 未ログイン状態でログインページへ直接アクセスした初期状態。
 	login_initial: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await openLoginPage(page, `${ctx.baseURL}/login`);
 			await capture(page, ctx);
 		}
@@ -211,7 +242,7 @@ export const shots: Record<string, ShotEntry> = {
 	// パスワードを誤ってログインし、エラーダイアログが表示された状態。
 	login_error: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await openLoginPage(page, `${ctx.baseURL}/login`);
 			await page.fill('#username', 'admin');
 			await page.fill('#password', 'wrong-password');
@@ -267,7 +298,7 @@ export const shots: Record<string, ShotEntry> = {
 			await login(page, ctx.baseURL, 'admin', SEED_PASSWORD);
 			await page.goto(`${ctx.baseURL}/settings/change-password`);
 			await page
-				.getByRole('textbox', { name: ja.settings_change_password_current_label })
+				.getByRole('textbox', { name: ja.common_current_password_label })
 				.waitFor({ timeout: 5000 });
 			await capture(page, ctx);
 		}
@@ -377,7 +408,7 @@ export const shots: Record<string, ShotEntry> = {
 			await page
 				.getByRole('button', {
 					name: new RegExp(
-						`^(${ja.period_nav_prev_week_button}|${ja.period_nav_prev_month_button})$`
+						`^(${escapeRegExp(ja.period_nav_prev_week_button)}|${escapeRegExp(ja.period_nav_prev_month_button)})$`
 					)
 				})
 				.click();
@@ -413,7 +444,7 @@ export const shots: Record<string, ShotEntry> = {
 	// アカウント作成の入力画面。
 	signup_initial: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/signup`);
 			await page.locator('#email').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -423,7 +454,7 @@ export const shots: Record<string, ShotEntry> = {
 	// パスワード再設定の申し込み画面。
 	reset_password_request: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/reset-password`);
 			await page.locator('#email').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -455,7 +486,7 @@ export const shots: Record<string, ShotEntry> = {
 	// 利用規約ページ。
 	terms_page: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/terms`);
 			await page.getByRole('article').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -465,7 +496,7 @@ export const shots: Record<string, ShotEntry> = {
 	// プライバシーポリシーページ。
 	privacy_page: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/privacy`);
 			await page.getByRole('article').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -558,7 +589,7 @@ export const shots: Record<string, ShotEntry> = {
 			await page.route('**/api/v1/account/password', (route) => route.fulfill({ json: {} }));
 			await page.goto(`${ctx.baseURL}/settings/change-password`);
 			await page
-				.getByRole('textbox', { name: ja.settings_change_password_current_label })
+				.getByRole('textbox', { name: ja.common_current_password_label })
 				.fill(SEED_PASSWORD);
 			await page.locator('#password-new').fill('a-valid-password-12');
 			await page.locator('#password-confirm').fill('a-valid-password-12');
@@ -575,10 +606,7 @@ export const shots: Record<string, ShotEntry> = {
 		viewports: ['mobile'],
 		async run(page, ctx) {
 			await login(page, ctx.baseURL, 'admin', SEED_PASSWORD);
-			await mockLinkedProviders(page, {
-				passwordUsable: true,
-				linkedProviders: ['line', 'google']
-			});
+			await mockLinkedProviders(page, LINKED_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/settings`);
 			const heading = page.getByText(ja.settings_login_methods_section_title);
 			await heading.waitFor({ timeout: 5000 });
@@ -630,10 +658,7 @@ export const shots: Record<string, ShotEntry> = {
 		viewports: ['mobile'],
 		async run(page, ctx) {
 			await login(page, ctx.baseURL, 'admin', SEED_PASSWORD);
-			await mockLinkedProviders(page, {
-				passwordUsable: true,
-				linkedProviders: ['line', 'google']
-			});
+			await mockLinkedProviders(page, LINKED_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/settings`);
 			await page.getByText(ja.settings_login_methods_section_title).waitFor({ timeout: 5000 });
 			await page.getByRole('button', { name: ja.settings_unlink_button }).first().click();
@@ -673,7 +698,7 @@ export const shots: Record<string, ShotEntry> = {
 	// ページのスクリプトが読む前に `addInitScript` で差し替える。
 	login_in_app_browser: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await page.addInitScript(() => {
 				Object.defineProperty(window.navigator, 'userAgent', {
 					value:
@@ -692,7 +717,7 @@ export const shots: Record<string, ShotEntry> = {
 	login_ios_web_app: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
-			await mockAuthProviders(page, PRODUCTION_AUTH_PROVIDERS);
+			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
 			await page.addInitScript(() => {
 				Object.defineProperty(window.navigator, 'standalone', {
 					value: true,
@@ -727,7 +752,7 @@ export const shots: Record<string, ShotEntry> = {
 		async run(page, ctx) {
 			await login(page, ctx.baseURL, 'admin', SEED_PASSWORD);
 			await waitForChart(page, HOME_CHART_SERIES);
-			// aria-label は「{measuredAt} の記録を直す」で日時ごとに変わるため、共通の接尾辞で掴む。
+			// aria-label は「{measuredAt} の記録を編集...」で日時ごとに変わるため、共通の接尾辞で掴む。
 			await page.getByRole('button', { name: RECORD_EDIT_LABEL_SUFFIX }).first().click();
 			await page.locator('#record-systolic').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -796,7 +821,7 @@ export const shots: Record<string, ShotEntry> = {
 	},
 
 	// 無料の読み取りを使い切った状態で開いたところ。残りの枠が使い切りの見出しと色に替わる。
-	// 本番は Stripe 決済が有効なので、使い切ると「読み取りを買い足す」が出る。
+	// 本番は Stripe 決済が有効なので、使い切ると「読み取りを購入...」が出る。
 	photo_quota_exhausted: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
@@ -805,7 +830,7 @@ export const shots: Record<string, ShotEntry> = {
 		}
 	},
 
-	// 「読み取りを買い足す」の確認ダイアログ。「同意して購入へ進む」で Stripe Checkout へ移る。
+	// 「読み取りを購入...」の確認ダイアログ。「同意して購入へ進む」で Stripe Checkout へ移る。
 	topup_confirm: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
@@ -842,18 +867,11 @@ export const shots: Record<string, ShotEntry> = {
 		}
 	},
 
-	// 選んだ写真を読み取る前に確かめる段階。「読み取る」を押すまで読み取らない。
+	// 選んだ写真を読み取る前に確かめる段階。「読み取り」を押すまで読み取らない。
 	photo_confirm: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
-			const values = { systolic: 124, diastolic: 82, pulse: 60 };
-			await openPhotoPage(
-				page,
-				ctx.baseURL,
-				{ json: monitorResult(values) },
-				{ kind: 'monitor', values },
-				{ read: false }
-			);
+			await openSampleMonitor(page, ctx.baseURL, { read: false });
 			await waitForPhotoPreview(page);
 			await capture(page, ctx);
 		}
@@ -863,16 +881,7 @@ export const shots: Record<string, ShotEntry> = {
 	photo_monitor_result: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
-			const values = { systolic: 124, diastolic: 82, pulse: 60 };
-			await openPhotoPage(
-				page,
-				ctx.baseURL,
-				{ json: monitorResult(values) },
-				{
-					kind: 'monitor',
-					values
-				}
-			);
+			await openSampleMonitor(page, ctx.baseURL);
 			await page.locator('#ocr-systolic').waitFor({ timeout: 5000 });
 			await waitForPhotoPreview(page);
 			await capture(page, ctx);
@@ -883,18 +892,9 @@ export const shots: Record<string, ShotEntry> = {
 	photo_lightbox: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
-			const values = { systolic: 124, diastolic: 82, pulse: 60 };
-			await openPhotoPage(
-				page,
-				ctx.baseURL,
-				{ json: monitorResult(values) },
-				{
-					kind: 'monitor',
-					values
-				}
-			);
+			await openSampleMonitor(page, ctx.baseURL);
 			await waitForPhotoPreview(page);
-			await page.getByRole('button', { name: ja.photo_page_preview_open_label }).click();
+			await page.getByRole('button', { name: ja.photo_preview_open_label }).click();
 			await page
 				.getByRole('dialog', { name: ja.photo_page_preview_alt })
 				.waitFor({ timeout: 5000 });
@@ -951,9 +951,8 @@ export const shots: Record<string, ShotEntry> = {
 	photo_error: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
-			await openPhotoPage(page, ctx.baseURL, errorResponse(502, 'ocr_upstream_error'), {
-				kind: 'monitor',
-				values: { systolic: 124, diastolic: 82, pulse: 60 }
+			await openSampleMonitor(page, ctx.baseURL, {
+				response: errorResponse(502, 'ocr_upstream_error')
 			});
 			await page.getByText(ja.error_ocr_upstream_error).waitFor({ timeout: 5000 });
 			await capture(page, ctx);

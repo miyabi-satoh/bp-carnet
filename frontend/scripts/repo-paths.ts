@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
+export const FRONTEND_DIR = path.join(REPO_ROOT, 'frontend');
 
 /**
  * git 管理外の `data/` (開発用の DB・設定・テスト画像・キャッシュ) の場所。git worktree の中からでも、

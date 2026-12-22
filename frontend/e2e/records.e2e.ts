@@ -10,7 +10,13 @@ import {
 } from './api-helpers';
 import { addDays, todayIn, weekLabel } from './date-helpers';
 import { test, expect } from './fixtures';
-import { isApiResponse, ja, uniqueId, waitForApiResponse } from './helpers';
+import {
+	isApiResponse,
+	ja,
+	uniqueId,
+	waitForApiResponse,
+	INTERNAL_ERROR_RESPONSE
+} from './helpers';
 import { HomePage } from './pages/home-page';
 
 /** ホーム画面を開き、下部アクションバーから記録フォームを開く。 */
@@ -125,7 +131,7 @@ test('消すのに失敗したら、確認を開いたままにしてその場�
 
 	await page.route(`**/api/v1/records/${id}?*`, (route) =>
 		route.request().method() === 'DELETE'
-			? route.fulfill({ status: 500, json: { error: { message: 'x' } } })
+			? route.fulfill(INTERNAL_ERROR_RESPONSE)
 			: route.continue()
 	);
 	await dialog.deleteButton.click();

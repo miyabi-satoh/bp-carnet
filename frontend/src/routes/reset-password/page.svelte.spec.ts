@@ -16,11 +16,10 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 }));
 vi.mock('#lib/password.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/password.js')>()),
-	fetchPasswordPolicy: vi.fn()
+	...(await import('#lib/password.test-mock.js'))
 }));
 import { completePasswordReset, isEmailLinkUsable } from '#lib/auth.js';
 import { page } from '$app/state';
-import { fetchPasswordPolicy } from '#lib/password.js';
 import ResetPasswordPage from './+page.svelte';
 import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
@@ -29,10 +28,6 @@ beforeEach(() => {
 	vi.mocked(completePasswordReset).mockResolvedValue({ ok: true });
 	vi.mocked(isEmailLinkUsable).mockReset();
 	vi.mocked(isEmailLinkUsable).mockResolvedValue(true);
-	vi.mocked(fetchPasswordPolicy).mockResolvedValue({
-		ok: true,
-		data: { minLength: 8, requiredClasses: [] }
-	});
 });
 
 async function setNewPassword(screen: Awaited<ReturnType<typeof render>>) {

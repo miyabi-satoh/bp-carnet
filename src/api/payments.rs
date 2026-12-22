@@ -1,5 +1,5 @@
 //! OCR 枠買い足しの決済 (ウェブは Stripe、アプリはアプリ内課金。→ docs/payments.md
-//! 「アプリ内課金 (iPhone・iPad)」)。
+//! 「アプリ内課金」)。
 
 use axum::Json;
 use axum::body::Bytes;

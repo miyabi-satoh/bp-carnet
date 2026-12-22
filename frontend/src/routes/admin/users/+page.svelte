@@ -262,7 +262,7 @@
 								{m.admin_users_freeze_button()}
 							</LoadingButton>
 							<!-- 押しても 409 になる操作は並べない。自分自身は設定画面から変更する経路が
-							     あり、Google 専用アカウントはパスワードを持たない。 -->
+							     あり、外部ログインだけのアカウントはパスワードを持たない。 -->
 							{#if user.passwordUsable && !isSelf(user)}
 								<Button
 									variant="outline"

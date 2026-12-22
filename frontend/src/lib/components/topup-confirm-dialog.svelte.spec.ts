@@ -15,7 +15,8 @@ vi.mock('#lib/tax.js', () => ({ isTaxIncluded: vi.fn() }));
 import { navigateTo } from '#lib/external-navigation.js';
 import { startOcrTopupCheckout } from '#lib/payments.js';
 import { isTaxIncluded } from '#lib/tax.js';
-import Harness from './topup-confirm-dialog.test-harness.svelte';
+import TopupConfirmDialog from './topup-confirm-dialog.svelte';
+import DialogHarness from './dialog.test-harness.svelte';
 
 beforeEach(() => {
 	vi.mocked(startOcrTopupCheckout).mockReset();
@@ -25,7 +26,7 @@ beforeEach(() => {
 
 describe('TopupConfirmDialog', () => {
 	it('インボイスの登録の日から、消費税なしを税込みに替えて出す', async () => {
-		const screen = await render(Harness);
+		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		await expect
@@ -44,7 +45,7 @@ describe('TopupConfirmDialog', () => {
 	});
 
 	it('価格・条件・規約類のリンクを出す', async () => {
-		const screen = await render(Harness);
+		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
 
 		await screen.getByRole('button', { name: 'open' }).click();
 
@@ -74,7 +75,7 @@ describe('TopupConfirmDialog', () => {
 			ok: true,
 			data: { checkoutUrl: 'https://checkout.stripe.test/session' }
 		});
-		const screen = await render(Harness);
+		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.topup_confirm_agree_button() }).click();
@@ -89,7 +90,7 @@ describe('TopupConfirmDialog', () => {
 			ok: true,
 			data: { checkoutUrl: 'https://checkout.stripe.test/session' }
 		});
-		const screen = await render(Harness);
+		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
 		const agree = page.getByRole('button', { name: m.topup_confirm_agree_button() });
 
 		await screen.getByRole('button', { name: 'open' }).click();
@@ -111,7 +112,7 @@ describe('TopupConfirmDialog', () => {
 			ok: false,
 			message: '通信エラーが発生しました'
 		});
-		const screen = await render(Harness);
+		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.topup_confirm_agree_button() }).click();
