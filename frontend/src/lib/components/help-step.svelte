@@ -13,9 +13,8 @@
 
 <li class="flex flex-col gap-4 rounded-lg raised bg-card p-4">
 	<div class="flex items-start gap-3">
-		<!-- 地が選んだ文字の地 (layout.css の `::selection`) と同じ主色なので、選んだときは地と文字の色を入れ替える。 -->
 		<span
-			class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground selection:bg-primary-foreground selection:text-primary"
+			class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground"
 			aria-hidden="true"
 		>
 			{n}
