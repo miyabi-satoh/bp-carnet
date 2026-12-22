@@ -88,6 +88,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			colorScheme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/
 		);
 		await expect(home.recordCard('起床後').root).toBeVisible();
+		// ツールチップは、ほかと明るさの逆の地に載る。
+		await home.header.modeToggle.button.hover();
+		await expect(home.tooltip).toBeVisible();
 		await expectDistinguishable();
 
 		const settings = new SettingsPage(page);

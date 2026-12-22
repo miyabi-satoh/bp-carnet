@@ -30,5 +30,8 @@
 			{@render children(props)}
 		{/snippet}
 	</Tooltip.Trigger>
-	<Tooltip.Content>{label}</Tooltip.Content>
+	<!-- 地が本文の文字の色なので、ダークでは選んだ文字の地 (主色) と明るさが近い。選んだときは地と文字の色を入れ替える。 -->
+	<Tooltip.Content class="selection:bg-background selection:text-foreground">
+		{label}
+	</Tooltip.Content>
 </Tooltip.Root>

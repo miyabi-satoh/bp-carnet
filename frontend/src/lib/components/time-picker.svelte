@@ -45,7 +45,7 @@
 	<button
 		type="button"
 		class={[
-			'h-11 rounded-sm text-base tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+			'h-11 rounded-sm text-base tabular-nums transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
 			selected ? 'bg-primary font-bold text-primary-foreground' : 'hover:bg-muted'
 		]}
 		aria-pressed={selected}
