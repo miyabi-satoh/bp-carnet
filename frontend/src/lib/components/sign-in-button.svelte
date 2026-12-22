@@ -24,7 +24,7 @@
 	const href = $derived(externalLoginUrl(provider, nextFrom(page.url)));
 
 	const classes = $derived([
-		'relative isolate flex h-11 w-full items-center overflow-hidden rounded-md border font-sign-in text-sm font-medium before:pointer-events-none before:absolute before:inset-0 before:bg-black/0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+		'relative isolate flex h-11 w-full items-center overflow-hidden rounded-md border font-sign-in text-sm font-medium select-none before:pointer-events-none before:absolute before:inset-0 before:bg-black/0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
 		provider === 'line'
 			? // LINE: マウスオーバーは黒 10%、押下は黒 30%。
 				'border-transparent bg-line-button pl-1.5 text-white hover:before:bg-black/10 active:before:bg-black/30'

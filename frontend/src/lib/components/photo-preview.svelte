@@ -73,7 +73,7 @@
 		/>
 	</div>
 	<span
-		class="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-foreground/70 px-2.5 py-1 text-xs text-background"
+		class="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-foreground/70 px-2.5 py-1 text-xs text-background select-none"
 	>
 		{m.photo_page_preview_badge()}
 	</span>
