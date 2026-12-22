@@ -53,7 +53,7 @@ impl UserTimeZone {
     /// 保存形式の UTC を、ユーザーのタイムゾーンでの日時にする。解釈できなければ `None`。
     pub fn local_datetime(&self, measured_at: &str) -> Option<DateTime> {
         let timestamp = measured_at.parse::<Timestamp>().ok()?;
-        Some(timestamp.to_zoned_datetime(self.0.clone()).datetime())
+        Some(self.to_local(timestamp))
     }
 
     /// `timestamp` の、ユーザーのタイムゾーンでの日時。
@@ -63,8 +63,7 @@ impl UserTimeZone {
 
     /// 今このときの、ユーザーのタイムゾーンでの日付 (`YYYY-MM-DD`)。
     pub fn local_today(&self) -> String {
-        Timestamp::now()
-            .to_zoned_datetime(self.0.clone())
+        self.to_local(Timestamp::now())
             .date()
             .strftime(LOCAL_DATE_FORMAT)
             .to_string()

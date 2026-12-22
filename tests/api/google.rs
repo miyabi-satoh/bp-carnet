@@ -74,22 +74,8 @@ async fn google_callback_returns_to_the_page_given_at_login(pool: SqlitePool) {
         ("%2Fapi", "/"),
         ("%2Flogin", "/"),
     ] {
-        let login_response = send(
-            &app,
-            get(&format!("/api/v1/auth/google/login?next={next}"), None),
-        )
-        .await;
-        let state = query_param(&location_header(&login_response), "state");
-        let state_cookie = cookie_pair(&login_response, "oauth_state");
-
-        let callback_response = send(
-            &app,
-            get(
-                &format!("/api/v1/auth/google/callback?code=test-code&state={state}"),
-                Some(&state_cookie),
-            ),
-        )
-        .await;
+        let started = start_login_flow(&app, LoginProvider::Google, &format!("?next={next}")).await;
+        let callback_response = finish_login_flow(&app, LoginProvider::Google, &started).await;
         assert_eq!(location_header(&callback_response), location, "{next}");
     }
 }
@@ -101,20 +87,9 @@ async fn google_login_pkce_challenge_matches_verifier_sent_at_callback(pool: Sql
     let mock = start_google_mock(google_claims("sub-1", "user@example.com", true)).await;
     let app = test_app_with_google_login(pool, &mock).await;
 
-    let login_response = send(&app, get("/api/v1/auth/google/login", None)).await;
-    let location = location_header(&login_response);
-    let code_challenge = query_param(&location, "code_challenge");
-    let state = query_param(&location, "state");
-    let state_cookie = cookie_pair(&login_response, "oauth_state");
-
-    let callback_response = send(
-        &app,
-        get(
-            &format!("/api/v1/auth/google/callback?code=test-code&state={state}"),
-            Some(&state_cookie),
-        ),
-    )
-    .await;
+    let started = start_login_flow(&app, LoginProvider::Google, "").await;
+    let code_challenge = query_param(&started.location, "code_challenge");
+    let callback_response = finish_login_flow(&app, LoginProvider::Google, &started).await;
     assert_eq!(callback_response.status(), StatusCode::SEE_OTHER);
     assert_eq!(location_header(&callback_response), "/");
 

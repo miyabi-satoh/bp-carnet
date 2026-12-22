@@ -244,7 +244,7 @@ async fn insert(
 ) -> Result<(), sqlx::Error> {
     let method = attempt.method.as_str();
     let client = attempt.client.as_str();
-    let ip = attempt.ip.map(|ip| ip.to_canonical().to_string());
+    let ip = attempt.ip.map(crate::forwarded::canonical_ip_string);
     sqlx::query!(
         "INSERT INTO auth_events (user_id, kind, method, client, ip, device_hash)
          VALUES (?, ?, ?, ?, ?, ?)",

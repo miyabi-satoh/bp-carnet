@@ -98,6 +98,17 @@ struct OcrUploadForm {
     image: Vec<u8>,
 }
 
+/// 同じユーザーの読み取りを1件ずつにしてから ([`ocr_usage::InFlight`])、枠の残りを見る。
+/// 返した guard は、読み取りが終わるまで持つ。
+pub(super) async fn begin_reading(
+    state: &AppState,
+    user_id: i64,
+) -> Result<ocr_usage::InFlightGuard, AppError> {
+    let guard = state.ocr_in_flight.begin(user_id)?;
+    ocr_usage::ensure_budget(&state.pool, user_id, state.ocr_free_budget_yen).await?;
+    Ok(guard)
+}
+
 #[utoipa::path(
     get,
     path = "/ocr/status",
@@ -177,9 +188,7 @@ async fn ocr_extract(
         return Ok(Json(result));
     }
 
-    // 同じユーザーの読み取りを1件ずつにしてから、枠の残りを見る (`InFlight`)。
-    let _in_flight = state.ocr_in_flight.begin(user.id)?;
-    ocr_usage::ensure_budget(&state.pool, user.id, state.ocr_free_budget_yen).await?;
+    let _in_flight = begin_reading(&state, user.id).await?;
 
     let result = state
         .ocr

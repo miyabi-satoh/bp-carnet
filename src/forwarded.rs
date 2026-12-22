@@ -331,6 +331,11 @@ pub async fn extract(
     next.run(req).await
 }
 
+/// 記録や知らせに書く接続元。IPv4 射影 IPv6 は IPv4 の表記にする。
+pub(crate) fn canonical_ip_string(ip: std::net::IpAddr) -> String {
+    ip.to_canonical().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

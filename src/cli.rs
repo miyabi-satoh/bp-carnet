@@ -155,7 +155,7 @@ fn create_user(args: &[String]) {
     let Some((username, role)) = parse_create_user_args(args) else {
         exit_with("使い方: bp-carnet --create-user <username> [--admin]");
     };
-    // 実際に保存される名前 (小文字) をメッセージに出すため、ここでも正規化しておく。
+    // 実際に保存される名前 (前後の空白を除いた小文字) をメッセージに出すため、ここでも正規化しておく。
     let username = crate::auth::normalize_username(username);
     // 管理画面からの作成 (`api::admin`) と同じ条件で弾く。見えない文字を含むIDを作ると、
     // 本人がログインのたびに「入力したはずのIDで入れない」状態になる。

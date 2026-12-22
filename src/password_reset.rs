@@ -21,7 +21,7 @@ pub async fn issue(pool: &SqlitePool, username: &str) -> Result<Option<String>, 
 ///
 /// 確認リンクのトークンは、呼び出し側が先に [`email_token::consume`] で使い済みにしておくこと。
 ///
-/// パスワードを持たない Google 専用アカウントにも持たせる (`password_usable = 1`)。メールを
+/// 外部のログインだけで使う、パスワードを持たないアカウントにも持たせる (`password_usable = 1`)。メールを
 /// 受け取れたことが本人の確認になるため。対象のセッションはすべて断つ: パスワードを忘れた
 /// ときだけでなく、乗っ取りを疑ったときにも使われるため。
 pub async fn complete(

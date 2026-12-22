@@ -72,7 +72,7 @@ struct UserRow {
 /// `username` を照合・保存に使う正規形に正規化する。
 ///
 /// username にはメールアドレス (OAuth・独自ID/PW) と任意のユーザーID の両方が入りうるが、
-/// 書式で分岐させず常に小文字化する (docs/data-model.md)。作成時だけで
+/// 書式で分岐させず常に前後の空白を取って小文字化する (docs/data-model.md)。作成時だけで
 /// なく、ログイン照合やレートリミッタのキーなど username を検索条件に使う全ての箇所で
 /// この関数を通すこと。
 ///
@@ -112,7 +112,7 @@ impl<'a> NewPassword<'a> {
 
 /// ユーザーを1件作成する。`username` は [`normalize_username`] を通してから保存する。
 ///
-/// 呼び出し元 (`--create-user`・管理画面からの追加・Google ログイン) はどれもメールアドレスを確認済みと
+/// 呼び出し元 (`--create-user`・管理画面からの追加・外部のログイン) はどれもメールアドレスを確認済みと
 /// して扱う経路なので、`email_verified = 1` で保存する。`executor` はプール本体・トランザクションの
 /// どちらでも渡せる。
 ///
@@ -187,9 +187,9 @@ pub async fn find_verified_user_id<'e, E: SqliteExecutor<'e>>(
 
 /// `users` に保存されている、画面の表示に使うプロフィール。
 pub struct Profile {
-    /// Google ログインで取得した名前 (独自アカウントは `None`)。
+    /// 外部のログイン (Google・LINE・Apple) で取得した名前 (独自アカウントは `None`)。
     pub display_name: Option<String>,
-    /// Google ログインで取得したプロフィール画像の URL (独自アカウントは `None`)。
+    /// Google・LINE のログインで取得したプロフィール画像の URL (独自アカウントは `None`)。
     pub avatar_url: Option<String>,
     /// ID/PW ログインに使えるパスワードを持つか (`users.password_usable`)。
     pub password_usable: bool,
@@ -267,7 +267,7 @@ pub async fn update_password_hash(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PasswordReset {
     Done,
-    /// 対象がパスワードを持たない (Google 専用アカウント)。新しく持たせるのは本人の
+    /// 対象がパスワードを持たない (外部のログインだけで使うアカウント)。新しく持たせるのは本人の
     /// メール確認が前提なので、管理者からは設定しない。
     NoPassword,
     /// 対象が存在しない (未確認のアカウントを含む)。
@@ -309,7 +309,7 @@ pub async fn reset_password_hash(
     })
 }
 
-/// ログイン成功時にセッションを確立する。ID/PW ログインと Google ログインの両方から呼ぶ。
+/// ログイン成功時にセッションを確立する。ID/PW ログインと外部のログインの両方から呼ぶ。
 ///
 /// セッション固定攻撃対策として、書き込む前にセッション ID を更新する (docs/authentication.md)。
 /// 世代を一緒に持たせるのは、パスワード変更で他の端末のセッションを無効にするため。
@@ -396,7 +396,7 @@ pub async fn hash_password_async(password: String) -> Result<String, Error> {
 }
 
 /// ID/PW ログインで絶対にマッチしない「使用不能」なパスワードハッシュを生成する
-/// (Django の `set_unusable_password` 相当)。パスワードを持たないアカウント (Google 専用・
+/// (Django の `set_unusable_password` 相当)。パスワードを持たないアカウント (外部のログインだけで使うもの・
 /// サインアップの確認待ち) の `users.password_hash` (NOT NULL のため空にできない) に入れる。
 pub async fn unusable_password_hash() -> Result<String, Error> {
     hash_password_async(crate::token::random_url_safe(32)).await

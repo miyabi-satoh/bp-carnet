@@ -72,10 +72,7 @@ async fn start_apple_mock(claims: Value) -> AppleMock {
                 let claims = claims.clone();
                 let token_requests = token_requests.clone();
                 async move {
-                    let now = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .expect("clock")
-                        .as_secs();
+                    let now = jiff::Timestamp::now().as_second();
                     let mut claims = claims
                         .lock()
                         .expect("mutex lock should not be poisoned")
@@ -88,7 +85,7 @@ async fn start_apple_mock(claims: Value) -> AppleMock {
                         .lock()
                         .expect("mutex lock should not be poisoned")
                         .push(body);
-                    axum::Json(json!({
+                    Json(json!({
                         "access_token": "apple-access-token",
                         "token_type": "bearer",
                         "expires_in": 3600,
@@ -516,13 +513,7 @@ async fn purge_falls_back_to_the_app_access_token(pool: SqlitePool) {
         .lock()
         .expect("mutex lock should not be poisoned") = StatusCode::BAD_REQUEST;
 
-    let deleted = bp_carnet::account::purge_expired(
-        &pool,
-        &line_client(&mock),
-        &AppleLoginClient::disabled(),
-    )
-    .await
-    .expect("物理削除できるはず");
+    let deleted = purge_with_line(&pool, &mock).await;
 
     assert_eq!(deleted, 1);
     let token_requests = mock

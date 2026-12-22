@@ -337,7 +337,7 @@ OCR_JPY_PER_USD=...
 - Stripe (OCR 枠の買い足し。→ docs/payments.md):
   - 製品の設定: Product (目印 `metadata[product]=bp-carnet`・税コード)、300円の Price (`tax_behavior` は `inclusive`)、Webhook の送り先 `https://<ホスト>/api/v1/payments/stripe/webhook` (`checkout.session.completed`・`checkout.session.async_payment_succeeded`・`checkout.session.async_payment_failed`・`charge.refunded`・`charge.dispute.created` を送らせる)。
   - アカウント全体の設定: 手動の税率「消費税 10%・税込み」、「送信メール」の「決済成功時」(購入者に領収書を送る)。
-  - Price の ID を `STRIPE_OCR_TOPUP_PRICE_ID` に、Webhook の署名のシークレットを `STRIPE_WEBHOOK_SECRET` に、税率の ID を `STRIPE_TAX_RATE_ID` に入れる。税率は課税事業者になる 2026-12-01 から Checkout に付け、ないとその日から買い足しを止める (起動ログに警告が出る)。
+  - Price の ID を `STRIPE_OCR_TOPUP_PRICE_ID` に、Webhook の署名のシークレットを `STRIPE_WEBHOOK_SECRET` に、税率の ID を `STRIPE_TAX_RATE_ID` に入れる。税率がないと買い足しの Checkout を作れない。
   - Managed Payments は使わない (→ docs/payments.md)。Checkout Session ごとに外すので、同じアカウントのほかの製品が使っていても効かない。
   - シークレットがそろい、`config.*.toml` の `[payments.stripe]` の `enabled = true` のときだけ有効になる (起動ログに「OCR 枠買い足し (Stripe) 機能が有効です」)。
 - Google Cloud Console の OAuth クライアントには、承認済みのリダイレクト URI として `https://bp.amiiby.com/api/v1/auth/google/callback` を登録する。

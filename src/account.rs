@@ -34,7 +34,7 @@ pub async fn local_date(
 }
 
 /// ADR: 物理削除を回す間隔。猶予期間 (30日) に対して1日の遅れは実害が無く、
-/// 起動のたびに1回走らせるため、常時起動しない構成 (トレイ版) でも取りこぼさない。
+/// 起動のたびに1回走らせるため、停止中に期限を過ぎた分も削除できる。
 const PURGE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// 削除予約の起点 (`users.deletion_origin`、docs/authentication.md)。管理者が起点の予約以外は、
@@ -308,7 +308,7 @@ async fn revoke_links(
 /// 起動時に1回、以降は [`PURGE_INTERVAL`] ごとに物理削除を回す。確認リンクの期限が切れた
 /// 未確認のアカウント (`crate::signup`) も同じ周期で消し、放置アカウントの予告と削除予約
 /// (`crate::inactivity`) も同じ周期で判定する。失効したアプリのトークン (`crate::app_token`) と、保存期間を
-/// 過ぎた購入の記録 (`crate::payments::ocr_quota`)・ログインの記録 (`crate::login_events`) も掃除する。
+/// 過ぎた購入・読み取りの記録 (`crate::payments::ocr_quota`)・ログインの記録 (`crate::login_events`) も掃除する。
 /// DB エラーでループを止めない (次の周期で回復しうるため)。
 pub async fn purge_expired_periodically(
     pool: SqlitePool,
@@ -323,49 +323,48 @@ pub async fn purge_expired_periodically(
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         ticker.tick().await;
-        match purge_expired(&pool, &line, &apple).await {
-            Ok(0) => {}
-            Ok(count) => tracing::info!(count, "猶予期間を過ぎたアカウントを削除しました"),
-            Err(err) => {
-                tracing::error!(error = %crate::error_chain_line(&err), "アカウントの物理削除に失敗しました")
-            }
-        }
-        match crate::signup::purge_expired_unverified(&pool).await {
-            Ok(0) => {}
-            Ok(count) => tracing::info!(count, "確認されなかったアカウントを削除しました"),
-            Err(err) => {
-                tracing::error!(error = %crate::error_chain_line(&err), "未確認のアカウントの削除に失敗しました")
-            }
-        }
+        log_purge(
+            purge_expired(&pool, &line, &apple).await,
+            "猶予期間を過ぎたアカウントを削除しました",
+            "アカウントの物理削除に失敗しました",
+        );
+        log_purge(
+            crate::signup::purge_expired_unverified(&pool).await,
+            "確認されなかったアカウントを削除しました",
+            "未確認のアカウントの削除に失敗しました",
+        );
         if let Err(err) =
             crate::inactivity::run_once(&pool, &mailer, inactive_delete_after_days).await
         {
             tracing::error!(error = %crate::error_chain_line(&err), "放置アカウントの判定に失敗しました")
         }
-        match crate::payments::ocr_quota::purge_orphaned(&pool).await {
-            Ok(0) => {}
-            Ok(count) => tracing::info!(count, "保存期間を過ぎた購入の記録を削除しました"),
-            Err(err) => {
-                tracing::error!(error = %crate::error_chain_line(&err), "購入の記録の削除に失敗しました")
-            }
-        }
-        match crate::payments::ocr_quota::purge_usage_records(&pool).await {
-            Ok(0) => {}
-            Ok(count) => tracing::info!(count, "保存期間を過ぎた読み取りの記録を削除しました"),
-            Err(err) => {
-                tracing::error!(error = %crate::error_chain_line(&err), "読み取りの記録の削除に失敗しました")
-            }
-        }
-        match crate::login_events::purge_expired(&pool).await {
-            Ok(0) => {}
-            Ok(count) => tracing::info!(count, "保存期間を過ぎたログインの記録を削除しました"),
-            Err(err) => {
-                tracing::error!(error = %crate::error_chain_line(&err), "ログインの記録の削除に失敗しました")
-            }
-        }
+        log_purge(
+            crate::payments::ocr_quota::purge_orphaned(&pool).await,
+            "保存期間を過ぎた購入の記録を削除しました",
+            "購入の記録の削除に失敗しました",
+        );
+        log_purge(
+            crate::payments::ocr_quota::purge_usage_records(&pool).await,
+            "保存期間を過ぎた読み取りの記録を削除しました",
+            "読み取りの記録の削除に失敗しました",
+        );
+        log_purge(
+            crate::login_events::purge_expired(&pool).await,
+            "保存期間を過ぎたログインの記録を削除しました",
+            "ログインの記録の削除に失敗しました",
+        );
         if let Err(err) = crate::app_token::purge_expired(&pool, session_expiry_days).await {
             tracing::error!(error = %crate::error_chain_line(&err), "失効したアプリのトークンの削除に失敗しました")
         }
+    }
+}
+
+/// 定期の削除の結果をログに残す。消したものが無ければ何も残さない。
+fn log_purge(result: Result<u64, sqlx::Error>, deleted: &str, failed: &str) {
+    match result {
+        Ok(0) => {}
+        Ok(count) => tracing::info!(count, "{deleted}"),
+        Err(err) => tracing::error!(error = %crate::error_chain_line(&err), "{failed}"),
     }
 }
 

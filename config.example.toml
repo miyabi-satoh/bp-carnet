@@ -159,7 +159,7 @@ login_failures_per_hour = 20
 #   2. checkout_success_url / checkout_cancel_url が両方とも空でない
 #   3. 環境変数 STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / STRIPE_OCR_TOPUP_PRICE_ID が
 #      すべて設定済み (.env 経由でもよい、.env.example 参照)。秘密のため config.toml には置かない。
-# STRIPE_TAX_RATE_ID は有効になる条件ではないが、2026-12-01 からは無いと Checkout を作らない。
+# STRIPE_TAX_RATE_ID は有効になる条件ではないが、無いと Checkout を作れない。
 enabled = false
 # Checkout 完了後に戻る URL。`{CHECKOUT_SESSION_ID}` を必ず含める (Stripe が実IDに置換し、
 # 戻り先ページが結果確認 API に session_id として渡す)。フロントの結果ルート /payments/ocr-topup/result に合わせる。
