@@ -1367,7 +1367,7 @@ export interface components {
             code?: string | null;
             /**
              * @description ユーザーが同意画面でキャンセルした場合等に付く (例: Google の `access_denied`、
-             *     LINE の `ACCESS_DENIED`)。キャンセルを表す値なら、失敗と分けて扱う ([`is_cancellation`])。
+             *     LINE の `ACCESS_DENIED`)。キャンセルを表す値なら、失敗と分けて扱う。
              */
             error?: string | null;
             state?: string | null;

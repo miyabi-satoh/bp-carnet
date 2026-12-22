@@ -132,7 +132,7 @@ const HOME_CHART_SERIES = 2;
 // `just spec` のbackendはLINE・Google・Appleを使わない開発・テストの既定で
 // 起動する (generate-spec.ts、e2eのrun-e2e.tsと同じ理由)。そのままではログイン画面が
 // 本番と食い違うため、e2eの mockAuthProviders (auth-mocks.ts) と同じ仕組みで、
-// 本番の構成 (GOOGLE_AND_LINE_PROVIDERS) に差し替える。
+// LINE・Google が使える構成 (GOOGLE_AND_LINE_PROVIDERS) に差し替える。
 
 const SAMPLE_MONITOR_VALUES = { systolic: 124, diastolic: 82, pulse: 60 };
 const LINKED_PROVIDERS: Parameters<typeof mockLinkedProviders>[1] = {

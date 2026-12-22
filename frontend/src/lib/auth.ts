@@ -51,7 +51,7 @@ export function isPublicRoute(routeId: string | null): boolean {
 	return routeId !== null && PUBLIC_ROUTES.includes(routeId);
 }
 
-/** 画面の見出しに使う表示名。Google ログインで取得したプロフィールの名前があればそれを使い、
+/** 画面の見出しに使う表示名。外部ログインで取得した名前があればそれを使い、
  * 無ければユーザーID。ログイン中ユーザー (`MeResponse`) と管理画面のユーザー
  * (`AdminUserResponse`) の両方に使う。 */
 export function userDisplayName(
