@@ -2,8 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { completeSignup, isEmailLinkUsable } from '#lib/auth.js';
+	import { completeSignup } from '#lib/auth.js';
+	import { EmailLinkState } from '#lib/email-link.svelte.js';
 	import AuthCard from '#lib/components/auth-card.svelte';
 	import AuthPageHeader from '#lib/components/auth-page-header.svelte';
 	import CenteredScreen from '#lib/components/centered-screen.svelte';
@@ -16,32 +16,22 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import LockIcon from '@lucide/svelte/icons/lock';
 
-	/** 確認メールのリンクに載っているトークン。この画面の間は変わらない。 */
-	const token = page.url.searchParams.get('token');
-	/** アプリから申し込んだリンクか (`app=1`)。済んだらウェブのホーム画面へ進まず、アプリへ戻す。 */
-	const fromApp = page.url.searchParams.get('app') === '1';
+	/** 確認メールのリンク。 */
+	const link = new EmailLinkState('signup');
+	const { token, fromApp } = link;
 
 	/** アプリからの申し込みで設定できたら、フォームを結果に差し替える。 */
 	let done = $state(false);
 
-	/** リンクがまだ使えるか。`null` は問い合わせ中。 */
-	let usable = $state<boolean | null>(null);
-
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 
-	onMount(async () => {
-		if (token !== null) usable = await isEmailLinkUsable('signup', token);
-	});
+	onMount(link.check);
 
 	async function handleSubmit(password: string) {
 		if (token === null) return;
 		const result = await completeSignup(token, password);
 		if (!result.ok) {
-			// 入力している間に期限が切れたら、開いたときと同じく申し込み直す先へ導く。
-			if (result.code === 'invalid_email_token') {
-				usable = false;
-				return;
-			}
+			if (link.expireOn(result)) return;
 			errorDialog?.show(m.verify_email_error_title(), result.message);
 			return;
 		}
@@ -62,9 +52,9 @@
 		<AuthCard>
 			<p class="text-sm">{m.verify_email_missing_token_description()}</p>
 		</AuthCard>
-	{:else if usable === null}
+	{:else if link.usable === null}
 		<LoadingIndicator />
-	{:else if !usable}
+	{:else if !link.usable}
 		<EmailLinkExpired
 			description={m.verify_email_expired_description()}
 			retryHref={resolve('signup')}

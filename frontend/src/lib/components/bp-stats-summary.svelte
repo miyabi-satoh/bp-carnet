@@ -13,16 +13,15 @@
 	}: {
 		morning: BpAverage | null | undefined;
 		evening: BpAverage | null | undefined;
-		/** 単位の出し方。メイン画面はカード下の説明、印刷レポート
-		 * は値の横に「mmHg」だけを添える。 */
+		/** 単位の出し方。メイン画面はカード下の説明、印刷用レポートは
+		 * 値の横に「mmHg」だけを添える。 */
 		unit?: 'caption' | 'inline';
 		/** 並べ方を画面ごとに変えるためのクラス (例: 紙面では縦積み)。 */
 		class?: string;
 	} = $props();
 
 	/** 見出しの色は朝/夜の線と同じ色味にして、表と線を目で結びつけられるようにする。画面では
-	 * 文字として読める濃さの色、紙面では線そのものの色
-	 * を使う。 */
+	 * 文字として読める濃さの色、紙面では線そのものの色を使う。 */
 	const cards = $derived([
 		{
 			label: m.bp_stats_morning_average_label(),

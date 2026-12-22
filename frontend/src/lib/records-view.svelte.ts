@@ -12,7 +12,7 @@ type FetchRecords = (
 	to: string
 ) => Promise<ApiResult<{ records: BpRecord[]; summary: BpSummary }>>;
 
-/** 期間を切り替えて記録の一覧と集計を出す画面 (メイン画面・管理者の閲覧ページ) の状態。
+/** 期間を切り替えて記録の一覧と集計を出す画面 (メイン画面・印刷用レポート・管理者の閲覧ページ) の状態。
  * 画面ごとに違うのは取得先だけなので、それを受け取る。 */
 export class RecordsViewState {
 	records = $state<BpRecord[]>([]);
@@ -51,7 +51,10 @@ export class RecordsViewState {
 		this.summary = result.summary;
 	};
 
-	/** 期間ナビで期間が変わったとき。 */
+	/** 取得中の応答を捨てる (画面を離れたとき)。 */
+	cancel = () => this.#loadRequest.cancel();
+
+	/** 期間が変わったとき。 */
 	changePeriod = (from: string, to: string) => {
 		this.from = from;
 		this.to = to;

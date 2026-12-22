@@ -25,6 +25,7 @@
 		takeHomeViewBeforeReport
 	} from '#lib/report.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import FilePicker from '#lib/components/file-picker.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
 	import AppStoreNotice from '#lib/components/app-store-notice.svelte';
 	import RecordsOverview from '#lib/components/records-overview.svelte';
@@ -35,7 +36,6 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import PrinterIcon from '@lucide/svelte/icons/printer';
 	import { fetchOcrStatus, PHOTO_FILE_ACCEPT, photoFileHandoff } from '#lib/ocr.js';
-	import { openFilePicker } from '#lib/utils.js';
 
 	/** 記録の一覧と集計。初期表示は最新の記録を含む週 (記録が無ければ今週)。 */
 	const recordsView = new RecordsViewState(fetchRecordsWithSummary);
@@ -108,18 +108,16 @@
 	/** `GEMINI_API_KEY` 未設定時は下部バーの「写真で記録」を隠す。最初から出しておき、無効と分かったときだけ
 	 * 隠す。取れてから差し込むと、「手動で入力...」が押す直前に縮むため。取れなければ隠さない。 */
 	let ocrEnabled = $state(true);
-	let photoInput = $state<HTMLInputElement | null>(null);
+	let photoPicker = $state<ReturnType<typeof FilePicker> | null>(null);
 
 	/** 写真を選ばせる。選んでいる間にも写真で記録のページのコードを読み込む (開いたときの読み込みが失敗していたとき)。 */
 	function openPhotoPicker() {
 		photoFileHandoff.preload();
-		openFilePicker(photoInput);
+		photoPicker?.show();
 	}
 
-	/** 写真をすぐ選ばせ、選んだら写真で記録のページへ渡す (docs/ocr.md)。 */
-	function handlePhotoChange(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (!file) return;
+	/** 写真をすぐ選ばせ、選んだら写真で記録のページへ渡す。 */
+	function handlePhotoPick(file: File) {
 		photoFileHandoff.set(file);
 		goto(resolve('record/photo'));
 	}
@@ -134,7 +132,7 @@
 	let noticeDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 
 	// アカウント削除の予約が、このログインで取り消されたことを知らせる。ID/PW ログインは
-	// ログイン画面がこのクエリを付け、Google コールバックはサーバーがこの URL へ返す。
+	// ログイン画面がこのクエリを付け、外部ログインのコールバックはサーバーがこの URL へ返す。
 	// 表示後は URL からクエリを取り除く (リロードで再表示しないため、ログイン画面の
 	// `oauthError` と同じ作り)。
 	afterNavigate((navigation) => {
@@ -261,7 +259,7 @@
 				<h2 bind:this={historyHeading} tabindex="-1" class="text-base font-bold outline-none">
 					{m.home_history_title()}
 				</h2>
-				<!-- 主要な操作なので、タップ領域を44px以上にする (requirements 6.1)。 -->
+				<!-- 主要な操作なので、タップ領域を44px以上にする。 -->
 				<Button href={reportHref} variant="outline">
 					<PrinterIcon />
 					{m.home_report_button()}
@@ -296,13 +294,7 @@
 
 <NoticeDialog bind:this={noticeDialog} />
 
-<input
-	bind:this={photoInput}
-	type="file"
-	accept={PHOTO_FILE_ACCEPT}
-	class="hidden"
-	onchange={handlePhotoChange}
-/>
+<FilePicker bind:this={photoPicker} accept={PHOTO_FILE_ACCEPT} onpick={handlePhotoPick} />
 
 <RecordFormDialog bind:this={recordFormDialog} onchanged={reloadAfterChange} />
 <RecordDeleteDialog bind:this={recordDeleteDialog} onchanged={reloadAfterDelete} />

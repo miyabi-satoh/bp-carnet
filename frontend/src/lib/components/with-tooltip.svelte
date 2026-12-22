@@ -3,8 +3,7 @@
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import type { Tooltip as TooltipPrimitive } from 'bits-ui';
 
-	/** 操作の要素に、shadcn-svelte の Tooltip を付ける。アイコンだけのボタンの名前と、ラベルにない補足に使う
-	 * (付ける所・付けない所と文言は、ui-preferences skill の tooltips.md)。
+	/** 操作の要素に、shadcn-svelte の Tooltip を付ける。アイコンだけのボタンの名前と、ラベルにない補足に使う。
 	 *
 	 * 要素は `children` に受けた props を広げて描く。押したときの処理・`aria-label`・`disabled` などは
 	 * 要素でなくこの部品に渡す。bits-ui の Trigger が自分の処理 (押したら閉じるなど) とつないで要素に渡すため。

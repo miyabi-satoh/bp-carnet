@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
-import { importRowNote, importRowStatus, type ImportRow } from '#lib/import.js';
-import { DEFAULT_PERIOD_THRESHOLDS } from '#lib/settings.js';
-import ImportRows from './import-rows.svelte';
-import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
+import type { ImportRow } from '#lib/import.js';
 import Harness from './import-rows.test-harness.svelte';
 
 describe('ImportRows', () => {
@@ -76,17 +73,7 @@ describe('ImportRows', () => {
 			pulse: '',
 			memo: ''
 		}));
-		const screen = await render(TooltipHost, {
-			component: ImportRows,
-			componentProps: {
-				rows,
-				periods: DEFAULT_PERIOD_THRESHOLDS,
-				thisYear: '2026',
-				statusOf: (row: ImportRow) => importRowStatus(row),
-				noteOf: (row: ImportRow) => importRowNote(row),
-				onedit: () => {}
-			}
-		});
+		const screen = await render(Harness, { initialRows: rows });
 		const keeps = screen.getByLabelText(m.record_row_keep_label());
 		await expect.poll(() => keeps.elements().length).toBe(100);
 

@@ -16,12 +16,11 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 }));
 vi.mock('#lib/password.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/password.js')>()),
-	fetchPasswordPolicy: vi.fn()
+	...(await import('#lib/password.test-mock.js'))
 }));
 import { goto } from '$app/navigation';
 import { completeSignup, isEmailLinkUsable } from '#lib/auth.js';
 import { page } from '$app/state';
-import { fetchPasswordPolicy } from '#lib/password.js';
 import VerifyEmailPage from './+page.svelte';
 import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
@@ -32,10 +31,6 @@ beforeEach(() => {
 	vi.mocked(completeSignup).mockResolvedValue({ ok: true });
 	vi.mocked(isEmailLinkUsable).mockReset();
 	vi.mocked(isEmailLinkUsable).mockResolvedValue(true);
-	vi.mocked(fetchPasswordPolicy).mockResolvedValue({
-		ok: true,
-		data: { minLength: 8, requiredClasses: [] }
-	});
 });
 
 describe('サインアップの仕上げ', () => {

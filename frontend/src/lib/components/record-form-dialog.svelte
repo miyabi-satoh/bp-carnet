@@ -106,7 +106,7 @@
 		}
 		const errorTitle = target
 			? m.record_form_dialog_update_error_title()
-			: m.record_form_dialog_create_error_title();
+			: m.record_create_error_title();
 		const stale = target ? await handleStale(target, result, errorTitle) : undefined;
 		if (stale !== undefined) return stale;
 		errorDialog?.show(errorTitle, result.message);

@@ -9,13 +9,8 @@ vi.mock('#lib/native-app.js', () => ({
 	appVersion: () => Promise.resolve('1.2.3')
 }));
 
-// openapi-fetch は作ったときの `fetch` を握るので、読み込む前に差し替える。
-const fetchMock = vi.hoisted(() => {
-	const mock = vi.fn<typeof fetch>();
-	vi.stubGlobal('fetch', mock);
-	return mock;
-});
-
+// `./client` より先に読み込む (`fetch.test-mock.ts`)。
+import { fetchMock } from './fetch.test-mock';
 import { appUpdate } from '#lib/app-update.svelte.js';
 import { apiFetch, client } from './client';
 

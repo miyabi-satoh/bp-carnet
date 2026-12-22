@@ -286,13 +286,13 @@ test('取り込みで時刻の無い行は朝・夜と出し、シートを開�
 	await expect(morningRow).toContainText(ja.record_day_period_morning_label);
 	await expect(morningRow).not.toContainText(/\d{1,2}:\d{2}/);
 	await expect(rows.row('二件目')).toContainText(ja.record_day_period_evening_label);
-	await expect(page.getByText(ja.import_rows_placeholder_time_notice)).toHaveCount(0);
+	await expect(page.getByText(ja.import_row_sheet_placeholder_time_notice)).toHaveCount(0);
 	await expect(rows.keepCheckbox()).toHaveCount(2);
 	for (const keep of await rows.keepCheckbox().all()) {
 		await expect(keep).toBeChecked();
 	}
 
 	const sheet = await rows.openRow(morningRow);
-	await expect(sheet.root.getByText(ja.import_rows_placeholder_time_notice)).toBeVisible();
+	await expect(sheet.root.getByText(ja.import_row_sheet_placeholder_time_notice)).toBeVisible();
 	await expect(sheet.fields.time).not.toHaveValue('');
 });

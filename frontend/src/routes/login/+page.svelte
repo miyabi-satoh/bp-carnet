@@ -15,9 +15,7 @@
 	} from '#lib/api/errors.js';
 	import {
 		type AuthProviders,
-		fetchAuthProviders,
 		LINKED_PROVIDERS,
-		type LoadFailure,
 		type LinkedProvider,
 		linkedProviderLabels,
 		login,
@@ -26,6 +24,7 @@
 		loginWithGoogle,
 		loginWithLine
 	} from '#lib/auth.js';
+	import { AuthProvidersState } from '#lib/auth-providers.svelte.js';
 	import { isInAppBrowser } from '#lib/in-app-browser.js';
 	import AppStoreNotice from '#lib/components/app-store-notice.svelte';
 	import { isIosWebApp } from '#lib/ios-web-app.js';
@@ -56,10 +55,8 @@
 	/** 各社の SDK でのログインを始めた回数。最後に始めたものだけが `signingIn` を戻し、ログインを進める。 */
 	let nativeSignInAttempt = 0;
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
-	/** 使えるログイン方式・サインアップの有無。`null` は問い合わせ中。 */
-	let providers = $state<AuthProviders | null>(null);
-	/** 使えるログイン方式を問い合わせられなかった理由。あれば画面の代わりに「再試行」を出す。 */
-	let loadFailure = $state<LoadFailure | null>(null);
+	const authProviders = new AuthProvidersState();
+	let providers = $derived(authProviders.providers);
 
 	/** iOS のホーム画面から開いたアプリでは、LINE からの戻りがブラウザで開いて失敗するため、LINE のボタンを出さない (docs/authentication.md)。 */
 	const lineBlocked = isIosWebApp();
@@ -112,17 +109,7 @@
 		errorDialog?.show(m.login_error_title(), message, options);
 	}
 
-	async function loadScreen() {
-		const result = await fetchAuthProviders();
-		if (!result.ok) {
-			loadFailure = result.failure;
-			return;
-		}
-		loadFailure = null;
-		providers = result.data;
-	}
-
-	onMount(loadScreen);
+	onMount(authProviders.load);
 
 	// Google・LINE・Apple のコールバックからの失敗リダイレクト (`/login?oauthError=...`) を検出して表示する。
 	// リロード時に再表示されないよう、表示後は URL からクエリを取り除く。
@@ -140,7 +127,7 @@
 
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
-		if (loading || signingIn) return;
+		if (signingInAny) return;
 		loading = true;
 
 		try {
@@ -155,7 +142,7 @@
 		provider: LinkedProvider,
 		signIn: () => Promise<LoginResult | null>
 	) {
-		if (loading || signingIn) return;
+		if (signingInAny) return;
 		signingIn = true;
 		const attempt = ++nativeSignInAttempt;
 		// Google の SDK は、端末のロックなどで認証の画面が閉じられると結果を返さない (GoogleSignIn-iOS #578)。
@@ -203,10 +190,12 @@
 	/** フォームの下に並ぶリンク (再設定・作成)。見た目を揃えるため1か所で持つ。 */
 	const FORM_LINK_CLASS =
 		'inline-flex min-h-6 items-center text-accent-foreground hover:text-primary';
+	/** カードの下に並ぶリンク (紹介・使い方・規約)。 */
+	const FOOTER_LINK_CLASS = 'inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary';
 </script>
 
-{#if loadFailure}
-	<LoadFailureScreen failure={loadFailure} onretry={loadScreen} />
+{#if authProviders.failure}
+	<LoadFailureScreen failure={authProviders.failure} onretry={authProviders.load} />
 {:else}
 	<CenteredScreen inert={signingInAny}>
 		<!-- アイコンとアプリ名・サブタイトルは横に並べる (デザインは縦積み。
@@ -275,8 +264,6 @@
 						<div class="mb-2.5">
 							<TermsConsentNote message={m.terms_consent_providers} />
 						</div>
-					{/if}
-					{#if anyShown}
 						<div class="flex flex-col gap-2.5">
 							{#each shownProviders as provider (provider)}
 								{@const nativeSignIn = isNativeApp ? NATIVE_SIGN_IN[provider] : undefined}
@@ -284,12 +271,10 @@
 									{provider}
 									label={SIGN_IN_LABELS[provider]()}
 									onclick={nativeSignIn && (() => handleNativeSignIn(provider, nativeSignIn))}
-									disabled={loading || signingIn}
+									disabled={signingInAny}
 								/>
 							{/each}
 						</div>
-					{/if}
-					{#if anyShown}
 						<!-- Field.FieldSeparator は文言の地が bg-background 固定で、カードの上では地が浮くため自前で組む。 -->
 						<div class="mt-5 mb-3 flex items-center gap-3 text-xs text-subtle-foreground">
 							<div class="h-px flex-1 bg-border" aria-hidden="true"></div>
@@ -341,8 +326,7 @@
 					</Field.FieldGroup>
 				</form>
 			</AuthCard>
-			<!-- 読むもの (紹介・使い方・規約) はカードの下にまとめる。規約は登録する前にも読めるようにするため。使い方はデザインではカードの中だが、アカウントの操作
-		     (再設定・作成) と分けるためここへ移した (docs/authentication.md)。 -->
+			<!-- 読むもの (紹介・使い方・規約) はカードの下にまとめる。規約は登録する前にも読めるようにするため。使い方はデザインではカードの中だが、アカウントの操作 (再設定・作成) と分けるためここへ移した (docs/authentication.md)。 -->
 			<nav
 				class="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted-foreground"
 				aria-label={m.login_footer_links_label()}
@@ -350,33 +334,21 @@
 				<!-- アプリには出さない (docs/mobile-app.md)。紹介ページからこの画面へ戻れるので、同じタブで開く。 -->
 				{#if providers.introUrl && !isNativeApp}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -->
-					<a
-						href={providers.introUrl}
-						class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-					>
+					<a href={providers.introUrl} class={FOOTER_LINK_CLASS}>
 						{m.login_intro_link()}
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					<span aria-hidden="true">·</span>
 				{/if}
-				<a
-					href={resolve('help')}
-					class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-				>
+				<a href={resolve('help')} class={FOOTER_LINK_CLASS}>
 					{m.login_help_link()}
 				</a>
 				<span aria-hidden="true">·</span>
-				<a
-					href={resolve('terms')}
-					class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-				>
+				<a href={resolve('terms')} class={FOOTER_LINK_CLASS}>
 					{m.terms_title()}
 				</a>
 				<span aria-hidden="true">·</span>
-				<a
-					href={resolve('privacy')}
-					class="inline-flex min-h-6 items-center whitespace-nowrap hover:text-primary"
-				>
+				<a href={resolve('privacy')} class={FOOTER_LINK_CLASS}>
 					{m.privacy_title()}
 				</a>
 			</nav>

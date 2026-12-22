@@ -101,7 +101,7 @@ WebView のままでは動かないものを、`frontend/src/lib/native-app.ts` 
 
 - 印刷: `window.print()` は何もしないので、iOS の印刷を呼ぶ `@capgo/capacitor-printer` の `printWebView` に替える。
 - CSV の書き出し: ダウンロード (`a[download]`) は何もしないので、キャッシュのディレクトリにファイルを書き、共有シートで渡す。渡したらファイルを消す。
-- Google・LINE のログイン: ウェブのリダイレクトだとアプリの外の Safari が開いて戻れないので、上のネイティブの入口を使う。
+- Google・LINE・Apple のログイン: ウェブのリダイレクトだとアプリの外の Safari が開いて戻れないので、上のネイティブの入口を使う。
 - ステータスバー: 既定は端末の外観に従うので、画面のライト・ダークに合わせて `SystemBars.setStyle` で文字色を変える。
 - 言語: `Info.plist` の `CFBundleDevelopmentRegion`・`CFBundleLocalizations` を `ja` だけにする。iOS はアプリが対応する言語から OS の部品 (写真の選択・共有シート・日付のピッカーなど) の言語を選ぶため。
 - OCR 枠の買い足しは、アプリではアプリ内課金で売る。サーバーが受け付けないとき (`/ocr/status` の `appStoreTopupAvailable` が `false`) は導線を出さない (→ docs/payments.md)。

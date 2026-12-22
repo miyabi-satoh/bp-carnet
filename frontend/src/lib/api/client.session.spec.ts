@@ -3,21 +3,10 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
-// Node には相対 URL の基点が無いので、呼び先のオリジンを与える。
-vi.mock('#lib/native-app.js', () => ({
-	isNativeApp: false,
-	API_ORIGIN: 'http://localhost',
-	appToken: () => Promise.resolve(null)
-}));
+vi.mock('#lib/native-app.js', () => import('#lib/native-app.test-mock.js'));
 
-const fetchMock = vi.hoisted(() => {
-	const mock = vi.fn<typeof fetch>();
-	vi.stubGlobal('fetch', mock);
-	// 今開いている画面 (ログインの後に開き直す)。Node には無いので与える。
-	vi.stubGlobal('location', new URL('http://localhost/'));
-	return mock;
-});
-
+// `./client` より先に読み込む (`fetch.test-mock.ts`)。
+import { fetchMock } from './fetch.test-mock';
 import { goto } from '$app/navigation';
 import { apiFetch, client } from './client';
 
@@ -26,6 +15,8 @@ function error(status: number, code: string) {
 }
 
 beforeEach(() => {
+	// 今開いている画面 (ログインの後に開き直す)。Node には無いので与える。
+	vi.stubGlobal('location', new URL('http://localhost/'));
 	fetchMock.mockReset();
 	vi.mocked(goto).mockReset();
 	vi.mocked(goto).mockResolvedValue(undefined);
@@ -46,7 +37,6 @@ describe('ログインの切れ', () => {
 		vi.stubGlobal('location', new URL('http://localhost/report?from=2026-12-01'));
 		fetchMock.mockResolvedValue(error(401, 'unauthorized'));
 		await client.GET('/api/v1/settings');
-		vi.stubGlobal('location', new URL('http://localhost/'));
 		expect(goto).toHaveBeenCalledWith('/login?next=%2Freport%3Ffrom%3D2026-12-01', {
 			replace: true
 		});

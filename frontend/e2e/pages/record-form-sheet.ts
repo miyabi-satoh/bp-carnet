@@ -44,8 +44,8 @@ export class RecordFormSheet {
 	/** 入力を捨てて閉じるかの確認。 */
 	get discardConfirm(): LeaveConfirmDialog {
 		return new LeaveConfirmDialog(this.page, {
-			title: ja.record_form_dialog_discard_title,
-			leave: ja.record_form_dialog_discard_button
+			title: ja.record_form_sheet_discard_title,
+			leave: ja.record_form_sheet_discard_button
 		});
 	}
 

@@ -11,6 +11,7 @@
 		type RecordFormMode,
 		type RecordFormValues
 	} from '#lib/record-form.js';
+	import { FOOTER_PRIMARY_CLASS } from '#lib/styles.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -73,9 +74,12 @@
 	function currentValues() {
 		return JSON.stringify([measuredOnDate, time, systolic, diastolic, pulse, memo]);
 	}
+	function isDirty() {
+		return currentValues() !== initialValues;
+	}
 
 	const guard = new LeaveGuard(
-		() => overlay.open && currentValues() !== initialValues,
+		() => overlay.open && isDirty(),
 		() => submitting
 	);
 	const closeGuard = busyCloseGuard(() => submitting);
@@ -85,7 +89,7 @@
 	const overlay = new HistoryOverlay('recordForm', () => {
 		const busy = submitting;
 		const confirming = guard.dialogOpen;
-		const dirty = currentValues() !== initialValues;
+		const dirty = isDirty();
 		if (!busy && !confirming && !dirty) return true;
 		if (!busy && !confirming) guard.confirm(close);
 		return false;
@@ -191,7 +195,7 @@
 				<LoadingButton
 					type="submit"
 					form={formId}
-					class="shadow-soft dark:shadow-none"
+					class={FOOTER_PRIMARY_CLASS}
 					loading={submitting}
 				>
 					{recordFormSubmitLabel(mode)}
@@ -203,6 +207,6 @@
 
 <LeaveConfirmDialog
 	{guard}
-	title={m.record_form_dialog_discard_title()}
-	leaveLabel={m.record_form_dialog_discard_button()}
+	title={m.record_form_sheet_discard_title()}
+	leaveLabel={m.record_form_sheet_discard_button()}
 />

@@ -30,7 +30,7 @@ export interface ExtractedPackage {
 	texts: LicenseText[];
 }
 
-interface DisplayPackage {
+export interface DisplayPackage {
 	name: string;
 	versions: string[];
 	/** 版ごとに式が違えば ` / ` で並べる。 */

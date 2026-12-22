@@ -6,7 +6,7 @@
 	import type { OcrQuota } from '#lib/ocr.js';
 	import * as m from '#lib/paraglide/messages.js';
 
-	/** 写真で記録の、読み取りの枠の残り (docs/ocr.md)。今使っている枠を1本だけ、見出し・ゲージ・割合の
+	/** 写真で記録の、読み取りの枠の残り。今使っている枠を1本だけ、見出し・ゲージ・割合の
 	 * 同じ枠で出し、量に応じて色と文言だけを変える。使い切りはデザインの残量バナー。
 	 * - `quota` は今使っている枠 (使う順で最初の、残りのある枠)。使い切り (`exhausted`) なら使わない。
 	 * - `low` は全部の枠を足した残りが少ないとき。ゲージと割合を注意の色にする。
@@ -51,12 +51,14 @@
 			</span>
 			<p class="text-base font-bold text-warn-foreground">
 				{purchased
-					? m.photo_page_quota_exhausted_title_purchased()
-					: m.photo_page_quota_exhausted_title()}
+					? m.ocr_quota_card_quota_exhausted_title_purchased()
+					: m.ocr_quota_card_quota_exhausted_title()}
 			</p>
 		</div>
 		<p class="text-sm leading-relaxed text-muted-foreground">
-			{showTopup ? m.photo_page_quota_exhausted_topup() : m.photo_page_quota_exhausted_manual()}
+			{showTopup
+				? m.ocr_quota_card_quota_exhausted_topup()
+				: m.ocr_quota_card_quota_exhausted_manual()}
 		</p>
 		<OcrQuotaGauge percent={0} exhausted />
 	{:else}
@@ -72,7 +74,7 @@
 				href={resolve('settings') + '#ocr'}
 				class="flex items-center gap-0.5 self-start text-sm font-bold text-primary"
 			>
-				{m.photo_page_other_quotas_link()}
+				{m.ocr_quota_card_other_quotas_link()}
 				<ChevronRightIcon size={16} strokeWidth={2.2} aria-hidden="true" />
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->

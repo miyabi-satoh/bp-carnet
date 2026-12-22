@@ -8,27 +8,18 @@
 // リサイズは EXIF の回転情報もピクセルデータへ焼き込む (Gemini 自体は回転した画像も
 // 扱えるとされているが、一度正しい向きに補正しておけば余計な不確実性が無い)。
 
-const DEFAULT_MAX_EDGE = 1600;
-const DEFAULT_QUALITY = 0.85;
-
-export type ResizeOptions = {
-	maxEdge?: number;
-	quality?: number;
-	mimeType?: 'image/jpeg' | 'image/webp';
-};
+const MAX_EDGE = 1600;
+const QUALITY = 0.85;
+const MIME_TYPE = 'image/jpeg';
 
 /** 画像ファイルをリサイズし、EXIF回転をピクセルデータに焼き込んだ `Blob` を返す。 */
-export async function resizeImage(file: File, opts: ResizeOptions = {}): Promise<Blob> {
-	const maxEdge = opts.maxEdge ?? DEFAULT_MAX_EDGE;
-	const quality = opts.quality ?? DEFAULT_QUALITY;
-	const mimeType = opts.mimeType ?? 'image/jpeg';
-
+export async function resizeImage(file: File): Promise<Blob> {
 	// `{ imageOrientation: 'from-image' }` を指定すると EXIF の回転情報を尊重して
 	// ビットマップを生成できる (=回転をピクセルに焼き込める)。
 	const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
 	try {
 		const { width: srcW, height: srcH } = bitmap;
-		const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+		const scale = Math.min(1, MAX_EDGE / Math.max(srcW, srcH));
 		const dstW = Math.round(srcW * scale);
 		const dstH = Math.round(srcH * scale);
 
@@ -42,13 +33,13 @@ export async function resizeImage(file: File, opts: ResizeOptions = {}): Promise
 		ctx.drawImage(bitmap, 0, 0, dstW, dstH);
 
 		if (canvas instanceof OffscreenCanvas) {
-			return await canvas.convertToBlob({ type: mimeType, quality });
+			return await canvas.convertToBlob({ type: MIME_TYPE, quality: QUALITY });
 		}
 		return await new Promise<Blob>((resolve, reject) => {
 			(canvas as HTMLCanvasElement).toBlob(
 				(blob) => (blob ? resolve(blob) : reject(new Error('toBlob returned null'))),
-				mimeType,
-				quality
+				MIME_TYPE,
+				QUALITY
 			);
 		});
 	} finally {

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('$app/navigation', () => ({
@@ -20,20 +19,7 @@ import { goto } from '$app/navigation';
 import { isInAppBrowser } from '#lib/in-app-browser.js';
 import { isIosWebApp } from '#lib/ios-web-app.js';
 import { fetchAuthProviders, login, type LoginResult } from '#lib/auth.js';
-import LoginPage from './+page.svelte';
-import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
-
-const providers = {
-	googleEnabled: false,
-	lineEnabled: false,
-	appleEnabled: false,
-	appleAppEnabled: false,
-	termsVersion: '2',
-	betaNotice: false,
-	contactUrl: 'https://example.com/contact/',
-	introUrl: '',
-	cloudflareAnalyticsToken: ''
-};
+import { NO_PROVIDERS, renderLoginPage } from './login-page.test-helpers';
 
 beforeEach(() => {
 	vi.mocked(login).mockReset();
@@ -48,9 +34,9 @@ describe('通信できないとき (docs/mobile-app.md)', () => {
 		vi.mocked(fetchAuthProviders).mockResolvedValueOnce({ ok: false, failure: 'offline' });
 		vi.mocked(fetchAuthProviders).mockResolvedValueOnce({
 			ok: true,
-			data: { ...providers, googleEnabled: true }
+			data: { ...NO_PROVIDERS, googleEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect.element(screen.getByText(m.layout_offline_title())).toBeVisible();
 		await screen.getByRole('button', { name: m.common_retry_button() }).click();
@@ -62,8 +48,8 @@ describe('通信できないとき (docs/mobile-app.md)', () => {
 describe('ユーザーIDの入力欄', () => {
 	// ユーザーIDはメールアドレスそのものなので、欄を「メールアドレス」と書く (docs/authentication.md)。
 	it('入力したユーザーIDでログインする', async () => {
-		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: providers });
-		const screen = await render(TooltipHost, { component: LoginPage });
+		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: NO_PROVIDERS });
+		const screen = await renderLoginPage();
 
 		const username = screen.getByLabelText(m.common_email_label(), { exact: true });
 		// スマートフォンで @ のあるキーボードを出し、先頭を大文字にしない。
@@ -83,8 +69,8 @@ describe('ログイン中の覆い', () => {
 	it('結果を待つ間は「ログインしています...」で画面を覆い、失敗したら閉じてお知らせを出す', async () => {
 		let finish: (result: LoginResult) => void = () => {};
 		vi.mocked(login).mockReturnValue(new Promise((resolve) => (finish = resolve)));
-		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: providers });
-		const screen = await render(TooltipHost, { component: LoginPage });
+		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: NO_PROVIDERS });
+		const screen = await renderLoginPage();
 		await screen.getByLabelText(m.common_email_label(), { exact: true }).fill('sakura');
 		await screen.getByLabelText(m.common_password_label(), { exact: true }).fill('1234');
 		await screen.getByRole('button', { name: m.login_submit_button() }).click();
@@ -101,17 +87,17 @@ describe('オープンβテスト中の表示 (docs/architecture.md)', () => {
 	it('betaNotice が true なら、バッジを出す。一文は出さない (画面に収めるため、印はバッジだけにする)', async () => {
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, betaNotice: true }
+			data: { ...NO_PROVIDERS, betaNotice: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect.element(screen.getByRole('img', { name: m.beta_badge_label() })).toBeVisible();
 		await expect.element(screen.getByText(m.beta_notice_message())).not.toBeInTheDocument();
 	});
 
 	it('betaNotice が false なら、バッジを出さない', async () => {
-		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: providers });
-		const screen = await render(TooltipHost, { component: LoginPage });
+		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: NO_PROVIDERS });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByRole('button', { name: m.login_submit_button() }))
@@ -126,9 +112,9 @@ describe('紹介ページへのリンク (docs/architecture.md)', () => {
 	it('introUrl があれば、カードの下に紹介ページへのリンクを出す', async () => {
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, introUrl: 'https://example.com/app/' }
+			data: { ...NO_PROVIDERS, introUrl: 'https://example.com/app/' }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByRole('link', { name: m.login_intro_link() }))
@@ -136,8 +122,8 @@ describe('紹介ページへのリンク (docs/architecture.md)', () => {
 	});
 
 	it('introUrl が空なら、リンクを出さない', async () => {
-		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: providers });
-		const screen = await render(TooltipHost, { component: LoginPage });
+		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: NO_PROVIDERS });
+		const screen = await renderLoginPage();
 
 		await expect.element(screen.getByRole('link', { name: m.login_help_link() })).toBeVisible();
 		await expect
@@ -166,9 +152,9 @@ describe('LINE・Google・Apple のボタン (docs/authentication.md)', () => {
 		it(`「${services}」が有効なら、そのボタンと、直上に同意の文を出す`, async () => {
 			vi.mocked(fetchAuthProviders).mockResolvedValue({
 				ok: true,
-				data: { ...providers, lineEnabled, googleEnabled, appleEnabled }
+				data: { ...NO_PROVIDERS, lineEnabled, googleEnabled, appleEnabled }
 			});
-			const screen = await render(TooltipHost, { component: LoginPage });
+			const screen = await renderLoginPage();
 
 			await expect.element(screen.getByText(consentText())).toBeVisible();
 			for (const [enabled, name, provider] of [
@@ -193,13 +179,13 @@ describe('iOS のホーム画面から開いたアプリ (docs/authentication.md
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
 			data: {
-				...providers,
+				...NO_PROVIDERS,
 				lineEnabled: true,
 				googleEnabled: true,
 				appleEnabled: true
 			}
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByText(m.login_line_ios_web_app_notice({ services: 'Google・Apple' })))
@@ -217,9 +203,9 @@ describe('iOS のホーム画面から開いたアプリ (docs/authentication.md
 		vi.mocked(isIosWebApp).mockReturnValue(true);
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, lineEnabled: true, appleEnabled: true }
+			data: { ...NO_PROVIDERS, lineEnabled: true, appleEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByText(m.login_line_ios_web_app_notice({ services: 'Apple' })))
@@ -230,9 +216,9 @@ describe('iOS のホーム画面から開いたアプリ (docs/authentication.md
 		vi.mocked(isIosWebApp).mockReturnValue(true);
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, lineEnabled: true }
+			data: { ...NO_PROVIDERS, lineEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		// 代わりのボタンが無いので、ブラウザで開くことだけを勧める。
 		await expect
@@ -249,9 +235,9 @@ describe('iOS のホーム画面から開いたアプリ (docs/authentication.md
 		vi.mocked(isIosWebApp).mockReturnValue(true);
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, googleEnabled: true }
+			data: { ...NO_PROVIDERS, googleEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect.element(screen.getByRole('link', { name: m.login_google_button() })).toBeVisible();
 		await expect
@@ -262,9 +248,9 @@ describe('iOS のホーム画面から開いたアプリ (docs/authentication.md
 	it('iOS のホーム画面から開いていなければ、従来どおり LINE のボタンを出し、案内は出さない', async () => {
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, lineEnabled: true, googleEnabled: true }
+			data: { ...NO_PROVIDERS, lineEnabled: true, googleEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect.element(screen.getByRole('link', { name: m.login_line_button() })).toBeVisible();
 		await expect
@@ -282,13 +268,13 @@ describe('内蔵ブラウザで開いたとき (docs/authentication.md)', () => 
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
 			data: {
-				...providers,
+				...NO_PROVIDERS,
 				lineEnabled: true,
 				googleEnabled: true,
 				appleEnabled: true
 			}
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByText(m.login_in_app_browser_notice({ services: 'LINE・Google・Apple' })))
@@ -316,9 +302,9 @@ describe('内蔵ブラウザで開いたとき (docs/authentication.md)', () => 
 		vi.mocked(isIosWebApp).mockReturnValue(true);
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, lineEnabled: true, googleEnabled: true }
+			data: { ...NO_PROVIDERS, lineEnabled: true, googleEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByText(m.login_in_app_browser_notice({ services: 'LINE・Google' })))
@@ -331,9 +317,9 @@ describe('内蔵ブラウザで開いたとき (docs/authentication.md)', () => 
 	it('有効な方式の名前だけを案内に書く', async () => {
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, googleEnabled: true }
+			data: { ...NO_PROVIDERS, googleEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByText(m.login_in_app_browser_notice({ services: 'Google' })))
@@ -341,8 +327,8 @@ describe('内蔵ブラウザで開いたとき (docs/authentication.md)', () => 
 	});
 
 	it('LINE も Google も Apple も無い構成では、案内を出さない', async () => {
-		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: providers });
-		const screen = await render(TooltipHost, { component: LoginPage });
+		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: NO_PROVIDERS });
+		const screen = await renderLoginPage();
 
 		await expect
 			.element(screen.getByRole('button', { name: m.login_in_app_browser_copy_button() }))
@@ -354,9 +340,9 @@ describe('内蔵ブラウザで開いたとき (docs/authentication.md)', () => 
 		vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, lineEnabled: true }
+			data: { ...NO_PROVIDERS, lineEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await screen.getByRole('button', { name: m.login_in_app_browser_copy_button() }).click();
 
@@ -370,9 +356,9 @@ describe('内蔵ブラウザで開いたとき (docs/authentication.md)', () => 
 		vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
 		vi.mocked(fetchAuthProviders).mockResolvedValue({
 			ok: true,
-			data: { ...providers, lineEnabled: true }
+			data: { ...NO_PROVIDERS, lineEnabled: true }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 
 		await screen.getByRole('button', { name: m.login_in_app_browser_copy_button() }).click();
 
@@ -389,9 +375,9 @@ describe('ログインの失敗の問い合わせ先・使い方 (docs/authentic
 	};
 
 	async function submitFrozen(result: LoginResult = frozen) {
-		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: providers });
+		vi.mocked(fetchAuthProviders).mockResolvedValue({ ok: true, data: NO_PROVIDERS });
 		vi.mocked(login).mockResolvedValue(result);
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		await screen.getByLabelText(m.common_email_label(), { exact: true }).fill('sakura');
 		await screen.getByLabelText(m.common_password_label(), { exact: true }).fill('1234');
 		await screen.getByRole('button', { name: m.login_submit_button() }).click();

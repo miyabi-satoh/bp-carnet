@@ -152,12 +152,12 @@ export class PhotoPage {
 
 	/** ほかにも枠が残っているときの、設定への案内「ほかの枠を見る」。 */
 	get otherQuotasLink(): Locator {
-		return this.page.getByRole('link', { name: ja.photo_page_other_quotas_link });
+		return this.page.getByRole('link', { name: ja.ocr_quota_card_other_quotas_link });
 	}
 
 	/** 無料枠を使い切ったときの、残りの枠の見出し (「無料の読み取り」と置き換わる)。 */
 	get quotaExhaustedTitle(): Locator {
-		return this.page.getByText(ja.photo_page_quota_exhausted_title, { exact: true });
+		return this.page.getByText(ja.ocr_quota_card_quota_exhausted_title, { exact: true });
 	}
 
 	/** 読み取りが無効なときの知らせ。 */
@@ -178,7 +178,7 @@ export class PhotoPage {
 
 	/** 使い切りの枠の、買い足せないときの次の一手 (数字での記録) の文。 */
 	get quotaExhaustedManualNote(): Locator {
-		return this.page.getByText(ja.photo_page_quota_exhausted_manual, { exact: true });
+		return this.page.getByText(ja.ocr_quota_card_quota_exhausted_manual, { exact: true });
 	}
 
 	/** 手帳の読み取り結果に取り込める行が無いときの注意書き。 */

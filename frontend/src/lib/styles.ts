@@ -9,6 +9,12 @@ export const SECTION_TITLE_CLASS = 'mb-2 text-sm font-bold text-muted-foreground
 export const LIST_ROW_CLASS =
 	'flex min-h-13 w-full items-center justify-between gap-2 px-4 py-3 text-left text-base break-phrase transition-colors outline-none hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50';
 
+/** 一覧の行 (`LIST_ROW_CLASS` など) を区切り線を挟んで並べるカード。設定画面・使い方の目次・ライセンスで使う。 */
+export const LIST_CARD_CLASS = 'divide-y overflow-hidden rounded-lg raised bg-card';
+
+/** 画面・シートの下端のボタンの帯で、主な操作のボタンに付ける影。 */
+export const FOOTER_PRIMARY_CLASS = 'shadow-soft dark:shadow-none';
+
 /** 入力欄 (`Input`) と同じ見た目のネイティブの select。幅は使う側で付ける。管理画面の OCR 上限と、
  * 写真で記録の手帳の年で使う。 */
 export const FIELD_SELECT_CLASS =

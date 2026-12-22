@@ -46,8 +46,8 @@
 	import { photoTakenAt } from '#lib/photo-taken-at.js';
 	import { recordFormSubmitLabel, requestManualEntry, splitMeasuredAt } from '#lib/record-form.js';
 	import { hasSameRecord, saveRecord, type CreateRecordRequest } from '#lib/records.js';
-	import { openFilePicker } from '#lib/utils.js';
 	import ButtonRow from '#lib/components/button-row.svelte';
+	import FilePicker from '#lib/components/file-picker.svelte';
 	import ImportPreview from '#lib/components/import-preview.svelte';
 	import LeaveConfirmDialog from '#lib/components/leave-confirm-dialog.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
@@ -67,7 +67,7 @@
 	import ScreenFooter from '#lib/components/screen-footer.svelte';
 	import TopupConfirmDialog from '#lib/components/topup-confirm-dialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { FIELD_SELECT_CLASS } from '#lib/styles.js';
+	import { FIELD_SELECT_CLASS, FOOTER_PRIMARY_CLASS } from '#lib/styles.js';
 
 	/** `pick` は写真がまだ無い (再読み込み・URL を直接開いた)、`confirm` は選んだ写真を読み取る前に確かめている、
 	 * `result` は読み取りが終わった。 */
@@ -80,8 +80,8 @@
 	let quotas = $derived(ocrStatus.status.quotas);
 	/** 全部の枠を足した残りが少ないか。少なければゲージを注意の色にする。 */
 	let quotaLow = $derived(ocrStatus.status.quotaLow);
-	/** 読み取りを買い足せるか (Stripe 有効で、無料の枠に上限がある)。「読み取りを買い足す」は残りの量によらず出す
-	 * (量で出し消しすると、買った直後に消えて不具合に見えるため。docs/ocr.md)。 */
+	/** 読み取りを買い足せるか (Stripe 有効で、無料の枠に上限がある)。「読み取りを購入...」は残りの量によらず出す
+	 * (量で出し消しすると、買った直後に消えて不具合に見えるため)。 */
 	let topupAvailable = $derived(ocrStatus.status.topupAvailable);
 	/** 読み取りが無効と分かっている (`enabled: false`)。取得できないときは無効とみなさない (サーバーが読み取りの段階で断る)。 */
 	let ocrDisabled = $derived(ocrStatus.status.enabled === false);
@@ -131,7 +131,7 @@
 	);
 	/** 今使っている枠 (使う順で最初の、残りのある枠)。 */
 	let currentQuotaIndex = $derived(quotas?.findIndex((quota) => quota.remainingPercent > 0) ?? -1);
-	/** 読み取りが無効か、無料枠を使い切った後、写真を選ぶ前・読み取る前の段階で、数字で入力する導線を出すか (docs/ocr.md)。 */
+	/** 読み取りが無効か、無料枠を使い切った後、写真を選ぶ前・読み取る前の段階で、数字で入力する導線を出すか。 */
 	let offerManualEntry = $derived(
 		(ocrDisabled || quotasExhausted(quotas)) && (stage === 'pick' || stage === 'confirm')
 	);
@@ -142,13 +142,13 @@
 	 * 写真で記録のページを履歴に残さない。 */
 	let fromHome = false;
 
-	let fileInput = $state<HTMLInputElement | null>(null);
+	let filePicker = $state<ReturnType<typeof FilePicker> | null>(null);
 	/** 読み取りの世代。古い応答で state を上書きしないため。 */
 	const ocrRequest = new LatestRequest();
 
 	/** 読み取りに使った写真のプレビュー (object URL)。差し替え・破棄のときに解放する。 */
 	let photoUrl = $state<string | null>(null);
-	/** 選んだ写真。「読み取り」を押すまで読み取らない (docs/ocr.md)。 */
+	/** 選んだ写真。「読み取り」を押すまで読み取らない。 */
 	let photoFile: File | null = null;
 
 	function setPhoto(file: File | null) {
@@ -223,12 +223,7 @@
 	});
 
 	function pickPhoto() {
-		openFilePicker(fileInput);
-	}
-
-	function handleFileChange(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (file) selectPhoto(file);
+		filePicker?.show();
 	}
 
 	/** 選んだ写真を見せ、「読み取り」を待つ。前の読み取り結果は捨てる。 */
@@ -293,7 +288,7 @@
 		);
 	}
 
-	/** 「年」の欄で年を選び直す (docs/ocr.md)。日付が変わるので、メモを引き継ぎ直す。 */
+	/** 「年」の欄で年を選び直す。日付が変わるので、メモを引き継ぎ直す。 */
 	function changeMemoYear(year: number) {
 		if (!memoRows) return;
 		shiftMemoRowsYear(memoRows, year);
@@ -377,7 +372,7 @@
 
 			if (data.kind === 'monitor_bp' && data.reading) {
 				// 日時は液晶の時計ではなく、写真の撮影日時を既定にする (血圧計の時計は必ずしも正確ではないため)。
-				// 撮影日時が読めなければ現在時刻 (docs/ocr.md)。
+				// 撮影日時が読めなければ現在時刻。
 				({ measuredOnDate: resultDate, time: resultTime } = splitMeasuredAt(
 					takenAt ?? toLocalDateTime(new Date(), userTimeZone())
 				));
@@ -409,14 +404,14 @@
 		}
 	}
 
-	/** 読み取った値で記録を登録する。登録したら、履歴を積まずにホーム画面へ戻る (docs/ocr.md)。 */
+	/** 読み取った値で記録を登録する。登録したら、履歴を積まずにホーム画面へ戻る。 */
 	async function saveReading(record: CreateRecordRequest): Promise<boolean> {
 		// 同じ写真を2回登録しかけたら確かめる。調べられなければ聞かずに登録する。
 		const same = await hasSameRecord(record);
 		if (same.ok && same.exists && !(await sameRecordDialog?.show())) return false;
 		const result = await saveRecord(null, record);
 		if (!result.ok) {
-			errorDialog?.show(m.record_form_dialog_create_error_title(), result.message);
+			errorDialog?.show(m.record_create_error_title(), result.message);
 			return false;
 		}
 		const savedOn = record.localMeasuredAt.slice(0, 10);
@@ -448,13 +443,7 @@
 	}
 </script>
 
-<input
-	bind:this={fileInput}
-	type="file"
-	accept={PHOTO_FILE_ACCEPT}
-	class="hidden"
-	onchange={handleFileChange}
-/>
+<FilePicker bind:this={filePicker} accept={PHOTO_FILE_ACCEPT} onpick={selectPhoto} />
 
 <!-- 読み取れない・読み取りに失敗したときの次の一手 (数字で入力する・使い方のページ)。
      `retry` なら「もう一度」を主な操作として右に並べる。 -->
@@ -509,7 +498,7 @@
 
 <!-- 取り込みのページと同じく、見出しは PageHeader にし、下端のボタンの帯を画面の下に留める。 -->
 <div class="mx-auto flex min-h-dvh max-w-2xl flex-col">
-	<!-- 見出しの帯と写真の枠はスクロールしても上に残し、写真を見ながら一覧・フォームを確かめられるようにする (docs/ocr.md)。
+	<!-- 見出しの帯と写真の枠はスクロールしても上に残し、写真を見ながら一覧・フォームを確かめられるようにする。
 	     PageHeader が上端の帯の余白を持つので top-safe にはしない (帯を地の色で覆う)。 -->
 	<div class="sticky top-0 z-10 bg-background px-5" bind:clientHeight={headerHeight}>
 		<PageHeader
@@ -543,7 +532,7 @@
 		/>
 	{:else}
 		<div class="flex flex-1 flex-col gap-4 px-5 pb-5">
-			<!-- 読み取りの枠の残りは、今使っている枠を量によらず同じ枠で出す (docs/ocr.md)。使い切り (429 の失敗を含む) も
+			<!-- 読み取りの枠の残りは、今使っている枠を量によらず同じ枠で出す。使い切り (429 の失敗を含む) も
 			     同じ枠の色と文言を替える。写真を選ぶ・確かめる・失敗の段階だけで、読み取り中と結果には出さない。 -->
 			{#if (outOfQuota || quotas !== null) && (stage === 'pick' || stage === 'confirm' || stage === 'error')}
 				<!-- 読み取りの失敗で使い切ったときだけ急ぎで読み上げる。切り替わりで読み上げ直すよう作り直す。 -->
@@ -567,7 +556,7 @@
 			{/if}
 			<!-- 並べる操作は、画面の下端のボタンと同じく、控えめな操作を左・主な操作を右に横並びにする。
 			     買い足しは状態によらず左に置き、右は「写真を選択...」か、使い切った後 (写真を選んでも読み取れない) の
-			     「数字で入力」にする (docs/ocr.md)。 -->
+			     「数字で入力」にする。 -->
 			{#if offerManualEntry}
 				{@render exhaustedActions()}
 			{:else if topupAvailable && stage === 'pick'}
@@ -605,11 +594,11 @@
 					confidence={reading.confidence}
 					class="w-full rounded-md px-4 py-3 text-sm"
 				/>
-				<!-- 「低」なら、帯の色だけでなく文でも、写真と見比べるよう促す (docs/ocr.md)。 -->
+				<!-- 「低」なら、帯の色だけでなく文でも、写真と見比べるよう促す。 -->
 				{#if confidenceLevel(reading.confidence) === 'low'}
 					<p class="text-sm font-bold text-destructive">{m.photo_page_review_note_low()}</p>
 				{/if}
-				<!-- 読み取り結果の下にそのままフォームを置き、このページで登録する (docs/ocr.md)。
+				<!-- 読み取り結果の下にそのままフォームを置き、このページで登録する。
 				     送信ボタンは下端のボタンの帯にあり、`form` 属性でこのフォームを指す。 -->
 				<RecordForm
 					id="photo-record-form"
@@ -713,9 +702,9 @@
 		{#if (stage === 'confirm' && !offerManualEntry) || stage === 'result'}
 			<ScreenFooter>
 				{#if stage === 'confirm'}
-					<!-- 誤って選んだ写真で読み取りの枠を使わないよう、押すまで読み取らない (docs/ocr.md)。 -->
+					<!-- 誤って選んだ写真で読み取りの枠を使わないよう、押すまで読み取らない。 -->
 					{@render retakeButton(false)}
-					<Button type="button" class="flex-1 shadow-soft dark:shadow-none" onclick={requestOcr}>
+					<Button type="button" class={['flex-1', FOOTER_PRIMARY_CLASS]} onclick={requestOcr}>
 						{m.photo_page_read_button()}
 					</Button>
 				{:else if reading}
@@ -723,7 +712,7 @@
 					<LoadingButton
 						type="submit"
 						form="photo-record-form"
-						class="flex-1 shadow-soft dark:shadow-none"
+						class={['flex-1', FOOTER_PRIMARY_CLASS]}
 						loading={submitting}
 					>
 						{recordFormSubmitLabel('create')}
@@ -732,7 +721,7 @@
 					{@render retakeButton(false)}
 					<Button
 						type="button"
-						class="flex-1 shadow-soft dark:shadow-none"
+						class={['flex-1', FOOTER_PRIMARY_CLASS]}
 						onclick={pushPreviewStep}
 						disabled={memoRange === null || carryingOverRows === memoRows}
 					>

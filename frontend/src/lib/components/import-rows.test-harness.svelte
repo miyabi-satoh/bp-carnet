@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import TooltipProvider from '#lib/components/tooltip-provider.svelte';
 	import { importRowNote, importRowStatus, type ImportRow } from '#lib/import.js';
 	import ImportRows from '#lib/components/import-rows.svelte';
 	import { DEFAULT_PERIOD_THRESHOLDS } from '#lib/settings.js';
 
-	let rows = $state<ImportRow[]>([
+	/** 正しい行・エラーのある行・チェックを外した行。 */
+	const SAMPLE_ROWS: ImportRow[] = [
 		{
 			keep: true,
 			measuredOnDate: '2026-09-07',
@@ -33,7 +35,12 @@
 			pulse: '',
 			memo: ''
 		}
-	]);
+	];
+
+	/** テスト用: `initialRows` を渡さなければ `SAMPLE_ROWS` を並べる。 */
+	let { initialRows = SAMPLE_ROWS }: { initialRows?: ImportRow[] } = $props();
+
+	let rows = $state(untrack(() => initialRows));
 
 	/** テスト用: `onkeepchange` が呼ばれた時点で親が読めるチェックの状態。 */
 	let seenOnKeepChange = $state('');

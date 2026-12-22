@@ -10,7 +10,7 @@
 	import LoadError from '#lib/components/load-error.svelte';
 	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
 	import RecordCard from '#lib/components/record-card.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import ShowMoreButton from '#lib/components/show-more-button.svelte';
 	import { RECORD_LIST_PAGE_SIZE } from '#lib/records-view.svelte.js';
 
 	/** 期間内の記録の表示。並びはデザインどおり、平均 → グラフ → 記録一覧。メイン画面と、
@@ -55,7 +55,6 @@
 
 	let chartData = $derived(buildChartData(summary?.days ?? []));
 	let shownRecords = $derived(records.slice(0, listLimit));
-	let moreCount = $derived(Math.min(records.length - listLimit, RECORD_LIST_PAGE_SIZE));
 
 	/** 前に出しておける内容があるか。取得に成功していれば、記録が0件でも集計は返る。
 	 * 無いとき (初回・初回の取得に失敗した後) は、読み込み中を遅らせずに出す。遅らせると、
@@ -75,7 +74,7 @@
 		{#if chartData.length === 0}
 			<!-- 記録はあるが、どれも朝/夜の時間帯に入らない場合。履歴には出るのに
 			     平均もグラフも空になる理由を伝える。 -->
-			<p class="text-sm text-muted-foreground">{m.bp_summary_empty()}</p>
+			<p class="text-sm text-muted-foreground">{m.record_summary_empty()}</p>
 		{:else}
 			<BpStatsSummary morning={summary?.morning} evening={summary?.evening} />
 		{/if}
@@ -101,11 +100,10 @@
 					<RecordCard {record} {timeZone} {onedit} {ondelete} />
 				{/each}
 			</div>
-			{#if moreCount > 0}
-				<Button variant="outline" onclick={() => (listLimit += RECORD_LIST_PAGE_SIZE)}>
-					{m.record_list_show_more_button({ count: moreCount })}
-				</Button>
-			{/if}
+			<ShowMoreButton
+				remaining={records.length - listLimit}
+				onclick={() => (listLimit += RECORD_LIST_PAGE_SIZE)}
+			/>
 		{/if}
 	</section>
 {/if}

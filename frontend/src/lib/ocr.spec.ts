@@ -172,7 +172,7 @@ describe('inferMeasuredOnYear', () => {
 	});
 });
 
-describe('手帳の年 (docs/ocr.md)', () => {
+describe('手帳の年', () => {
 	const now = new Date(2026, 8, 7);
 	const rowsFor = (measuredOn: (string | null)[]) =>
 		memoRowsFromReadings(
@@ -277,7 +277,7 @@ describe('memoRowStatus', () => {
 	it('CSV と同じ判定に、読み取りの自信の低さを足す', () => {
 		expect(memoRowStatus(row({}))).toBe('ok');
 		expect(memoRowStatus(row({ confidence: 0.5 }))).toBe('warn');
-		// 仮の時刻を振っただけでは知らせない (docs/ocr.md)。
+		// 仮の時刻を振っただけでは知らせない。
 		expect(memoRowStatus(row({ timeIsPlaceholder: true }))).toBe('ok');
 		// 直さないと取り込めない行が先。
 		expect(memoRowStatus(row({ confidence: 0.5, rowError: 'x' }))).toBe('error');

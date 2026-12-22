@@ -14,8 +14,18 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 	unlinkIdentity: vi.fn()
 }));
 import { refreshAll } from '$app/navigation';
-import { unlinkIdentity } from '#lib/auth.js';
-import Harness from './unlink-identity-dialog.test-harness.svelte';
+import { type LinkedProvider, unlinkIdentity } from '#lib/auth.js';
+import UnlinkIdentityDialog from './unlink-identity-dialog.svelte';
+import DialogHarness from './dialog.test-harness.svelte';
+
+/** 開くボタンと並べて描く。 */
+function renderDialog(provider: LinkedProvider) {
+	return render(DialogHarness, {
+		component: UnlinkIdentityDialog,
+		args: [provider],
+		componentProps: { onunlinked: () => {} }
+	});
+}
 
 beforeEach(() => {
 	vi.mocked(unlinkIdentity).mockReset();
@@ -25,7 +35,7 @@ beforeEach(() => {
 describe('UnlinkIdentityDialog', () => {
 	it('LINE では LINE 側も取り消すことを伝え、解除すると読み直して閉じる', async () => {
 		vi.mocked(unlinkIdentity).mockResolvedValue({ ok: true });
-		const screen = await render(Harness, { provider: 'line' });
+		const screen = await renderDialog('line');
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		await expect
@@ -41,7 +51,7 @@ describe('UnlinkIdentityDialog', () => {
 	});
 
 	it('Google では LINE 側の取り消しの注記を出さない', async () => {
-		const screen = await render(Harness, { provider: 'google' });
+		const screen = await renderDialog('google');
 
 		await screen.getByRole('button', { name: 'open' }).click();
 
@@ -54,7 +64,7 @@ describe('UnlinkIdentityDialog', () => {
 	});
 
 	it('Apple では Apple 側も取り消すことを伝える', async () => {
-		const screen = await render(Harness, { provider: 'apple' });
+		const screen = await renderDialog('apple');
 
 		await screen.getByRole('button', { name: 'open' }).click();
 
@@ -72,7 +82,7 @@ describe('UnlinkIdentityDialog', () => {
 			ok: false,
 			message: '解除できません'
 		} as ApiResult);
-		const screen = await render(Harness, { provider: 'google' });
+		const screen = await renderDialog('google');
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.unlink_identity_dialog_submit_button() }).click();
@@ -86,7 +96,7 @@ describe('UnlinkIdentityDialog', () => {
 		vi.mocked(unlinkIdentity).mockImplementation(
 			() => new Promise((resolve) => (finish = resolve))
 		);
-		const screen = await render(Harness, { provider: 'google' });
+		const screen = await renderDialog('google');
 
 		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.unlink_identity_dialog_submit_button() }).click();

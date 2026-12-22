@@ -1,6 +1,5 @@
 // アプリ (Capacitor) の中で開いたログイン画面 (docs/mobile-app.md)。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('$app/navigation', () => ({
@@ -17,25 +16,18 @@ vi.mock('#lib/native-app.js', async (importOriginal) => ({
 vi.mock('#lib/auth.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/auth.js')>()),
 	fetchAuthProviders: vi.fn(),
-	isSetupRequired: vi.fn(async () => false),
 	loginWithApple: vi.fn(),
 	loginWithGoogle: vi.fn(),
 	loginWithLine: vi.fn()
 }));
 import { fetchAuthProviders, loginWithApple, loginWithGoogle, loginWithLine } from '#lib/auth.js';
-import LoginPage from './+page.svelte';
-import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
+import { NO_PROVIDERS, renderLoginPage } from './login-page.test-helpers';
 
 const providers = {
+	...NO_PROVIDERS,
 	googleEnabled: true,
 	lineEnabled: true,
-	appleEnabled: false,
-	appleAppEnabled: true,
-	betaNotice: false,
-	termsVersion: '1',
-	contactUrl: 'https://example.com/contact',
-	introUrl: '',
-	cloudflareAnalyticsToken: ''
+	appleAppEnabled: true
 };
 
 beforeEach(() => {
@@ -48,7 +40,7 @@ const pending = () => new Promise<never>(() => {});
 describe('各社の SDK でのログイン中のボタン', () => {
 	it('Google は、アプリに戻ったらボタンを押せるように戻す (GoogleSignIn-iOS #578)', async () => {
 		vi.mocked(loginWithGoogle).mockReturnValue(pending());
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		const google = screen.getByRole('button', { name: m.login_google_button() });
 		await google.click();
 		await expect.element(google).toBeDisabled();
@@ -65,7 +57,7 @@ describe('各社の SDK でのログイン中のボタン', () => {
 		vi.mocked(loginWithGoogle)
 			.mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
 			.mockReturnValueOnce(pending());
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		const google = screen.getByRole('button', { name: m.login_google_button() });
 		await google.click();
 		document.dispatchEvent(new Event('visibilitychange'));
@@ -80,7 +72,7 @@ describe('各社の SDK でのログイン中のボタン', () => {
 
 	it('LINE は、アプリに戻っても押せないまま待つ', async () => {
 		vi.mocked(loginWithLine).mockReturnValue(pending());
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		const line = screen.getByRole('button', { name: m.login_line_button() });
 		await line.click();
 		await expect.element(line).toBeDisabled();
@@ -94,7 +86,7 @@ describe('各社の SDK でのログイン中のボタン', () => {
 describe('Apple のボタン', () => {
 	it('アプリでも出し、押すと Sign in with Apple でログインする', async () => {
 		vi.mocked(loginWithApple).mockReturnValue(pending());
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		const apple = screen.getByRole('button', { name: m.login_apple_button() });
 		await apple.click();
 		expect(loginWithApple).toHaveBeenCalled();
@@ -106,7 +98,7 @@ describe('Apple のボタン', () => {
 			ok: true,
 			data: { ...providers, appleEnabled: true, appleAppEnabled: false }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		await expect
 			.element(screen.getByRole('button', { name: m.login_google_button() }))
 			.toBeVisible();
@@ -122,7 +114,7 @@ describe('紹介ページへのリンク (docs/mobile-app.md)', () => {
 			ok: true,
 			data: { ...providers, introUrl: 'https://example.com/app/' }
 		});
-		const screen = await render(TooltipHost, { component: LoginPage });
+		const screen = await renderLoginPage();
 		await expect.element(screen.getByRole('link', { name: m.login_help_link() })).toBeVisible();
 		await expect
 			.element(screen.getByRole('link', { name: m.login_intro_link() }))

@@ -1,12 +1,11 @@
 import type { components } from '#lib/api/schema.js';
+import { SLOT_MARK } from '#lib/message-slot.js';
 import * as m from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { inRange } from '#lib/utils.js';
+import { inRange, pad2 } from '#lib/utils.js';
 
 export type DayPeriod = components['schemas']['DayPeriod'];
 type RecordListItem = components['schemas']['RecordListItem'];
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 /** オフセット付きの日時 (`2026-02-05T07:08:00+09:00`・`2026-02-05 07:08:00 +0900`・末尾が `Z`) を瞬間にする。
  * オフセットが無ければ `null`。 */
@@ -37,7 +36,7 @@ export function toLocalDateTime(date: Date, timeZone: string): string {
 	const value = (type: Intl.DateTimeFormatPartTypes) =>
 		Number(parts.find((part) => part.type === type)?.value);
 	const year = String(value('year')).padStart(4, '0');
-	return `${year}-${pad(value('month'))}-${pad(value('day'))}T${pad(value('hour'))}:${pad(value('minute'))}`;
+	return `${year}-${pad2(value('month'))}-${pad2(value('day'))}T${pad2(value('hour'))}:${pad2(value('minute'))}`;
 }
 
 /** `timeZone` での今日 (その日の 0:00 の `Date`)。週/月の計算は `Date` の暦の値だけを使う。 */
@@ -138,7 +137,7 @@ function formatDayPeriodDateTime(
 	return [
 		formatDateWithWeekday(utcDateOf(date), withYear, 'UTC'),
 		dayPeriod && DAY_PERIOD_LABELS[dayPeriod](),
-		withTime && `${hour}:${pad(minute)}`
+		withTime && `${hour}:${pad2(minute)}`
 	]
 		.filter(Boolean)
 		.join(' ');
@@ -155,7 +154,7 @@ export function formatRecordCardDateTime(
 
 /** 取り込みの行の測定日時 (記録カードと同じ形)。`dayPeriod` が分かれば時刻の前に出す。
  * 時刻が仮の値の行は、時刻を出さず朝/夜だけにする (読み取れなかった時刻を、読み取れたように
- * 見せないため。docs/import-export.md)。 */
+ * 見せないため)。 */
 export function formatImportRowDateTime(
 	measuredOnDate: string,
 	time: string,
@@ -203,14 +202,11 @@ export function formatOpenPeriodLabel(from: string, to: string): string | undefi
 	return undefined;
 }
 
-/** 文言を差し込み口で切り分けるための印。文言には現れない文字にする。 */
-const MARK = '\u241f';
-
 /** 期間のラベルを、行を分けてよい所で切り分ける。両端のある範囲は「〜」の後ろだけで分け、「〜」と後ろの空白は前の日付に付ける
  * (`2026年9月6日 〜 ` と `9月12日`。つなげると元のラベルになる)。それ以外は分けない。画面が狭いとき、日付の途中で折り返さないようにするため
  * (iOS の Safari は文節での折り返しの指定が効かない)。 */
 export function splitPeriodLabel(label: string): string[] {
-	const [, separator] = m.period_range_label({ from: MARK, to: MARK }).split(MARK);
+	const [, separator] = m.period_range_label({ from: SLOT_MARK, to: SLOT_MARK }).split(SLOT_MARK);
 	const at = label.indexOf(separator);
 	if (at <= 0 || at + separator.length >= label.length) return [label];
 	return [label.slice(0, at + separator.length), label.slice(at + separator.length)];
@@ -234,8 +230,8 @@ export function formatLocalDateTimeWithWeekday(local: string): { date: string; t
 		weekday: 'short'
 	});
 	return {
-		date: `${year}/${pad(month)}/${pad(day)}(${weekday})`,
-		time: `${pad(hour)}:${pad(minute)}`
+		date: `${year}/${pad2(month)}/${pad2(day)}(${weekday})`,
+		time: `${pad2(hour)}:${pad2(minute)}`
 	};
 }
 
@@ -288,13 +284,13 @@ export const DAY_MINUTES_MAX = 1440;
 /** 「0:00 からの経過分数」を `H:MM` 表記にする (例: 240 -> `4:00`、1440 -> `24:00`)。
  * デザイン上、設定画面の入力欄は時刻をこの表記で扱う。 */
 export function minutesToTimeText(minutes: number): string {
-	return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
+	return `${Math.floor(minutes / 60)}:${pad2(minutes % 60)}`;
 }
 
 /** 「0:00 からの経過分数」を、時もゼロ埋めした `HH:MM` 表記にする (例: 420 -> `07:00`)。
  * `<input type="time">` の値の形式。 */
 export function minutesToClockTime(minutes: number): string {
-	return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+	return `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
 }
 
 /** 時もゼロ埋めした `HH:MM` 表記を「0:00 からの経過分数」にする (`minutesToClockTime` の逆)。
@@ -324,7 +320,7 @@ export function withMinute(minutes: number, minute: number): number {
 /** `Date` の暦の日付を `<input type="date">` 用文字列 (YYYY-MM-DD) にする。
  * `Date#toISOString()` は UTC の日付になるため使わない。 */
 export function formatDateOnly(date: Date): string {
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+	return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
 /** 日曜始まりの週の開始日 (00:00) を返す。 */

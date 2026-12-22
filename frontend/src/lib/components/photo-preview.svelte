@@ -7,7 +7,7 @@
 	import RoundButton from '#lib/components/round-button.svelte';
 	import WithTooltip from '#lib/components/with-tooltip.svelte';
 
-	/** 読み取りに使った写真の枠 (docs/ocr.md)。写真で記録のページと、行を直すシートで共通。枠の大きさは `class` で決める。
+	/** 読み取りに使った写真の枠。写真で記録のページと、行を直すシートで共通。枠の大きさは `class` で決める。
 	 * 拡大率は写真を差し替えても戻さないので、写真ごとに作り直す (`{#key}`)。
 	 * 枠の中で写真だけを拡大・移動でき、隅の拡大ボタンで全画面に出す。 */
 	let {
@@ -75,12 +75,12 @@
 	<span
 		class="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-foreground/70 px-2.5 py-1 text-xs text-background"
 	>
-		{m.photo_page_preview_badge()}
+		{m.photo_preview_badge()}
 	</span>
 	<!-- 写真の上に重ねるので、地と文字の色を写真から浮く組み合わせにする (ホバーしても文字色を変えない)。 -->
 	<WithTooltip
-		label={m.photo_page_preview_open_label()}
-		aria-label={m.photo_page_preview_open_label()}
+		label={m.photo_preview_open_label()}
+		aria-label={m.photo_preview_open_label()}
 		onclick={() => onopen(view ?? undefined)}
 	>
 		{#snippet children(props)}

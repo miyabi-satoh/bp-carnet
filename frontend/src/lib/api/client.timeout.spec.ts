@@ -3,19 +3,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
-// Node には相対 URL の基点が無いので、呼び先のオリジンを与える。
-vi.mock('#lib/native-app.js', () => ({
-	isNativeApp: false,
-	API_ORIGIN: 'http://localhost',
-	appToken: () => Promise.resolve(null)
-}));
+vi.mock('#lib/native-app.js', () => import('#lib/native-app.test-mock.js'));
 
-const fetchMock = vi.hoisted(() => {
-	const mock = vi.fn<typeof fetch>();
-	vi.stubGlobal('fetch', mock);
-	return mock;
-});
-
+// `./client` より先に読み込む (`fetch.test-mock.ts`)。
+import { fetchMock } from './fetch.test-mock';
 import { apiFetch, client } from './client';
 
 /** 打ち切られるまで応えない `fetch`。 */

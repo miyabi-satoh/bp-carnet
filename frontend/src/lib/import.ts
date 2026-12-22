@@ -17,6 +17,7 @@ import {
 	type RecordResponse
 } from '#lib/records.js';
 import type { PeriodThresholds } from '#lib/settings.js';
+import { pad2 } from '#lib/utils.js';
 
 /** 取り込む1行分。取り込みボタンを押すまでの間、値の編集と採否を保持する。CSV の行も
  * 手書きメモの読み取り結果 (`MemoRow`、`#lib/ocr.js`) もこの形で扱い、同じ一覧の部品で並べる
@@ -53,8 +54,7 @@ export type ImportRowStatus = 'error' | 'warn' | 'ok';
 /** CSV の行の状態。手書きメモの行は読み取りの自信も見る (`#lib/ocr` の `memoRowStatus`)。
  *
  * 仮の時刻を振った行は「注意」にしない: 時刻を書かない使い方が普通で、行ごとに知らせると
- * 全行に並んで邪魔になるため。自動で振ったことは、時刻の代わりに「朝」「夜」と出して伝える
- * (docs/ocr.md)。 */
+ * 全行に並んで邪魔になるため。自動で振ったことは、時刻の代わりに「朝」「夜」と出して伝える。 */
 export function importRowStatus(row: ImportRow): ImportRowStatus {
 	return row.rowError ? 'error' : 'ok';
 }
@@ -191,7 +191,6 @@ function csvMeasuredAt(
 	timeZone: string
 ): { measuredOnDate: string; time: string } | null {
 	const trimmed = raw.trim();
-	const pad = (value: string) => value.padStart(2, '0');
 	const local =
 		/^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?$/.exec(
 			trimmed
@@ -199,7 +198,7 @@ function csvMeasuredAt(
 
 	if (local) {
 		const [, yearText, , monthText, dayText, hourText, minuteText, seconds, fraction] = local;
-		const measuredOnDate = `${yearText}-${pad(monthText)}-${pad(dayText)}`;
+		const measuredOnDate = `${yearText}-${pad2(monthText)}-${pad2(dayText)}`;
 		const [year, month, day] = [yearText, monthText, dayText].map(Number);
 		if (hourText === undefined) {
 			return isValidDateTime(year, month, day) ? { measuredOnDate, time: '' } : null;
@@ -212,7 +211,7 @@ function csvMeasuredAt(
 		) {
 			return null;
 		}
-		return { measuredOnDate, time: `${pad(hourText)}:${minuteText}` };
+		return { measuredOnDate, time: `${pad2(hourText)}:${minuteText}` };
 	}
 	const date = instantWithOffset(trimmed);
 	if (!date || date.getUTCSeconds() !== 0 || date.getUTCMilliseconds() !== 0) return null;
@@ -280,7 +279,7 @@ export function settleNewRows<T extends ImportRow>(
 }
 
 /** シートで直した値を行に書き戻す (`record-form-sheet.svelte` の `onsubmit`)。値はシートが
- * 検証済み。CSV でも手書きメモでも同じ扱いにするため、ここ1箇所にまとめる。
+ * 検証済み。ファイルの取り込みでも手書きメモでも同じ扱いにするため、ここ1箇所にまとめる。
  *
  * チェックを入れるのは、シートを開いて「更新」まで押したのは取り込みたいからで、
  * 確かめたのに取り込まれないのは分かりにくいため。読み込んだ直後にアプリが外した行

@@ -34,9 +34,7 @@ describe('メールアドレスの変更の申し込み', () => {
 		await screen
 			.getByLabelText(requiredLabel(m.settings_change_email_new_label()))
 			.fill('new@example.com');
-		await screen
-			.getByLabelText(requiredLabel(m.settings_change_email_password_label()))
-			.fill('password');
+		await screen.getByLabelText(requiredLabel(m.common_current_password_label())).fill('password');
 		await screen.getByRole('button', { name: m.settings_change_email_submit_button() }).click();
 
 		await vi.waitFor(() =>
@@ -59,7 +57,7 @@ describe('メールアドレスの変更の申し込み', () => {
 		const screen = await render(TooltipHost, { component: ChangeEmailPage });
 
 		await expect
-			.element(screen.getByLabelText(requiredLabel(m.settings_change_email_password_label())))
+			.element(screen.getByLabelText(requiredLabel(m.common_current_password_label())))
 			.not.toBeInTheDocument();
 		await screen
 			.getByLabelText(requiredLabel(m.settings_change_email_new_label()))

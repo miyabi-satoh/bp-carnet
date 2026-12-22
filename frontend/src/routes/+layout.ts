@@ -30,7 +30,7 @@ async function fetchMe() {
 
 // ssr = false のため、これはブラウザでのみ実行される。
 // アプリ起動時・全ページ遷移時に `/auth/me` を呼び、未ログインならログイン画面へ誘導する。
-// ログイン画面自体とパスワードリセット画面は未ログインでもアクセスできる必要があるため対象外とする。
+// 未ログインでも開ける画面 (`#lib/auth.js` の `PUBLIC_ROUTES`) は対象外とする。
 export const load: LayoutLoad = async ({ route, url, untrack }) => {
 	if (isPublicRoute(route.id)) {
 		// ログイン済みでログイン画面を開いたら (古い履歴・ブックマーク)、フォームを出さずにホーム画面へ送る。

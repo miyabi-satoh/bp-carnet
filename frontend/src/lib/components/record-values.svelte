@@ -20,7 +20,7 @@
 		/** 無い (`null`・`undefined`・空文字) なら出さない。 */
 		pulse: number | string | null | undefined;
 		memo: string;
-		/** 脈拍の値を上/下と同じ大きさ・太さで見せるか (取り込みの一覧。読み取った値として確かめる対象のため、docs/import-export.md)。 */
+		/** 脈拍の値を上/下と同じ大きさ・太さで見せるか (取り込みの一覧。読み取った値として確かめる対象のため)。 */
 		pulseAsValue?: boolean;
 		/** 日時の後ろに添える印 (取り込みの一覧の「要確認」など)。 */
 		badge?: Snippet;

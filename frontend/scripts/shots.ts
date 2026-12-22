@@ -111,7 +111,7 @@ async function openQuotaExhaustedPhotoPage(page: Page, baseURL: string) {
 	await mockOcrStatus(page, { quotas: [freeQuota(0)], quotaLow: true, topupAvailable: true });
 	await page.goto(`${baseURL}/record/photo`);
 	await page
-		.getByText(ja.photo_page_quota_exhausted_title, { exact: true })
+		.getByText(ja.ocr_quota_card_quota_exhausted_title, { exact: true })
 		.waitFor({ timeout: 5000 });
 }
 
@@ -298,7 +298,7 @@ export const shots: Record<string, ShotEntry> = {
 			await login(page, ctx.baseURL, 'admin', SEED_PASSWORD);
 			await page.goto(`${ctx.baseURL}/settings/change-password`);
 			await page
-				.getByRole('textbox', { name: ja.settings_change_password_current_label })
+				.getByRole('textbox', { name: ja.common_current_password_label })
 				.waitFor({ timeout: 5000 });
 			await capture(page, ctx);
 		}
@@ -589,7 +589,7 @@ export const shots: Record<string, ShotEntry> = {
 			await page.route('**/api/v1/account/password', (route) => route.fulfill({ json: {} }));
 			await page.goto(`${ctx.baseURL}/settings/change-password`);
 			await page
-				.getByRole('textbox', { name: ja.settings_change_password_current_label })
+				.getByRole('textbox', { name: ja.common_current_password_label })
 				.fill(SEED_PASSWORD);
 			await page.locator('#password-new').fill('a-valid-password-12');
 			await page.locator('#password-confirm').fill('a-valid-password-12');
@@ -894,7 +894,7 @@ export const shots: Record<string, ShotEntry> = {
 		async run(page, ctx) {
 			await openSampleMonitor(page, ctx.baseURL);
 			await waitForPhotoPreview(page);
-			await page.getByRole('button', { name: ja.photo_page_preview_open_label }).click();
+			await page.getByRole('button', { name: ja.photo_preview_open_label }).click();
 			await page
 				.getByRole('dialog', { name: ja.photo_page_preview_alt })
 				.waitFor({ timeout: 5000 });

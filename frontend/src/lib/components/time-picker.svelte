@@ -9,6 +9,7 @@
 		withHour,
 		withMinute
 	} from '#lib/period.js';
+	import { pad2 } from '#lib/utils.js';
 
 	/** 時刻の欄。タップすると「時」「分」を選ぶポップオーバーを開き、
 	 * どちらかを選ぶたびに `value` を変える。 */
@@ -93,7 +94,7 @@
 				{#each MINUTES as mm (mm)}
 					<!-- 24時は 24:00 だけを選べる。 -->
 					{@render option(
-						String(mm).padStart(2, '0'),
+						pad2(mm),
 						mm === minute,
 						hour === LAST_HOUR && mm !== 0,
 						() => (value = withMinute(value, mm))
