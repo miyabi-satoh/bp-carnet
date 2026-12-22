@@ -20,5 +20,6 @@
 		{ "regex": "^(pnpm|npm)( run)? (check|lint|vitest|svelte-check|test:e2e|dev)\\b" },
 		{ "regex": "^(npx|pnpx|pnpm (exec|dlx)) (vitest|svelte-check|vite|playwright)\\b" },
 		{ "regex": "^node( -\\S+)* (\\S*/)?scripts/run-e2e\\.ts\\b" }
-	]
+	],
+	"resident": ["just dev", "just dev-backend", "just dev-frontend", "just dev-mail"]
 }
