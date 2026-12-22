@@ -1,4 +1,5 @@
 import os from 'node:os';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { ADMIN_STORAGE_STATE } from './e2e/auth';
 import { KEEP_DATA } from './e2e/kept-data';
@@ -42,6 +43,20 @@ function ignoreHTTPSErrors(): boolean {
  * 起動済みのサーバー (`just e2e`) は読まないので、上限に当たるときは `--project` で1つずつ流す。
  */
 const CLIENT_IPS = { chromium: '192.0.2.1', firefox: '192.0.2.2' } as const;
+
+/**
+ * FIX: macOS 27 は、ターミナルから起動した Firefox に `~/Library/Application Support/Firefox` を読ませず、
+ * Playwright の Firefox が「Could not find profile folder.」で起動しない (Playwright 1.66.1 でも同じ。
+ * https://github.com/microsoft/playwright/issues/42768)。アプリのデータの置き場を一時フォルダーに変える。
+ */
+function firefoxEnv(): Record<string, string | undefined> {
+	const dir = path.join(os.tmpdir(), 'bp-carnet-e2e-firefox');
+	return {
+		...process.env,
+		MOZ_APP_DATA: path.join(dir, 'app-data'),
+		MOZ_LOCAL_APP_DATA: path.join(dir, 'local-app-data')
+	};
+}
 
 export default defineConfig({
 	workers,
@@ -114,6 +129,7 @@ export default defineConfig({
 				viewport: devices['Pixel 7'].viewport,
 				deviceScaleFactor: devices['Pixel 7'].deviceScaleFactor,
 				hasTouch: true,
+				...(process.platform === 'darwin' ? { launchOptions: { env: firefoxEnv() } } : {}),
 				storageState: ADMIN_STORAGE_STATE,
 				extraHTTPHeaders: { 'X-Forwarded-For': CLIENT_IPS.firefox }
 			},

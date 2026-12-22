@@ -540,7 +540,9 @@ export const shots: Record<string, ShotEntry> = {
 			await page
 				.locator('#delete-account-confirmation')
 				.fill(ja.delete_account_dialog_confirm_word);
-			await page.getByRole('button', { name: ja.delete_account_dialog_submit_button }).click();
+			await page
+				.getByRole('button', { name: ja.delete_account_dialog_submit_button, exact: true })
+				.click();
 			await moveMouseAway(page);
 			await page.getByText(ja.delete_account_dialog_scheduled_title).waitFor({ timeout: 5000 });
 			await capture(page, ctx);

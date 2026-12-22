@@ -316,6 +316,12 @@
 	html {
 		@apply font-sans;
 	}
+	/* ADR: 選んだ文字の色は、ブラウザーの既定 (薄い青) にせず、主色とその上の文字色の組にする (shadcn-svelte の公式サイトと同じ、
+	   地と文字を組で決める形)。既定の色は、地との明暗比がライトで 1.3〜1.5・ダークで 1.7〜2.2 しかなく範囲を見分けにくいうえ、
+	   文字色を変えないので補助の文字 (muted-foreground) が選ぶと 4.5:1 を割る。iOS の WebKit は `::selection` を読まず、OS の色で描く。 */
+	::selection {
+		@apply bg-primary text-primary-foreground;
+	}
 	/* 押せるものはカーソルを指さしにする。Tailwind の preflight は
 	   ボタンのカーソルを指定せず矢印のままなので、ここでまとめて決める。部品ごとに付け外ししない。
 	   押せないもの (`disabled`) は、押せると誤って伝えないよう対象から外す。
