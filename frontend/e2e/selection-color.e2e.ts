@@ -15,7 +15,7 @@ const MIN_GROUND_CONTRAST = 3;
 /** 選んだ文字が読める濃さ。WCAG 2.2 の 1.4.3 (本文の文字) の下限。 */
 const MIN_TEXT_CONTRAST = 4.5;
 
-/** 画面の中の選べる文字の数と、選んだときに下限を割るもの。 */
+/** 画面の中の選べる文字の数と、選んだときに下限を割るもの。地は背景色だけを重ねて求める (見る画面に、画像やグラデーションの地に載る文字は無い)。 */
 function checkSelectionColors(page: Page): Promise<{ checked: number; failures: string[] }> {
 	return page.evaluate(
 		({ minGround, minText }) => {
@@ -47,13 +47,14 @@ function checkSelectionColors(page: Page): Promise<{ checked: number; failures: 
 				if (!text || !element?.checkVisibility() || element.closest('svg')) continue;
 
 				const grounds: string[] = [];
-				let selectable = true;
+				let userSelect = 'auto';
 				for (let e: Element | null = element; e; e = e.parentElement) {
 					const style = getComputedStyle(e);
 					grounds.unshift(style.backgroundColor);
-					if (style.userSelect === 'none') selectable = false;
+					// 選べるかは、いちばん近い指定 (auto 以外) で決まる。
+					if (userSelect === 'auto') userSelect = style.userSelect;
 				}
-				if (!selectable) continue;
+				if (userSelect === 'none') continue;
 
 				checked++;
 				const selection = getComputedStyle(element, '::selection');
