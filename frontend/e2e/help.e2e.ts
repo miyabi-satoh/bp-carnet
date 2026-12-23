@@ -11,7 +11,7 @@ import {
 	threeDaysOfMorningAndEvening,
 	type NewRecord
 } from './api-helpers';
-import { AUTH_PROVIDERS_WITH_APPLE, mockAuthProviders } from './auth-mocks';
+import { ALL_AUTH_PROVIDERS, mockAuthProviders } from './auth-mocks';
 import { addDays, hourIn, startOfWeek, todayIn } from './date-helpers';
 import { test, userTest, expect, NO_LOGIN } from './fixtures';
 import { clearLogin, countPrints, errorResponse, ja, waitForApiResponse } from './helpers';
@@ -220,7 +220,7 @@ async function openWeekWithPastRecords(page: Page): Promise<HomePage> {
  * オープンβの表示は、終われば画像が古くなるので出さない。
  */
 async function mockProductionProviders(page: Page): Promise<void> {
-	await mockAuthProviders(page, AUTH_PROVIDERS_WITH_APPLE);
+	await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 	await page.route('**/api/v1/auth/password-policy', (route) =>
 		route.fulfill({ json: { minLength: 8, requiredClasses: [] } })
 	);

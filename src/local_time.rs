@@ -61,12 +61,9 @@ impl UserTimeZone {
         timestamp.to_zoned_datetime(self.0.clone()).datetime()
     }
 
-    /// 今このときの、ユーザーのタイムゾーンでの日付 (`YYYY-MM-DD`)。
-    pub fn local_today(&self) -> String {
-        self.to_local(Timestamp::now())
-            .date()
-            .strftime(LOCAL_DATE_FORMAT)
-            .to_string()
+    /// 今このときの、ユーザーのタイムゾーンでの日付。
+    pub fn local_today(&self) -> Date {
+        self.to_local(Timestamp::now()).date()
     }
 
     /// ユーザーのタイムゾーンでの `date` の始まりを、保存形式の UTC にする。0:00 が夏時間の

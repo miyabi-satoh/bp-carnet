@@ -129,7 +129,7 @@ fn main() {
         tracing::info!("OCR 枠買い足し (Stripe) 機能が有効です");
         if stripe.tax_rate_missing() {
             tracing::warn!(
-                "STRIPE_TAX_RATE_ID が未設定です。課税事業者になる 2026-12-01 から、買い足しの Checkout を作れなくなります"
+                "STRIPE_TAX_RATE_ID が未設定のため、買い足しの Checkout を作れません (課税事業者になった 2026-12-01 以降は、税率のない領収書を出さないため)"
             );
         }
     } else {

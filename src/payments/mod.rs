@@ -96,6 +96,10 @@ pub async fn ocr_topup_result(
     if !stripe.enabled() {
         return Err(AppError::PaymentsDisabled);
     }
+    // 呼び出し元の値を Stripe の URL のパスに入れるので、ID の形でなければ問い合わせない。
+    if !stripe::is_object_id(session_id) {
+        return Err(AppError::NotFound);
+    }
     if ocr_quota::grant_exists(pool, user_id, session_id).await? {
         // 付与後に charge.refunded・charge.dispute.created が届き、枠を失効させていれば
         // 成功表示のままにしない。

@@ -17,7 +17,7 @@ import {
 	mockAdminVerification,
 	mockAuthProviders,
 	mockLinkedProviders,
-	GOOGLE_AND_LINE_PROVIDERS
+	ALL_AUTH_PROVIDERS
 } from '../e2e/auth-mocks.ts';
 import {
 	chooseFile,
@@ -132,7 +132,7 @@ const HOME_CHART_SERIES = 2;
 // `just spec` のbackendはLINE・Google・Appleを使わない開発・テストの既定で
 // 起動する (generate-spec.ts、e2eのrun-e2e.tsと同じ理由)。そのままではログイン画面が
 // 本番と食い違うため、e2eの mockAuthProviders (auth-mocks.ts) と同じ仕組みで、
-// LINE・Google が使える構成 (GOOGLE_AND_LINE_PROVIDERS) に差し替える。
+// 本番の構成 (ALL_AUTH_PROVIDERS) に差し替える。
 
 const SAMPLE_MONITOR_VALUES = { systolic: 124, diastolic: 82, pulse: 60 };
 const LINKED_PROVIDERS: Parameters<typeof mockLinkedProviders>[1] = {
@@ -233,7 +233,7 @@ export const shots: Record<string, ShotEntry> = {
 	// 未ログイン状態でログインページへ直接アクセスした初期状態。
 	login_initial: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await openLoginPage(page, `${ctx.baseURL}/login`);
 			await capture(page, ctx);
 		}
@@ -242,7 +242,7 @@ export const shots: Record<string, ShotEntry> = {
 	// パスワードを誤ってログインし、エラーダイアログが表示された状態。
 	login_error: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await openLoginPage(page, `${ctx.baseURL}/login`);
 			await page.fill('#username', 'admin');
 			await page.fill('#password', 'wrong-password');
@@ -444,7 +444,7 @@ export const shots: Record<string, ShotEntry> = {
 	// アカウント作成の入力画面。
 	signup_initial: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/signup`);
 			await page.locator('#email').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -454,7 +454,7 @@ export const shots: Record<string, ShotEntry> = {
 	// パスワード再設定の申し込み画面。
 	reset_password_request: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/reset-password`);
 			await page.locator('#email').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -486,7 +486,7 @@ export const shots: Record<string, ShotEntry> = {
 	// 利用規約ページ。
 	terms_page: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/terms`);
 			await page.getByRole('article').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -496,7 +496,7 @@ export const shots: Record<string, ShotEntry> = {
 	// プライバシーポリシーページ。
 	privacy_page: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/privacy`);
 			await page.getByRole('article').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -698,7 +698,7 @@ export const shots: Record<string, ShotEntry> = {
 	// ページのスクリプトが読む前に `addInitScript` で差し替える。
 	login_in_app_browser: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.addInitScript(() => {
 				Object.defineProperty(window.navigator, 'userAgent', {
 					value:
@@ -717,7 +717,7 @@ export const shots: Record<string, ShotEntry> = {
 	login_ios_web_app: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
-			await mockAuthProviders(page, GOOGLE_AND_LINE_PROVIDERS);
+			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.addInitScript(() => {
 				Object.defineProperty(window.navigator, 'standalone', {
 					value: true,

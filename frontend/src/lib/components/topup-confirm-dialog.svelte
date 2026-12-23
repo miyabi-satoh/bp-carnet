@@ -134,7 +134,7 @@
 			{#if !isNativeApp}
 				<span class="text-3xl font-bold text-primary">{TOPUP_PRICE_YEN}</span>
 				<span class="text-base font-bold text-primary">{m.topup_confirm_yen()}</span>
-				<span class="ml-1 text-xs text-muted-foreground">（{taxLabel}）</span>
+				<span class="ml-1 text-xs text-muted-foreground">({taxLabel})</span>
 			{:else if appPrice}
 				<span class="text-3xl font-bold text-primary">{appPrice}</span>
 			{:else if appPrice === null}

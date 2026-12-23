@@ -123,9 +123,11 @@ pub(super) async fn authenticate_password(
     // 接続元は `rate_limit_key` で数える (IPv6 は /64 ごと)。接続元を前に置くのは、キーの長さの
     // 切り詰めで接続元が落ちないようにするため。
     let client_key = client_ip.map(forwarded::rate_limit_key);
+    // 照合と同じ正規化をした名前で数える。前後の空白や大文字小文字を変えて送るたびに、別の枠にならないように。
+    let username = auth::normalize_username(&payload.username);
     let attempt_key = match &client_key {
-        Some(client_key) => format!("{client_key} {}", payload.username),
-        None => payload.username.clone(),
+        Some(client_key) => format!("{client_key} {username}"),
+        None => username,
     };
     let reservation = state
         .login_rate_limiter

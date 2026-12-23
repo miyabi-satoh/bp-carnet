@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
-use sqlx::{SqliteExecutor, SqlitePool};
+use sqlx::{Connection, SqliteExecutor, SqlitePool};
 
 use crate::error::AppError;
 use crate::payments::ocr_quota;
@@ -143,7 +143,10 @@ pub async fn add_spent(
 ) -> Result<(), AppError> {
     let milli_yen = milli_yen.max(0);
     let used_at = crate::payments::now_sql();
-    let mut tx = pool.begin().await?;
+    // 残りを読んでから書くので、先に書き込みのロックを取る (`BEGIN IMMEDIATE`)。通常の `BEGIN` だと、
+    // 読んだ後に別の書き込みが入ったときに `SQLITE_BUSY_SNAPSHOT` で失敗し、使った額が引かれない。
+    let mut conn = pool.acquire().await?;
+    let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
     let paid_use = if budget_for(&mut *tx, user_id, default_budget_yen)
         .await?
         .is_some()
@@ -305,6 +308,29 @@ mod tests {
         ensure_budget(&pool, user_id, -1)
             .await
             .expect("paid quota should allow use even with a zero free budget");
+    }
+
+    /// 同時に引き落としても、どれも失敗せず、購入の枠を使い切った残りだけが無料の枠の累計に入る。
+    #[sqlx::test]
+    async fn concurrent_spending_is_all_recorded(pool: SqlitePool) {
+        let user_id = insert_user(&pool, "kyoko").await;
+        insert_ocr_quota_grant(&pool, user_id, "cs_concurrent", 100).await;
+
+        let mut tasks = Vec::new();
+        for _ in 0..5 {
+            let pool = pool.clone();
+            tasks.push(tokio::spawn(async move {
+                add_spent(&pool, user_id, 30, 10).await
+            }));
+        }
+        for task in tasks {
+            task.await
+                .expect("task should not panic")
+                .expect("failed to add");
+        }
+
+        assert_eq!(paid_remaining(&pool, user_id).await, 0);
+        assert_eq!(spent(&pool, user_id).await, 50);
     }
 
     /// 無料枠が無制限なら、使った額は全部無料枠の累計に足し、買い足し枠には手を付けない。

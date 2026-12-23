@@ -35,6 +35,17 @@ export const EMPTY_OCR_ENV = {
 	OCR_JPY_PER_USD: ''
 };
 
+/** 開発用の .env にある LINE・Google・Apple の認証情報を無効にし、どれも使わない構成にする。 */
+export const EMPTY_LOGIN_PROVIDER_ENV = {
+	LINE_LOGIN_CHANNEL_ID: '',
+	LINE_LOGIN_CHANNEL_SECRET: '',
+	GOOGLE_OAUTH_CLIENT_ID: '',
+	GOOGLE_OAUTH_CLIENT_SECRET: '',
+	APPLE_TEAM_ID: '',
+	APPLE_KEY_ID: '',
+	APPLE_PRIVATE_KEY: ''
+};
+
 /** 写真の読み取りと買い足しを有効にするテスト用の価格設定。 */
 export function ocrConfig(freeBudgetYen: number): string {
 	return `[ocr]

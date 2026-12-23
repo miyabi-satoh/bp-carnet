@@ -454,6 +454,14 @@ impl CheckoutSession {
     }
 }
 
+/// Stripe の ID (`cs_live_...` など) の形か。英数字と `_` だけでできている。
+pub(super) fn is_object_id(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct LineItemList {
     pub data: Vec<LineItem>,

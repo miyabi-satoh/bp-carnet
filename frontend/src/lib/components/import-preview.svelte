@@ -66,11 +66,14 @@
 		| { status: 'error'; message: string }
 		| { status: 'ready'; entries: ExistingEntry[] }
 	>({ status: 'loading' });
+	/** 失敗した取得をやり直した回数。増やすと取り直す。 */
+	let retryCount = $state(0);
 
 	$effect(() => {
 		const from = rangeFrom;
 		const to = rangeTo;
 		void reloadKey;
+		void retryCount;
 		if (from === null || to === null) return;
 
 		let cancelled = false;
@@ -165,7 +168,7 @@
 	{#if existing.status === 'loading'}
 		<LoadingIndicator />
 	{:else if existing.status === 'error'}
-		<LoadError message={existing.message} />
+		<LoadError message={existing.message} onretry={async () => (retryCount += 1)} />
 	{:else}
 		<div class="flex flex-col gap-3.5">
 			{#each shownGroups.groups as group (group.date)}

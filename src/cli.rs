@@ -387,7 +387,7 @@ async fn notify_password_reset(
 fn exit_unresettable(username: &str, db_path: &Path, reason: PasswordReset) -> ! {
     match reason {
         PasswordReset::NoPassword => exit_with(format!(
-            "ユーザー '{username}' は Google ログインだけで使うアカウントのため、パスワードを設定できません"
+            "ユーザー '{username}' は外部のログイン (Google・LINE・Apple) だけで使うアカウントのため、パスワードを設定できません"
         )),
         PasswordReset::NotFound => exit_with(format!(
             "ユーザー '{username}' は存在しません ({})",

@@ -726,6 +726,25 @@ async fn ocr_topup_result_reports_failed_when_refunded_before_a_grant_exists(poo
     );
 }
 
+/// Session ID は Stripe の URL のパスに入るので、ID の形でない値では Stripe に問い合わせない。
+#[sqlx::test]
+async fn ocr_topup_result_rejects_a_malformed_session_id(pool: SqlitePool) {
+    insert_user(&pool, "kyoko", "password").await;
+    let mock = start_stripe_mock().await;
+    let app = test_app_with_stripe(pool, &mock).await;
+    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+
+    for session_id in [
+        "",
+        "..%2Fcustomers%2Fcus_1",
+        "cs_1%3Fexpand%5B%5D%3Dcustomer",
+    ] {
+        let uri = format!("/api/v1/payments/ocr-topup/result?sessionId={session_id}");
+        let response = send(&app, get(&uri, Some(&cookie))).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{session_id}");
+    }
+}
+
 #[sqlx::test]
 async fn ocr_topup_result_rejects_another_users_session(pool: SqlitePool) {
     insert_user(&pool, "kyoko", "password").await;

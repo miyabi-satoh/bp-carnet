@@ -28,7 +28,12 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { EMPTY_OCR_ENV, startBackend, INTERRUPT_SIGNALS } from './backend-process.ts';
+import {
+	EMPTY_LOGIN_PROVIDER_ENV,
+	EMPTY_OCR_ENV,
+	startBackend,
+	INTERRUPT_SIGNALS
+} from './backend-process.ts';
 import { REPO_ROOT } from './repo-paths.ts';
 import { shots, VIEWPORTS, DEFAULT_VIEWPORTS, type ViewportName } from './shots.ts';
 
@@ -70,6 +75,8 @@ async function main(): Promise<void> {
 		'bp-carnet-spec-',
 		{
 			GEMINI_API_KEY: '',
+			// ログインの方法は、画面ごとに応答を差し替えて出す (shots.ts)。
+			...EMPTY_LOGIN_PROVIDER_ENV,
 			...EMPTY_OCR_ENV
 		},
 		{ extraConfig: SPEC_CONFIG }

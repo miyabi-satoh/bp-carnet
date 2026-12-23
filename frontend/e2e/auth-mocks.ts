@@ -7,15 +7,10 @@ import { errorResponse, fetchRoute } from './helpers.ts';
 
 type AuthProvidersResponse = components['schemas']['AuthProvidersResponse'];
 
-/** LINE・Google のログイン。オープンβの表示は使う側で足す。 */
-export const GOOGLE_AND_LINE_PROVIDERS = {
+/** LINE・Google・Apple のログインを出す、本番の構成。オープンβの表示は使う側で足す。 */
+export const ALL_AUTH_PROVIDERS = {
 	googleEnabled: true,
-	lineEnabled: true
-} satisfies Partial<AuthProvidersResponse>;
-
-/** LINE・Google に Apple のログインを足したもの (使い方の画像・規約の同意の文で使う)。 */
-export const AUTH_PROVIDERS_WITH_APPLE = {
-	...GOOGLE_AND_LINE_PROVIDERS,
+	lineEnabled: true,
 	appleEnabled: true
 } satisfies Partial<AuthProvidersResponse>;
 
