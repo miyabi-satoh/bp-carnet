@@ -17,15 +17,12 @@ opt-level = 3
 [profile.dev.package.miniz_oxide]
 opt-level = 3
 
-# パスワードのハッシュ (Argon2id) と SQLite も、開発のビルドで最適化する。テストはユーザーを作ってログインし、
-# テストごとに新しい DB へマイグレーションを当てるので、最適化しないとその待ちがテストの時間の大半になるため。
+# パスワードのハッシュ (Argon2id) も、開発のビルドで最適化する。テストはユーザーを作ってログインするので、
+# 最適化しないとハッシュの計算がテストの時間の大半になるため。
 [profile.dev.package.argon2]
 opt-level = 3
 
 [profile.dev.package.blake2]
-opt-level = 3
-
-[profile.dev.package.libsqlite3-sys]
 opt-level = 3
 
 [dependencies]
