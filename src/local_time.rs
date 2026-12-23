@@ -36,7 +36,7 @@ impl UserTimeZone {
     }
 
     /// ユーザーのタイムゾーンでの日時 (`YYYY-MM-DDTHH:MM`) を、保存形式の UTC にする。
-    /// 形式が違えば `None`。オフセット付きの値も受け付けない (別のタイムゾーンの時刻を、
+    /// 形式が違うか、西暦1年より前なら `None`。オフセット付きの値も受け付けない (別のタイムゾーンの時刻を、
     /// 黙ってユーザーのタイムゾーンの時刻として読み替えないため)。
     ///
     /// 夏時間の切り替えで存在しない時刻は切り替え後に、2回ある時刻は1回目に寄せる。
@@ -45,6 +45,10 @@ impl UserTimeZone {
             .ok()?
             .to_datetime()
             .ok()?;
+        // `%Y` は負の年も読めるが、保存形式にすると読み戻せない。
+        if datetime.year() < 1 {
+            return None;
+        }
         Some(format_utc(
             self.0.to_zoned_datetime(datetime).ok()?.timestamp(),
         ))
@@ -61,12 +65,9 @@ impl UserTimeZone {
         timestamp.to_zoned_datetime(self.0.clone()).datetime()
     }
 
-    /// 今このときの、ユーザーのタイムゾーンでの日付 (`YYYY-MM-DD`)。
-    pub fn local_today(&self) -> String {
-        self.to_local(Timestamp::now())
-            .date()
-            .strftime(LOCAL_DATE_FORMAT)
-            .to_string()
+    /// 今このときの、ユーザーのタイムゾーンでの日付。
+    pub fn local_today(&self) -> Date {
+        self.to_local(Timestamp::now()).date()
     }
 
     /// ユーザーのタイムゾーンでの `date` の始まりを、保存形式の UTC にする。0:00 が夏時間の

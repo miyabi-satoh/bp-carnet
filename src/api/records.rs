@@ -169,8 +169,11 @@ fn validate_and_normalize(
         })?;
     // 明日以降の日付は拒む (年・月の打ち間違いで、普段の期間に出てこなくなるため)。
     // 日付で比べ、今日の先の時刻は通す (端末とサーバーの時計のずれで止めないため)。
-    // 形式は上で確かめたので、先頭10文字は `YYYY-MM-DD` で、文字列の大小が日付の前後になる。
-    if payload.local_measured_at[..10] > *tz.local_today() {
+    // 入力の文字列ではなく解釈した日時から日付を取る (`2026-9-1T07:15` のように0埋めのない値も読めるため)。
+    let is_after_today = tz
+        .local_datetime(&measured_at)
+        .is_some_and(|local| local.date() > tz.local_today());
+    if is_after_today {
         return Err(AppError::Validation(
             "localMeasuredAt must not be after today".to_string(),
         ));
@@ -1057,7 +1060,7 @@ mod tests {
     #[test]
     fn validate_and_normalize_rejects_a_date_after_today_but_accepts_later_today() {
         let tz = tokyo();
-        let today = local_time::parse_local_date(&tz.local_today()).expect("日付のはず");
+        let today = tz.local_today();
         let tomorrow = today.tomorrow().expect("翌日があるはず");
 
         assert!(matches!(
@@ -1066,6 +1069,38 @@ mod tests {
         ));
         validate_and_normalize(&record(&format!("{today}T23:59"), 120, 80, None), &tz)
             .expect("今日なら先の時刻でも通るはず");
+    }
+
+    // 保存した後に読み戻せない年を、登録の時点で断る。
+    #[test]
+    fn validate_and_normalize_rejects_a_year_before_1() {
+        for local in ["-1-01-01T00:00", "-9999-12-31T00:00", "0-01-01T00:00"] {
+            assert!(
+                matches!(
+                    validate_and_normalize(&record(local, 120, 80, None), &tokyo()),
+                    Err(AppError::Validation(_))
+                ),
+                "{local}"
+            );
+        }
+        validate_and_normalize(&record("0001-01-01T00:00", 120, 80, None), &tokyo())
+            .expect("西暦1年は通るはず");
+    }
+
+    // 0埋めのない日時も読めるので、日付の比較が文字列の桁に左右されないことを確かめる。
+    #[test]
+    fn validate_and_normalize_accepts_a_datetime_without_zero_padding() {
+        for (local, expected) in [
+            ("2026-9-1T07:15", "2026-08-31T22:15:00Z"),
+            ("2026-9-1T7:5", "2026-08-31T22:05:00Z"),
+        ] {
+            assert_eq!(
+                validate_and_normalize(&record(local, 120, 80, None), &tokyo())
+                    .expect("有効な記録のはず"),
+                expected,
+                "{local}"
+            );
+        }
     }
 
     fn export_row(measured_at: &str, pulse: Option<i64>, memo: &str) -> ExportRecordResponse {

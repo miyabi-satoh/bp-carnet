@@ -171,6 +171,21 @@ async fn login_is_rate_limited_after_repeated_failures(pool: SqlitePool) {
     .await;
 }
 
+/// ユーザー名は照合と同じ正規化をして数えるので、空白や大文字を混ぜても別の枠にならない。
+#[sqlx::test]
+async fn login_rate_limit_ignores_spaces_and_case_of_the_username(pool: SqlitePool) {
+    insert_user(&pool, "admin", "password").await;
+    let app = test_app(pool).await;
+
+    for username in ["admin", " admin", "admin ", "ADMIN", "  Admin  "] {
+        let response = send(&app, login_request(username, "wrong-password")).await;
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{username:?}");
+    }
+
+    let limited = send(&app, login_request("   admin", "wrong-password")).await;
+    assert_eq!(limited.status(), StatusCode::TOO_MANY_REQUESTS);
+}
+
 /// 接続元ごとに数えるため、第三者が本人の名前で試し続けても、別の接続元の本人はログインできる
 /// (docs/authentication.md)。IPv6 は /64 ごとに数えるため、同じ /64 の中で送信元を変えながら
 /// 試しても止まる。/64 にまとめる場合ごとの確かめは `src/forwarded.rs` の `rate_limit_key` のテスト。

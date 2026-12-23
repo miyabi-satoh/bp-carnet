@@ -11,6 +11,7 @@ import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import path from 'node:path';
 import { KEEP_DATA } from '../e2e/kept-data.ts';
 import {
+	EMPTY_LOGIN_PROVIDER_ENV,
 	EMPTY_OCR_ENV,
 	ocrConfig,
 	SEED_PASSWORD,
@@ -169,13 +170,7 @@ async function runWithBackend(): Promise<number> {
 		'bp-carnet-e2e-',
 		{
 			...(process.env.E2E_OCR === '1' ? {} : { GEMINI_API_KEY: '' }),
-			LINE_LOGIN_CHANNEL_ID: '',
-			LINE_LOGIN_CHANNEL_SECRET: '',
-			GOOGLE_OAUTH_CLIENT_ID: '',
-			GOOGLE_OAUTH_CLIENT_SECRET: '',
-			APPLE_TEAM_ID: '',
-			APPLE_KEY_ID: '',
-			APPLE_PRIVATE_KEY: '',
+			...EMPTY_LOGIN_PROVIDER_ENV,
 			// 下の E2E_OCR_CONFIG を使わせる (.env の値は開発用で、E2E の前提と違いうる)。
 			...EMPTY_OCR_ENV
 		},

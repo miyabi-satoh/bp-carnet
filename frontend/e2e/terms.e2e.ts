@@ -2,11 +2,7 @@
 // 同意の文は LINE・Google・Apple のボタンにも掛かるので、使う構成を `/auth/providers` の応答を差し替えて確かめる。
 // 同意が記録されることは backend の結合テスト (tests/api/) で確かめる。
 import type { BrowserContext } from '@playwright/test';
-import {
-	AUTH_PROVIDERS_WITH_APPLE,
-	mockAuthProviders,
-	mockAuthProvidersUnavailable
-} from './auth-mocks';
+import { ALL_AUTH_PROVIDERS, mockAuthProviders, mockAuthProvidersUnavailable } from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { consentText, isAbove, ja } from './helpers';
 import { LegalPage } from './pages/legal-page';
@@ -17,7 +13,7 @@ test.use({ storageState: NO_LOGIN });
 
 /** 本番の構成 (LINE・Google・Apple のログイン) と答える。別のタブにも効くよう、コンテキストに掛ける。 */
 async function mockProductionProviders(context: BrowserContext): Promise<void> {
-	await mockAuthProviders(context, AUTH_PROVIDERS_WITH_APPLE);
+	await mockAuthProviders(context, ALL_AUTH_PROVIDERS);
 }
 
 test.describe('本番の構成', () => {
