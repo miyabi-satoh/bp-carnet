@@ -1,4 +1,4 @@
-// `just e2e-local` (→ `just ci`) から呼ばれる。使い捨ての backend を立てて e2e を流し、片付ける。
+// `just e2e-local` と `just ci` から呼ばれる。使い捨ての backend を立てて e2e を流し、片付ける。
 //
 // 起動済みのサーバーに当てる `just e2e` と違い、開発用 DB を使わない。e2e が作ったものは
 // 後片付けするが、途中で落ちたときに開発用 DB を汚さないで済む。
@@ -6,6 +6,7 @@
 // 記録やユーザーは各テストが自分で作る前提 (→ frontend/e2e/api-helpers.ts)。
 // メールは backend と一緒に立てる SMTP の受け口で受け取り、テストはそれを読む (→ backend-process.ts・e2e/mail-helpers.ts)。
 // `--help-shots` を付けると、使い方のページのシナリオだけを流し、手順の画像を撮る (`just help-shots`、→ frontend/e2e/help-shots.ts)。
+// `--release` を付けると、debug でなく release の実行ファイルに当てる (`just ci`)。
 
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import path from 'node:path';
@@ -29,8 +30,11 @@ const PLAYWRIGHT_STOP_TIMEOUT_MS = 10_000;
 
 const IS_WINDOWS = process.platform === 'win32';
 const HELP_SHOTS = process.argv.includes('--help-shots');
-/** `--help-shots` のほかの引数は、そのまま Playwright に渡す (`--workers=2`・`--project=e2e` など)。 */
-const PLAYWRIGHT_ARGS = process.argv.slice(2).filter((arg) => arg !== '--help-shots');
+const RELEASE = process.argv.includes('--release');
+/** ほかの引数は、そのまま Playwright に渡す (`--workers=2`・`--project=e2e` など)。 */
+const PLAYWRIGHT_ARGS = process.argv
+	.slice(2)
+	.filter((arg) => arg !== '--help-shots' && arg !== '--release');
 // Windows では引数を1本のコマンドにつないでシェルに渡す (下の spawn) ので、シェルが分けたり読んだりする文字を含む引数は断る。
 const UNSAFE_ARG = PLAYWRIGHT_ARGS.find((arg) => !/^[\w=.,:/\\@+-]+$/.test(arg));
 if (IS_WINDOWS && UNSAFE_ARG !== undefined) {
@@ -177,7 +181,8 @@ async function runWithBackend(): Promise<number> {
 		{
 			extraConfig: E2E_OCR_CONFIG,
 			// ブラウザーの project ごとに接続元を分けて数えさせる (playwright.config.ts の CLIENT_IPS)。
-			serverConfig: 'trusted_proxies = ["127.0.0.1"]'
+			serverConfig: 'trusted_proxies = ["127.0.0.1"]',
+			profile: RELEASE ? 'release' : 'debug'
 		}
 	);
 	try {
