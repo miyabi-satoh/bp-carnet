@@ -21,9 +21,10 @@
 `just app-e2e` (`frontend/scripts/run-ios-e2e.ts`) が、使い捨ての backend とユーザーを用意し、その URL を埋め込んだアプリを iOS のシミュレーターで UI テスト (`mobile/ios/App/AppUITests`) に通す。
 動作環境に載せるアプリのバージョンの根拠になる (docs/supported-environments.md)。
 
-- 実行するのは App Store に出す前。アプリは画面を同梱するので、アプリの内容が変わるのはバージョンを出すときだけ。`just ci` と CI には入れない (macOS が要り、1回に十数分かかる)。
+- 実行するのは App Store に出す前。アプリは画面を同梱するので、アプリの内容が変わるのはバージョンを出すときだけ。`just ci` と CI には入れない (macOS が要り、1回に5分ほどかかる)。
 - 必要なもの: Xcode と、その Xcode と同じバージョンの iOS のシミュレーター (`xcodebuild -downloadPlatform iOS`)。バージョンがずれると、テストを動かす側が iOS のアクセシビリティを読み込めずに落ちる (Xcode 27.2 と iOS 27.0 で、2026-12-11)。
 - 初めて起動したシミュレーターでは、テストからのアプリの起動がすべて「does not have a process ID」で落ちることがある (Xcode 27.2・iOS 27.2、2026-12-11)。同じシミュレーターで再実行すると通る。先にアプリを入れて一度起動しておいても防げなかった。
+- 出力に「App animations complete notification not received」が続き、操作のたびに 60 秒止まることがある (Xcode 27.3・iOS 27.3、2026-12-23。ログアウトの後のログインから始まり、1つのテストに 17 分かかった)。落ちはしない。前のテストのログインを使えるテストは、ログインし直さない (`startSignedIn`)。
 - シミュレーターは `IOS_SIMULATOR_ID` で選べる。なければ、いちばん新しい iOS の iPhone を使う。結果は `frontend/test-results/ios.xcresult`。
 - 終わったら (落ちても、Ctrl-C で止めても)、公開版の画面 (`just app-sync` と同じ) にビルドし直す。テストの backend を指したままアーカイブしないため。ビルドし直しの途中の Ctrl-C でビルドし直しも止まる。ビルドし直せなかったとき (通知が出る) と、端末を閉じて止めたときは、`just app-sync` でビルドし直す。
 - テストは iOS の画面 (通知のボタンなど) を日本語の名前で探すので、シミュレーターの言語が日本語でなければ、日本語にして起動し直す (戻さない。ふだん英語で使うシミュレーターなら、`IOS_SIMULATOR_ID` で別のものを選ぶ)。

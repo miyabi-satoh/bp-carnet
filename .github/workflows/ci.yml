@@ -1,11 +1,11 @@
 name: CI
 
-# PR ごとに `just ci` を流し、通ることを main へのマージの条件にする (ブランチの保護の必須のチェック)。
+# PR ごとに `just ci` の中身を流し、通ることを main へのマージの条件にする (ブランチの保護の必須のチェック)。
 # スカッシュマージ後の main への push では流さない。pull_request は main の先端とのマージ結果に対して走り、
 # マージの前に main へ追いつくことも保護で求めるので、同じ内容をもう一度確かめても情報が増えない。
 on:
   # ADR: paths-ignore で文書だけの PR を飛ばさない。必須のチェックが走らないと、その PR はマージできなくなる。
-  # 文書だけの PR は、ジョブを起動したうえで中の重い手順を飛ばす (下の changes)。
+  # 文書だけの PR は、重いジョブだけを飛ばし、必須のチェックの ci は走らせる (下の changes)。
   pull_request:
   workflow_dispatch:
 
@@ -23,15 +23,17 @@ env:
   SQLX_OFFLINE: "true"
 
 jobs:
-  ci:
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' || steps.filter.outputs.read_md == 'true' }}
     steps:
       - uses: actions/checkout@v7
 
       # just ci が読む .md は frontend の中のもの (mdsvex で画面にする規約類・使い方と、prettier の整形の検査) だけなので、
       # それ以外の .md だけが変わったなら just ci の結果は変わらない。
       - uses: dorny/paths-filter@v4
-        id: changes
+        id: filter
         if: github.event_name == 'pull_request'
         with:
           predicate-quantifier: some-with-excludes
@@ -42,56 +44,79 @@ jobs:
             read_md:
               - 'frontend/**'
 
-      - name: Decide whether to run the checks
-        id: scope
-        shell: bash
-        run: echo "run=${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' || steps.changes.outputs.read_md == 'true' }}" >> "$GITHUB_OUTPUT"
+  # `just ci` の2つの組を並べる。debug と release のビルドは互いに使い回せないので、1台で続けて流すと待つだけになる。
+  # 重なるのは、準備と frontend のビルド (どちらの Rust のビルドにも要る) だけ。
+  checks:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      # 片方が落ちても、もう片方の結果を見られるようにする
+      fail-fast: false
+      matrix:
+        include:
+          # vitest のコンポーネントテストが chromium で動く
+          - recipe: ci-checks
+            browsers: chromium
+          - recipe: ci-e2e
+            browsers: chromium firefox
+    steps:
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
-        if: steps.scope.outputs.run == 'true'
         with:
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
-        if: steps.scope.outputs.run == 'true'
+        with:
+          key: ${{ matrix.recipe }}
 
       - uses: extractions/setup-just@v4
-        if: steps.scope.outputs.run == 'true'
 
       - uses: pnpm/action-setup@v6
-        if: steps.scope.outputs.run == 'true'
         with:
           package_json_file: frontend/package.json
 
       - uses: actions/setup-node@v7
-        if: steps.scope.outputs.run == 'true'
         with:
           node-version: 26
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install frontend dependencies
-        if: steps.scope.outputs.run == 'true'
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      # vitest のコンポーネントテストと e2e が chromium で、e2e が firefox でも動くため。
-      - name: Install Playwright browsers (chromium, firefox)
-        if: steps.scope.outputs.run == 'true'
+      - name: Install Playwright browsers (${{ matrix.browsers }})
         working-directory: frontend
-        run: pnpm exec playwright install --with-deps chromium firefox
+        run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
 
-      - name: Run CI checks
-        if: steps.scope.outputs.run == 'true'
-        run: just ci
+      - name: Run ${{ matrix.recipe }}
+        run: just --timestamp ${{ matrix.recipe }}
 
       # 落ちたテストの記録。流し直して通ったテストの、落ちた回の分も残る
       # (vitest の browser mode の画面は .vitest/attachments/、Playwright の trace と画面は test-results/)
       - uses: actions/upload-artifact@v7
-        if: always() && steps.scope.outputs.run == 'true'
+        if: always()
         with:
-          name: test-failures
+          name: test-failures-${{ matrix.recipe }}
           path: |
             frontend/.vitest/attachments/
             frontend/test-results/
           if-no-files-found: ignore
+
+  # ブランチの保護の必須のチェック。
+  # ADR: `always()` で必ず走らせる。飛ばされたジョブは、必須のチェックでは通ったものとして扱われるため。
+  ci:
+    needs: [changes, checks]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the checks to pass, or to be skipped only for docs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.run }}
+          CHECKS: ${{ needs.checks.result }}
+        run: |
+          echo "changes=$CHANGES run=$RUN checks=$CHECKS"
+          [ "$CHECKS" = success ] || { [ "$CHANGES" = success ] && [ "$RUN" = false ] && [ "$CHECKS" = skipped ]; }

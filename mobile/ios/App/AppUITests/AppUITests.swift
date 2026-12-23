@@ -19,7 +19,6 @@ final class AppUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
-        try signOutIfNeeded()
     }
 
     override func tearDownWithError() throws {
@@ -27,8 +26,11 @@ final class AppUITests: XCTestCase {
     }
 
     // MARK: - テスト
+    // 前のテストのログインはキーチェーンに残る。各テストは始めに `startSignedOut` か `startSignedIn` を呼び、
+    // 1つだけでも、どの順でも通るようにする。
 
     func testSignInWithPasswordAndAddRecord() throws {
+        startSignedOut()
         try signInWithPassword()
 
         element("手動で入力...").tap()
@@ -44,6 +46,7 @@ final class AppUITests: XCTestCase {
     }
 
     func testGoogleSignInCanBeCancelled() throws {
+        startSignedOut()
         element("Googleでログイン").tap()
         // GoogleSignIn は ASWebAuthenticationSession を使うので、開く前に iOS が確かめる。
         let alert = springboard.alerts.containing(
@@ -56,6 +59,7 @@ final class AppUITests: XCTestCase {
     }
 
     func testLineSignInCanBeCancelled() throws {
+        startSignedOut()
         element("LINEでログイン").tap()
         // LINE のアプリが無いので、LINE SDK はアプリの中に Safari の画面 (SFSafariViewController) を出す。
         let cancel = app.buttons["キャンセル"].firstMatch
@@ -66,6 +70,7 @@ final class AppUITests: XCTestCase {
     }
 
     func testAppleSignInWithoutAccountShowsError() throws {
+        startSignedOut()
         element("Appleでサインイン").tap()
         // テストのシミュレーターは Apple Account にサインインしていないので、iOS がサインインを求める。
         let alert = springboard.alerts.firstMatch
@@ -79,7 +84,7 @@ final class AppUITests: XCTestCase {
     }
 
     func testPurchaseSheetCanBeCancelled() throws {
-        try signInWithPassword()
+        try startSignedIn()
         openPurchaseDialog()
 
         // App Store から商品を引けると、価格が出て購入へ進める。
@@ -101,7 +106,7 @@ final class AppUITests: XCTestCase {
     }
 
     func testPurchaseTermsOpenInSafari() throws {
-        try signInWithPassword()
+        try startSignedIn()
         openPurchaseDialog()
 
         // 新しいタブで開くリンクは、アプリの画面 (capacitor://localhost) でなく、サーバーのページを Safari で開く。
@@ -176,21 +181,34 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(element("ユーザーメニュー").exists)
     }
 
-    /// 前のテストのログインはキーチェーンに残るので、ログイン画面から始める。
-    private func signOutIfNeeded() throws {
+    /// 起動した画面が出そろうのを待ち、ログインしているかを返す。
+    private func isSignedIn() -> Bool {
         let menu = query("ユーザーメニュー")
         let signIn = web.buttons["ログイン"].firstMatch
         let deadline = Date().addingTimeInterval(30)
         while Date() < deadline, !menu.exists, !signIn.exists {
             _ = signIn.waitForExistence(timeout: 1)
         }
-        guard menu.exists else { return }
-        menu.tap()
+        XCTAssertTrue(menu.exists || signIn.exists, "起動した画面が出ない\n\(app.debugDescription)")
+        return menu.exists
+    }
+
+    /// ログインした画面から始める。前のテストのログインが残っていれば、そのまま使う。
+    private func startSignedIn() throws {
+        if !isSignedIn() { try signInWithPassword() }
+    }
+
+    /// ログイン画面から始める。前のテストのログインが残っていれば、ログアウトする。
+    private func startSignedOut() {
+        guard isSignedIn() else { return }
+        element("ユーザーメニュー").tap()
         web.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'ログアウト'")).firstMatch.tap()
         let confirm = web.buttons["ログアウト"].firstMatch
         if confirm.waitForExistence(timeout: 5) { confirm.tap() }
-        XCTAssertTrue(signIn.waitForExistence(timeout: 15), "ログアウトできない\n\(app.debugDescription)")
+        XCTAssertTrue(
+            web.buttons["ログイン"].firstMatch.waitForExistence(timeout: 15),
+            "ログアウトできない\n\(app.debugDescription)")
     }
 
     private func assertBackOnSignIn() {

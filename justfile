@@ -156,9 +156,9 @@ e2e $E2E_BASE_URL $E2E_ADMIN_PASSWORD $E2E_ADMIN_USER="admin":
     cd {{ frontend_dir }} && pnpm run test:e2e
 
 # E2Eブラウザテストを、使い捨てのbackend (一時BP_CARNET_HOME・空きポート・管理者1人) に対して実行する。
-# 開発用DBを使わないので、途中で落ちても汚さない。`just ci` (CI) から呼ばれる
+# 開発用DBを使わないので、途中で落ちても汚さない。`just ci` (CI) は、同じ E2E を release の実行ファイルに当てる (ci-e2e)
 # メールは backend と一緒に立てる SMTP の受け口で受け取り、サインアップ・パスワードの再設定もリンクまで通す
-# 古いフロントで通ったように見えないよう、frontend は毎回ビルドし直す (`just ci` では build と合わせて1回だけ走る)
+# 古いフロントで通ったように見えないよう、frontend は毎回ビルドし直す
 [doc('E2E を使い捨ての backend に当てる')]
 [group('検査')]
 e2e-local: frontend-build
@@ -226,16 +226,21 @@ fmt-check:
     cargo fmt --check
     cd {{ frontend_dir }} && pnpm exec prettier --check .
 
-[doc('clippy・eslint・prettier を流す')]
+# prettier は fmt-check が見る (`just ci` で2回流さないよう、依存にして1回にまとめる)
+[doc('clippy・eslint・整形の検査を流す')]
 [group('検査')]
-lint: ensure-frontend-build
+lint: fmt-check ensure-frontend-build
     cargo clippy --all-targets -- -D warnings
     cd {{ frontend_dir }} && pnpm run lint
 
 [doc('型検査を流す (cargo check + svelte-check)')]
 [group('検査')]
-check: ensure-frontend-build
+check: ensure-frontend-build && frontend-check
     cargo check
+
+# 型検査のうち frontend の分。`just ci` では、cargo check と同じ内容を lint の clippy が見るので、こちらだけを流す
+[private]
+frontend-check:
     cd {{ frontend_dir }} && pnpm run check
 
 [doc('単体テストを流す (cargo test + vitest)')]
@@ -244,11 +249,20 @@ test: ensure-frontend-build
     cargo test
     cd {{ frontend_dir }} && pnpm run test:unit -- --run
 
-# 一連の品質チェック (フォーマット→lint→型検査→生成物→test→build→e2e)。CI (.github/workflows/ci.yml) が PR ごとに流す。
-# e2e は build の後に置き、その時点のフロントで流す
+# 一連の品質チェック。CI (.github/workflows/ci.yml) は、2つの組を別の機械で並べて PR ごとに流す
 [doc('検査を全部流す (CI が PR ごとに流す)')]
 [group('検査')]
-ci: fmt-check lint check api-types-check licenses-check ios-packages-check test build e2e-local
+ci: ci-checks ci-e2e
+
+# debug のビルドで済む検査 (フォーマット→lint→型検査→生成物→単体・HTTP 統合テスト)。
+# frontend は先に1回だけビルドし、後の検査はどれもそれを使う
+[private]
+ci-checks: fmt-check frontend-build lint frontend-check api-types-check licenses-check ios-packages-check test
+
+# release のビルドと、その実行ファイル (画面を埋め込んだ、本番と同じ形) に当てる E2E
+[private]
+ci-e2e: build
+    cd {{ frontend_dir }} && node scripts/run-e2e.ts --release
 
 [doc('ビルドの成果物を消す')]
 [group('ビルド')]

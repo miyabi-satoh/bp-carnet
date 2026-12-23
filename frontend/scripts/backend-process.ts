@@ -1,5 +1,5 @@
-// 使い捨ての backend (`target/debug/bp-carnet`) を起動・停止する。
-// `just spec` (generate-spec.ts・shots.ts)、`just e2e-local`・`just help-shots` (run-e2e.ts)、
+// 使い捨ての backend (既定は `target/debug/bp-carnet`) を起動・停止する。
+// `just spec` (generate-spec.ts・shots.ts)、`just e2e-local`・`just ci`・`just help-shots` (run-e2e.ts)、
 // `just app-e2e` (run-ios-e2e.ts) で共有する。
 //
 // 一時 BP_CARNET_HOME と空きポートで起動するので、開発用 DB にも、並行して動いている
@@ -19,12 +19,13 @@ import { REPO_ROOT } from './repo-paths.ts';
 /** 片付けてから終える合図 (Ctrl-C・kill・端末を閉じたとき)。 */
 export const INTERRUPT_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
-const BIN_PATH = path.join(
-	REPO_ROOT,
-	'target',
-	'debug',
-	process.platform === 'win32' ? 'bp-carnet.exe' : 'bp-carnet'
-);
+/** 起動する実行ファイルのビルド。先に `cargo build` (release なら `--release`) を流しておく。 */
+type BuildProfile = 'debug' | 'release';
+
+function binPath(profile: BuildProfile): string {
+	const name = process.platform === 'win32' ? 'bp-carnet.exe' : 'bp-carnet';
+	return path.join(REPO_ROOT, 'target', profile, name);
+}
 
 /** 開発用の .env にある OCR の値を無効にし、使い捨ての backend の設定を使う。 */
 export const EMPTY_OCR_ENV = {
@@ -158,11 +159,16 @@ async function killAndWait(proc: ChildProcess, timeoutMs = 5000): Promise<void> 
  * `extraConfig` は config.toml の末尾にそのまま足す TOML の断片
  * (写真の読み取り・買い足しに要る `[ocr]` を差し込むのに使う)。
  * `serverConfig` は `[server]` の表の末尾に足す TOML の行。
+ * `profile` は起動する実行ファイルのビルド。
  */
 export async function startBackend(
 	tmpPrefix: string,
 	env: Record<string, string> = {},
-	{ extraConfig, serverConfig }: { extraConfig?: string; serverConfig?: string } = {}
+	{
+		extraConfig,
+		serverConfig,
+		profile = 'debug'
+	}: { extraConfig?: string; serverConfig?: string; profile?: BuildProfile } = {}
 ): Promise<Backend> {
 	const port = await getFreePort();
 	const home = mkdtempSync(path.join(tmpdir(), tmpPrefix));
@@ -177,7 +183,7 @@ export async function startBackend(
 			path.join(home, 'config.toml'),
 			`[server]\nbind = "127.0.0.1"\nport = ${port}\npublic_url = "${baseURL}"\ncontact_url = "https://example.com/contact/"\n${serverConfig ? `${serverConfig}\n` : ''}\n[log]\nfilter = "info"\noutput = "stdout"\n\n[session]\nsecret = ""\nsecure_cookie = false\nexpiry_days = 14\n\n[mail]\nhost = "127.0.0.1"\nport = ${mailSink.port}\ntls = "none"\nfrom = "BP Carnet <noreply@example.com>"\n\n${extraConfig ?? ''}`
 		);
-		proc = spawn(BIN_PATH, [], {
+		proc = spawn(binPath(profile), [], {
 			env: { ...process.env, ...env, BP_CARNET_HOME: home },
 			stdio: ['ignore', 'pipe', 'pipe']
 		});

@@ -29,7 +29,7 @@ just install   # frontend の依存関係と、E2E・ブラウザテストが使
 
 push の前に整形 (`just fmt-check`) を確認する pre-push フックに
 [lefthook](https://github.com/evilmartians/lefthook) を使う (`brew install lefthook`)。
-すべての検査 (`just ci`) は、GitHub Actions が PR ごとに実行する。
+すべての検査 (`just ci`) は、GitHub Actions が PR ごとに、2つの組 (`ci-checks`・`ci-e2e`) に分けて並べて実行する。
 
 ```sh
 just hooks-install   # pre-push フックをセットアップ
@@ -46,7 +46,7 @@ just dev-mail      # backend が送るメールを 127.0.0.1:1025 で受け、da
 
 - `BP_CARNET_HOME` に `data/dev-runtime/` がセットされる (git worktree の中でも元の clone のもの)。
 - `dev-backend` は引数をそのまま bp-carnet 本体に渡す (例: `just dev-backend -v`)。
-- 手元で `just ci` を実行すると、`just dev-backend` と同じ debug の実行ファイルと `frontend/build` を作成し直す (`e2e-local`)。動かしている dev-backend が落ちることがあるので、実行する前に止める。
+- 手元で `just ci` を実行すると、`just dev-backend` と同じ debug の実行ファイルと `frontend/build` を作成し直す。動かしている dev-backend が落ちることがあるので、実行する前に止める。
 - `--create-user` は二重起動のロック (`data/dev-runtime/` を共有した2つ目の起動を止めるもの) より前に処理するので、サーバーが実行中でも使える。
 
 ### モバイルアプリ (iPhone・iPad)
@@ -126,7 +126,7 @@ just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作�
 
 `just app-e2e` は `just ci` に入れていない。実行のしかたと、何を確認するかは docs/mobile-app.md「シミュレーターでの自動テスト」。
 
-vitest と Playwright は、落ちたテストを2回まで再実行する。再実行して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、再実行して終わりにせず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures` に上げる。
+vitest と Playwright は、落ちたテストを2回まで再実行する。再実行して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、再実行して終わりにせず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures-ci-checks`・`test-failures-ci-e2e` に上げる。
 
 ### e2e の並列の数
 
@@ -180,7 +180,7 @@ Playwright の既定 (論理 CPU の半分) はメモリを見ないので使わ
 
 #### CI
 
-CI では測っていない。2026-11-03〜12-12 の直近 40 回のうち e2e まで進んだ 34 回は、どれも出力が `Running N tests using 2 workers` で、落ちた回も flaky もなかった。所要時間は 212 件で 3〜6 分、Firefox を加えた後の 423 件で 8.8〜10.1 分。この記録から 2 にした。
+CI では測っていない。2026-11-03〜12-12 の直近 40 回のうち e2e まで進んだ 34 回は、どれも出力が `Running N tests using 2 workers` で、落ちた回も flaky もなかった。所要時間は 212 件で 3〜6 分、Firefox を加えた後の 423 件で 8.8〜10.1 分。この記録から 2 にした。2026-12-23 に、当てる相手を debug から release の実行ファイルに変えた (`ci-e2e`)。
 
 ## ビルド
 
@@ -760,9 +760,9 @@ just licenses-check # ライセンス表示が現在の依存と合っている�
 just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift は書き換える)
 just spec <dir>  # 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する (要: mo。原稿はリポジトリの外)
 just fmt         # コード整形 (cargo fmt + prettier)
-just lint        # Lint (clippy + eslint/prettier check + 自前の検査)
+just lint        # Lint (fmt-check + clippy + eslint + 自前の検査)
 just check       # 型検査 (cargo check + svelte-check)
-just ci          # fmt-check → lint → check → api-types-check → licenses-check → ios-packages-check → test → build → e2e-local を一括実行
+just ci          # fmt-check → lint → 型検査 → api-types-check → licenses-check → ios-packages-check → test → build → E2E (release の実行ファイルに当てる) を一括実行
 just clean       # ビルド成果物を削除
 ```
 
