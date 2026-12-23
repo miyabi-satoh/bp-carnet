@@ -97,7 +97,7 @@ async fn tokushoho_redirect() -> impl axum::response::IntoResponse {
     )
 }
 
-/// 応答の gzip 圧縮。既定の除外 (画像など) に、画面のフォント (woff2) を加える。woff2 は圧縮済みで、
+/// 応答の gzip 圧縮。既定の除外 (SVG を除く画像など) に、画面のフォント (woff2) を加える。woff2 は圧縮済みで、
 /// 圧縮し直しても小さくならずに CPU を使い、`Content-Length` も外れる。日本語フォントは文字の範囲ごとに分かれていて、
 /// 1つの画面で何十個も読むことがある。
 fn compression_layer() -> CompressionLayer<impl Predicate> {
