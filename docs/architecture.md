@@ -26,7 +26,8 @@
 4. `app_version::require_supported`: 古いバージョンのアプリの API 呼び出しを 426 で断る。
 5. `csrf::same_origin_check`: GET 以外の別オリジンからのリクエストを 403 で断る。
 6. セッション (`tower-sessions`、SQLite に保存) と、`__Host-` Cookie の削除を直す層。
-7. gzip 圧縮、リクエストのログ (`TraceLayer`)。
+7. gzip 圧縮 (`compression_layer`)、リクエストのログ (`TraceLayer`)。
+   - 画像とフォント (woff2) は圧縮しない。圧縮済みなので、圧縮し直しても小さくならずに CPU を使い、`Content-Length` も外れるため。
 
 ## 機能の有効化条件
 

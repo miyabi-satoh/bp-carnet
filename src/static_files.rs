@@ -17,7 +17,7 @@ use crate::state::AppState;
 ///
 /// ADR: `.woff` を除く。fontsource の CSS は woff2 と woff の両方を参照するが、woff は
 /// woff2 非対応ブラウザ向けの互換ファイルで、現行ブラウザは読まない。日本語フォント
-/// (M PLUS Rounded 1c) は1ウェイトあたり woff2 だけで約2.7MBあり、両形式を埋め込むと
+/// (M PLUS Rounded 1c) は1ウェイトあたり woff2 だけで約1.6MBあり、両形式を埋め込むと
 /// 実行ファイルが倍近く膨らむため、実際に使われる woff2 のみを埋め込む。
 #[derive(RustEmbed)]
 #[folder = "frontend/build/"]
