@@ -126,7 +126,7 @@ just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作�
 
 `just app-e2e` は `just ci` に入れていない。実行のしかたと、何を確認するかは docs/mobile-app.md「シミュレーターでの自動テスト」。
 
-vitest と Playwright は、落ちたテストを2回まで再実行する。再実行して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、再実行して終わりにせず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures` に上げる。
+vitest と Playwright は、落ちたテストを2回まで再実行する。再実行して通ったテストは、vitest は最後に `⚠ Flaky test` の行、Playwright は集計の `N flaky` に出る (GitHub Actions では注記にもなる)。出たら、再実行して終わりにせず、時々落ちる原因を直す。CI では、落ちた回の画面・trace を成果物 `test-failures-ci-checks`・`test-failures-ci-e2e` に上げる。
 
 ### e2e の並列の数
 
