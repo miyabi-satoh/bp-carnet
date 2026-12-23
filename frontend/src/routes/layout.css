@@ -3,7 +3,7 @@
 @import 'shadcn-svelte/tailwind.css';
 /* デザインの指定フォント。日本語を含むため、
  * ウェイトは本文 (400) と見出し・強調 (700) の2つに絞る (1ウェイトあたり woff2 だけで
- * 約2.7MBあり、rust_embed で実行ファイルに埋め込まれるため)。デザインが使う 500/800 は
+ * 約1.6MBあり、rust_embed で実行ファイルに埋め込まれるため)。デザインが使う 500/800 は
  * それぞれ 400/700 に寄せる。Google Fonts は参照しない。 */
 @import '@fontsource/m-plus-rounded-1c/400.css';
 @import '@fontsource/m-plus-rounded-1c/700.css';

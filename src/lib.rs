@@ -69,6 +69,7 @@ use axum::middleware;
 use axum::routing::get;
 use sqlx::SqlitePool;
 use tower_http::compression::CompressionLayer;
+use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 use tower_sessions::cookie::Key;
@@ -94,6 +95,14 @@ async fn tokushoho_redirect() -> impl axum::response::IntoResponse {
         axum::http::StatusCode::MOVED_PERMANENTLY,
         [(header::LOCATION, TOKUSHOHO_URL)],
     )
+}
+
+/// 応答の gzip 圧縮。既定の除外 (SVG を除く画像など) に、画面のフォント (woff2) を加える。woff2 は圧縮済みで、
+/// 圧縮し直しても小さくならずに CPU を使い、`Content-Length` も外れる。日本語フォントは文字の範囲ごとに分かれていて、
+/// 1つの画面で何十個も読むことがある。
+fn compression_layer() -> CompressionLayer<impl Predicate> {
+    CompressionLayer::new()
+        .compress_when(DefaultPredicate::new().and(NotForContentType::const_new("font/woff")))
 }
 
 /// エラーとその原因 (source) チェーンを1つの文字列にする。`thiserror` の `#[error(...)]` は
@@ -239,7 +248,7 @@ pub async fn build_app(
                 )
             },
         ))
-        .layer(CompressionLayer::new())
+        .layer(compression_layer())
         .layer(session_layer)
         .layer(middleware::from_fn(session::secure_host_prefixed_cookies))
         // セッションストアに触れる前に、別オリジンからのリクエストを弾く。
@@ -294,6 +303,41 @@ pub async fn build_app(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::body::Body;
+    use axum::http::{HeaderMap, Request};
+    use tower::ServiceExt;
+
+    /// `content_type` の本文を、gzip を受け付けるブラウザーに返したときの応答のヘッダー。
+    async fn compressed_response_headers(content_type: &'static str) -> HeaderMap {
+        let app =
+            Router::new()
+                .route(
+                    "/",
+                    get(move || async move {
+                        ([(header::CONTENT_TYPE, content_type)], "a".repeat(1000))
+                    }),
+                )
+                .layer(compression_layer());
+        let request = Request::get("/")
+            .header(header::ACCEPT_ENCODING, "gzip")
+            .body(Body::empty())
+            .expect("build request");
+        let response = app.oneshot(request).await.expect("send request");
+        response.headers().clone()
+    }
+
+    #[tokio::test]
+    async fn fonts_are_sent_without_compression() {
+        let headers = compressed_response_headers("font/woff2").await;
+        assert_eq!(headers.get(header::CONTENT_ENCODING), None);
+        assert_eq!(headers[header::CONTENT_LENGTH], "1000");
+    }
+
+    #[tokio::test]
+    async fn text_is_compressed() {
+        let headers = compressed_response_headers("text/javascript").await;
+        assert_eq!(headers[header::CONTENT_ENCODING], "gzip");
+    }
 
     #[derive(Debug, thiserror::Error)]
     #[error("設定ファイルを読めませんでした")]
