@@ -1071,6 +1071,22 @@ mod tests {
             .expect("今日なら先の時刻でも通るはず");
     }
 
+    // 保存した後に読み戻せない年を、登録の時点で断る。
+    #[test]
+    fn validate_and_normalize_rejects_a_year_before_1() {
+        for local in ["-1-01-01T00:00", "-9999-12-31T00:00", "0-01-01T00:00"] {
+            assert!(
+                matches!(
+                    validate_and_normalize(&record(local, 120, 80, None), &tokyo()),
+                    Err(AppError::Validation(_))
+                ),
+                "{local}"
+            );
+        }
+        validate_and_normalize(&record("0001-01-01T00:00", 120, 80, None), &tokyo())
+            .expect("西暦1年は通るはず");
+    }
+
     // 0埋めのない日時も読めるので、日付の比較が文字列の桁に左右されないことを確かめる。
     #[test]
     fn validate_and_normalize_accepts_a_datetime_without_zero_padding() {

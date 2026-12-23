@@ -476,6 +476,9 @@ userTest.describe('手順', () => {
 		await expect(firstRecord).toBeVisible();
 		await chart.waitForLines(4);
 
+		// 押したボタンのツールチップが写らないよう、マウスを退ける。
+		await page.mouse.move(0, 0);
+		await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
 		await takeHelpShot(page, 'view-records-3', [chart.legend, chart.area]);
 		await chart.seriesToggle(ja.bp_chart_morning_systolic_label).click();
 		await expect(chart.lines).toHaveCount(3);

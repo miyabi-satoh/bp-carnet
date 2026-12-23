@@ -45,6 +45,10 @@ impl UserTimeZone {
             .ok()?
             .to_datetime()
             .ok()?;
+        // `%Y` は負の年も読めるが、保存形式にすると読み戻せない。
+        if datetime.year() < 1 {
+            return None;
+        }
         Some(format_utc(
             self.0.to_zoned_datetime(datetime).ok()?.timestamp(),
         ))
