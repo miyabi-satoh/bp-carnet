@@ -14,6 +14,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import {
 	EMPTY_OCR_ENV,
 	ocrConfig,
@@ -27,6 +28,15 @@ const PROJECT = path.join(REPO_ROOT, 'mobile', 'ios', 'App', 'App.xcodeproj');
 const RESULT_BUNDLE = path.join(FRONTEND_DIR, 'test-results', 'ios.xcresult');
 
 const USERNAME = 'ios-e2e';
+
+/**
+ * 1件のテストにかけてよい秒数。超えたテストは xcodebuild が落とし、次のテストへ進む。ふだんは長くても 35 秒ほどで、
+ * 遅い回を落とさないよう余裕を取る (xcodebuild は分の単位に切り上げる)。
+ */
+const TEST_TIME_ALLOWANCE = 180;
+
+/** XCTest が、アニメーションの終わりを 60 秒待ってあきらめたときに出す行 (docs/mobile-app.md「アニメーションの終わりを待つ停止」)。 */
+const STALL_LINE = 'App animations complete notification not received';
 
 /**
  * 写真の読み取りと買い足しを有効にするのに要る値 (実際の価格ではない)。無料枠は有限にする。
@@ -89,22 +99,27 @@ class Interrupted extends Error {}
 
 /**
  * 子を流して待ち、終了コードを返す。同期で待つと、待つ間に届いた合図を受け取れないため、非同期で待つ。
- * `capture` なら標準出力を返す。止められていれば、子を起こさずに打ち切る。
+ * `capture` なら標準出力を返す。`onLine` なら、標準出力をそのまま流しながら1行ずつ渡す。
+ * 止められていれば、子を起こさずに打ち切る。
  */
 function exec(
 	command: string,
 	args: string[],
-	options: { env?: NodeJS.ProcessEnv; capture?: boolean } = {}
+	options: { env?: NodeJS.ProcessEnv; capture?: boolean; onLine?: (line: string) => void } = {}
 ): Promise<{ code: number; stdout: string }> {
 	if (stopRequested()) return Promise.reject(new Interrupted());
 	return new Promise((resolve, reject) => {
 		const child = spawn(command, args, {
-			stdio: ['inherit', options.capture ? 'pipe' : 'inherit', 'inherit'],
+			stdio: ['inherit', options.capture || options.onLine ? 'pipe' : 'inherit', 'inherit'],
 			env: options.env ?? process.env
 		});
 		current = child;
 		let stdout = '';
-		child.stdout?.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+		if (options.capture) child.stdout?.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+		if (options.onLine && child.stdout) {
+			child.stdout.pipe(process.stdout, { end: false });
+			createInterface({ input: child.stdout }).on('line', options.onLine);
+		}
 		child.on('error', (err) => {
 			current = undefined;
 			reject(err);
@@ -155,9 +170,14 @@ async function restorePublicBuild(): Promise<void> {
 	}
 }
 
-/** xcodebuild を流し、終了コードを返す。中断して止めたら 130。 */
-async function runXcodebuild(args: string[]): Promise<number> {
+/** xcodebuild を流し、終了コードを返す。中断して止めたら 130。止まったテストは `stalls` に数える。 */
+async function runXcodebuild(args: string[], stalls: Map<string, number>): Promise<number> {
+	let test = '(テストの外)';
 	const { code } = await exec('xcodebuild', args, {
+		onLine: (line) => {
+			test = line.match(/^Test Case '-\[\S+ (\w+)\]' started/)?.[1] ?? test;
+			if (line.includes(STALL_LINE)) stalls.set(test, (stalls.get(test) ?? 0) + 1);
+		},
 		env: {
 			...process.env,
 			// TEST_RUNNER_ の付いた環境変数は、頭を外してテストに渡る。
@@ -197,6 +217,7 @@ async function main(): Promise<number> {
 		{ extraConfig: OCR_CONFIG }
 	);
 	let code = 1;
+	const stalls = new Map<string, number>();
 	try {
 		seedUser(backend.dbPath, USERNAME, 'user');
 		// アプリの Google・LINE の設定は、公開版と同じ値のまま (承認の画面まで進まないので変えなくてよい)。
@@ -205,19 +226,26 @@ async function main(): Promise<number> {
 		await bootInJapanese(simulator);
 		rmSync(RESULT_BUNDLE, { recursive: true, force: true });
 		mkdirSync(path.dirname(RESULT_BUNDLE), { recursive: true });
-		code = await runXcodebuild([
-			'test',
-			'-project',
-			PROJECT,
-			'-scheme',
-			'App',
-			'-destination',
-			`id=${simulator}`,
-			'-resultBundlePath',
-			RESULT_BUNDLE,
-			// `just app-e2e -only-testing:AppUITests/AppUITests/<テスト>` のように、xcodebuild の引数を足せる。
-			...process.argv.slice(2)
-		]);
+		code = await runXcodebuild(
+			[
+				'test',
+				'-project',
+				PROJECT,
+				'-scheme',
+				'App',
+				'-destination',
+				`id=${simulator}`,
+				'-resultBundlePath',
+				RESULT_BUNDLE,
+				'-test-timeouts-enabled',
+				'YES',
+				'-default-test-execution-time-allowance',
+				String(TEST_TIME_ALLOWANCE),
+				// `just app-e2e -only-testing:AppUITests/AppUITests/<テスト>` のように、xcodebuild の引数を足せる。
+				...process.argv.slice(2)
+			],
+			stalls
+		);
 		if (code !== 0 && !stopRequested()) {
 			console.error(
 				'落ちたのがアプリの起動 (does not have a process ID) なら、初めて起動したシミュレーターで起きることがある。' +
@@ -247,12 +275,21 @@ async function main(): Promise<number> {
 			if (code === 0) code = signals > 0 ? 130 : 1;
 		}
 	}
+	// 作り直しの長い出力に埋もれないよう、最後に出す。
+	for (const [test, count] of stalls) {
+		console.error(
+			`${test} で、アニメーションの終わりを待つ 60 秒の停止が ${count} 回あった` +
+				' (docs/mobile-app.md「アニメーションの終わりを待つ停止」)。'
+		);
+	}
 	// 中断したら、テストが通っていても 130 にする (落ちたテストの終了コードは残す)。
 	if (signals > 0 && code === 0) code = 130;
 	return code;
 }
 
 process.chdir(FRONTEND_DIR);
+// 出力の先が先に閉じても (`just app-e2e | tee` の Ctrl-C など)、書けない例外で落ちずに片付けへ進む。
+process.stdout.on('error', () => {});
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 	process.on(signal, () => {
 		signals += 1;
