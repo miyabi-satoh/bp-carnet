@@ -30,6 +30,7 @@ just install   # frontend の依存関係と、E2E・ブラウザテストが使
 push の前に整形 (`just fmt-check`) を確認する pre-push フックに
 [lefthook](https://github.com/evilmartians/lefthook) を使う (`brew install lefthook`)。
 すべての検査 (`just ci`) は、GitHub Actions が PR ごとに、2つの組 (`ci-checks`・`ci-e2e`) に分けて並べて実行する。
+PR の CI が使う、Rust の依存のビルド結果のキャッシュは、main への push のとき (か手動の実行) に `.github/workflows/ci-cache.yml` が作成する。PR の中で作成したキャッシュは、ほかの PR から読めないため。
 
 ```sh
 just hooks-install   # pre-push フックをセットアップ

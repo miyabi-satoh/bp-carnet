@@ -1,0 +1,64 @@
+name: CI cache
+
+# PR の CI (ci.yml) が使う、Rust の依存のビルドのキャッシュを main で作る。
+# main で作ったキャッシュはどのブランチや PR からも読めるが、PR の中で作ったものはその PR からしか読めない。
+# PR の中で作ると、どの PR も依存を最初からビルドし直すことになる。
+# 検査はしない (main に入る内容は、PR の CI で確認してある)。同じ入力のキャッシュが main にもうあれば、何も作らずに終わる。
+# 入力は Cargo.toml・Cargo.lock・rustc のバージョンなどなので、ほとんどのマージでは作り直さない。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 続けてマージしても、作っている途中のものは止めない (止めると、マージが続く間は1つもできない)。
+concurrency:
+  group: ci-cache
+  cancel-in-progress: false
+
+env:
+  SQLX_OFFLINE: "true"
+
+jobs:
+  cache:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # ci.yml の checks と同じ組。build は、その組のレシピが流す cargo と同じ形で、依存をビルドする。
+        # 形が違うと (リリースかどうか・テストの依存を含むか)、足りない分を PR ごとにビルドすることになる。
+        include:
+          - recipe: ci-checks
+            build: cargo clippy --all-targets && cargo build && cargo test --no-run
+          - recipe: ci-e2e
+            build: cargo build --release
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # shared-key は ci.yml と揃える。
+      - id: rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.recipe }}
+          lookup-only: true
+          save-if: false
+
+      - if: steps.rust.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.recipe }}
+
+      # bp-carnet 自身のコンパイルに画面のビルド結果の置き場が要るので、空のフォルダを置く
+      # (bp-carnet 自身はキャッシュに入らない)。
+      - if: steps.rust.outputs.cache-hit != 'true'
+        name: Build the dependencies
+        run: |
+          mkdir -p frontend/build
+          ${{ matrix.build }}
