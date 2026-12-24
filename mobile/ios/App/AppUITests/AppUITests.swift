@@ -18,6 +18,7 @@ final class AppUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        app.launchEnvironment["E2E_DISABLE_ANIMATIONS"] = "1"
         app.launch()
     }
 

@@ -7,7 +7,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        #if DEBUG
+        // UI テストでは UIKit のアニメーションを切る (docs/mobile-app.md「アニメーションの終わりを待つ停止」)。
+        if ProcessInfo.processInfo.environment["E2E_DISABLE_ANIMATIONS"] == "1" {
+            UIView.setAnimationsEnabled(false)
+        }
+        #endif
         return true
     }
 
