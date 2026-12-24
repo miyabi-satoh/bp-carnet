@@ -69,7 +69,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.recipe }}
+          # キャッシュは main で作る (ci-cache.yml)。PR で作ったものはほかの PR から読めず、置き場の上限を使って
+          # main のものを追い出すだけなので、ここでは読むだけにする。
+          shared-key: ${{ matrix.recipe }}
+          save-if: false
 
       - uses: extractions/setup-just@v4
 
@@ -77,11 +80,10 @@ jobs:
         with:
           package_json_file: frontend/package.json
 
+      # pnpm のキャッシュは使わない。なくても数秒で入り、復元と保存に同じくらいかかるうえ、PR ごとに置き場の上限を使う。
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install frontend dependencies
         working-directory: frontend
