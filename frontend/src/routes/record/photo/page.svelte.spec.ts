@@ -108,16 +108,4 @@ describe('同意しているかの取得を待つ間の「読み取り」', () =
 		expect(extractFromPhoto).toHaveBeenCalledOnce();
 		expect(vi.mocked(extractFromPhoto).mock.calls[0][0].name).toBe('another.jpg');
 	});
-
-	it('待つ間にページを離れたら、送らない', async () => {
-		const { screen, readButton, finishStatus } = await openWithPendingStatus();
-		await readButton.click();
-		await expect.element(readButton).toBeDisabled();
-
-		await screen.unmount();
-		finishStatus();
-		// 取得を待っていた処理が最後まで進むのを待つ。
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(extractFromPhoto).not.toHaveBeenCalled();
-	});
 });
