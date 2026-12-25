@@ -293,7 +293,15 @@ function postCommit() {
 	// `git commit <ファイル>` は一時的なインデックスでコミットし、本物には整形する前の内容を入れる
 	updateIndex(committed.filter((note) => indexOid(note) === note.from));
 	for (const note of committed) {
-		if ([note.from, note.to].includes(indexOid(note))) syncWorktreeFile(note);
+		if (![note.from, note.to].includes(indexOid(note))) continue;
+		try {
+			syncWorktreeFile(note);
+		} catch (error) {
+			// 書き込めないファイル (読み取り専用・ほかのアプリが開いている) があっても、残りは揃える
+			console.error(
+				`作業フォルダのファイルを整形できませんでした (コミットは整形済み): ${note.path}\n${error.message}`
+			);
+		}
 	}
 	// 止まったコミットの分は、ステージに残っている間、次のコミットを待つ
 	writeNotes(notes.filter((note) => headOid(note) !== note.to && indexOid(note) === note.to));
