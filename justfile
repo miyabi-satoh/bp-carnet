@@ -19,7 +19,7 @@ install:
     cd {{ frontend_dir }} && pnpm install
     cd {{ frontend_dir }} && pnpm exec playwright install chromium firefox
 
-[doc('push 前に整形を確かめるフック (lefthook) を入れる')]
+[doc('コミットのときに整形し、push の前に整形を確かめるフック (lefthook) を入れる')]
 [group('セットアップ')]
 hooks-install:
     lefthook install
@@ -243,11 +243,12 @@ check: ensure-frontend-build && frontend-check
 frontend-check:
     cd {{ frontend_dir }} && pnpm run check
 
-[doc('単体テストを流す (cargo test + vitest)')]
+[doc('単体テストを流す (cargo test + vitest + フックのスクリプト)')]
 [group('検査')]
 test: ensure-frontend-build
     cargo test
     cd {{ frontend_dir }} && pnpm run test:unit -- --run
+    node --test scripts/format-staged.test.mjs
 
 # 一連の品質チェック。CI (.github/workflows/ci.yml) は、2つの組を別の機械で並べて PR ごとに流す
 [doc('検査を全部流す (CI が PR ごとに流す)')]

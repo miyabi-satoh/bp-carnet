@@ -27,14 +27,18 @@ BP Carnet の開発の手順。Rust (axum) の backend が SvelteKit (SPA) の f
 just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium・Firefox をインストール
 ```
 
-push の前に整形 (`just fmt-check`) を確認する pre-push フックに
+コミットのときに整形し (`cargo fmt` と prettier と同じ結果)、push の前に整形を確認する (`just fmt-check`) git フックに、
 [lefthook](https://github.com/evilmartians/lefthook) を使う (`brew install lefthook`)。
 すべての検査 (`just ci`) は、GitHub Actions が PR ごとに、2つの組 (`ci-checks`・`ci-e2e`) に分けて並べて実行する。
 PR の CI が使う、Rust の依存のビルド結果のキャッシュは、main への push のとき (か手動の実行) に `.github/workflows/ci-cache.yml` が作成する。PR の中で作成したキャッシュは、ほかの PR から読めないため。
 
 ```sh
-just hooks-install   # pre-push フックをセットアップ
+just hooks-install   # フックをセットアップ (clone したときに1回。worktree は元の clone のフックを使う)
 ```
+
+- 整形するのは、コミットに入るファイルのうち、ステージした内容だけ (`scripts/format-staged.mjs`)。ステージしていない変更は、コミットに入れず、作業フォルダに残す。
+- 整形できないファイル (構文の誤り、`pnpm install` をしていない worktree など) は、知らせて、そのままコミットする。
+- rebase や、衝突なしのマージでは整形しない。崩れは push の前と CI の検査が止めるので、`just fmt` で整形してコミットする。
 
 ## 開発
 
