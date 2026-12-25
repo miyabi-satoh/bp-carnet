@@ -109,7 +109,7 @@ impl Accumulator {
     }
 
     fn average(self) -> Option<BpAverage> {
-        (self.count > 0).then(|| BpAverage {
+        (self.count > 0).then_some(BpAverage {
             systolic: self.systolic as f64 / self.count as f64,
             diastolic: self.diastolic as f64 / self.count as f64,
         })
@@ -127,7 +127,7 @@ fn average_of(values: impl Iterator<Item = BpAverage>) -> Option<BpAverage> {
         diastolic += value.diastolic;
         count += 1.0;
     }
-    (count > 0.0).then(|| BpAverage {
+    (count > 0.0).then_some(BpAverage {
         systolic: systolic / count,
         diastolic: diastolic / count,
     })
