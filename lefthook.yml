@@ -13,7 +13,7 @@ pre-commit:
     - name: format
       # 対象のファイルが無いコミットで、node を起動せずに済ませる。整形するかはスクリプトが決める
       glob: ["*.rs", "frontend/**"]
-      run: node scripts/format-staged.mjs pre-commit --rustfmt 2024 --prettier frontend
+      run: node scripts/format-staged.mjs pre-commit --rustfmt 2024 --oxfmt frontend
 
 post-commit:
   jobs:

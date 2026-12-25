@@ -1,10 +1,11 @@
 // コミットする内容を整形する git フック (lefthook.yml の pre-commit と post-commit から呼ぶ)。
 //
-//   node scripts/format-staged.mjs pre-commit [--rustfmt <edition>[:<対象>,...]] [--prettier <フォルダ>[:<対象>,...]]
+//   node scripts/format-staged.mjs pre-commit [--rustfmt <edition>[:<対象>,...]] [--oxfmt <フォルダ>[:<対象>,...]]
 //   node scripts/format-staged.mjs post-commit
 //
 // - `--rustfmt`: 対象 (リポジトリのルートからのパス。省くと全体) の *.rs を rustfmt で整形する。設定はルートの rustfmt.toml。
-// - `--prettier`: `<フォルダ>/node_modules` の prettier を、そこの設定と .prettierignore で使う。対象を省くと、そのフォルダの中。
+// - `--oxfmt`: 対象 (省くとフォルダの中) のファイルを、`<フォルダ>/node_modules` の oxfmt で整形する。対象がフォルダの外でも、
+//   近くに設定が無ければ、フォルダの設定 (.oxfmtrc.json など) を使う。
 //
 // ADR: 作業フォルダのファイルを整形して `git add` する形 (lefthook の stage_fixed・lint-staged) にしない。
 // 一部だけをステージしたファイルで、ステージしていない変更をいったん退避して戻すので、違う行に戻る・ぶつかって
@@ -15,7 +16,7 @@
 // 変更を lefthook が退避していて、そこで書き換えると、戻す位置がずれるため。`git commit <ファイル>` のときの本物の
 // インデックスも、コミットが終わるまで直せない。
 //
-// 整形できないとき (構文の誤り・rustfmt や prettier が入っていない) は、知らせて、そのままコミットする。途中の状態のコミットを
+// 整形できないとき (構文の誤り・rustfmt や oxfmt が入っていない) は、知らせて、そのままコミットする。途中の状態のコミットを
 // 妨げないため。整形の崩れは push の前と CI の検査が止める。
 //
 // 整形の崩れだけをコミットすると、整形で差が消えて、空のコミットになる。`--amend`・`--allow-empty` と見分けられないので、
@@ -25,7 +26,6 @@
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -115,9 +115,6 @@ function readBlobs(oids) {
 	});
 }
 
-/** UTF-8 として読めないものは、書き戻すと壊れるので、エラーにする。 */
-const decode = (blob) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(blob);
-
 /** `<値>[:<対象>,...]` を読む。 */
 function parseSpec(spec, defaultTargets) {
 	const [value, targets] = spec.split(':');
@@ -127,54 +124,60 @@ function parseSpec(spec, defaultTargets) {
 const isUnder = (file, targets) =>
 	targets.some((target) => target === '.' || file === target || file.startsWith(`${target}/`));
 
-function rustfmt(edition, text) {
+/** 標準入力に `blob` を渡して実行し、終了コードと出力を返す。 */
+function runFormatter(command, args, cwd, blob) {
 	return new Promise((resolve, reject) => {
-		// 標準入力で渡すと、`mod` でつながるほかのファイルまでは整形しない
-		const child = spawn('rustfmt', ['--edition', edition], { cwd: root });
+		const child = spawn(command, args, { cwd });
 		const stdout = [];
 		const stderr = [];
 		child.stdout.on('data', (chunk) => stdout.push(chunk));
 		child.stderr.on('data', (chunk) => stderr.push(chunk));
 		child.on('error', reject);
-		child.on('close', (code) => {
-			if (code === 0) resolve(Buffer.concat(stdout).toString());
-			else reject(new Error(Buffer.concat(stderr).toString().trim() || `rustfmt: exit ${code}`));
-		});
-		// 読み終える前に rustfmt が終わったときのエラーは、終了コードで知らせる
+		child.on('close', (code) =>
+			resolve({
+				code,
+				stdout: Buffer.concat(stdout),
+				stderr: Buffer.concat(stderr).toString().trim()
+			})
+		);
+		// 読み終える前に終わったときのエラーは、終了コードで知らせる
 		child.stdin.on('error', () => {});
-		child.stdin.end(text);
+		child.stdin.end(blob);
 	});
 }
 
-function loadPrettier(folder) {
+async function rustfmt(edition, blob) {
+	// 標準入力で渡すと、`mod` でつながるほかのファイルまでは整形しない
+	const { code, stdout, stderr } = await runFormatter(
+		'rustfmt',
+		['--edition', edition],
+		root,
+		blob
+	);
+	if (code !== 0) throw new Error(stderr || `rustfmt: exit ${code}`);
+	return stdout;
+}
+
+async function oxfmt(folder, file, blob) {
 	const base = path.join(root, folder);
-	const prettier = createRequire(path.join(base, 'package.json'))('prettier');
-	// prettier は、設定に名前で書いたプラグインを、今のフォルダから探す
-	process.chdir(base);
-	const ignorePath = [
-		path.join(root, '.gitignore'),
-		path.join(base, '.gitignore'),
-		path.join(base, '.prettierignore')
-	];
-	return async (file, blob) => {
-		const filepath = path.join(root, file);
-		const { ignored, inferredParser } = await prettier.getFileInfo(filepath, { ignorePath });
-		// 画像などもここで抜ける
-		if (ignored || !inferredParser) return undefined;
-		// フォルダの外の対象には、フォルダの設定を使う
-		const config =
-			(await prettier.resolveConfigFile(filepath)) ??
-			(await prettier.resolveConfigFile(path.join(base, 'package.json')));
-		const options = await prettier.resolveConfig(filepath, {
-			...(config && { config }),
-			editorconfig: true
-		});
-		return prettier.format(decode(blob), { ...options, filepath });
-	};
+	// node_modules/.bin の oxfmt は、Windows ではシェルを通さないと起動できない
+	const cli = path.join(base, 'node_modules/oxfmt/bin/oxfmt');
+	if (!existsSync(cli)) throw new Error(`oxfmt が入っていません: ${cli}`);
+	// 設定の ignorePatterns に当たるファイルは、元のまま返ってくる
+	const { code, stdout, stderr } = await runFormatter(
+		process.execPath,
+		[cli, '--stdin-filepath', path.join(root, file)],
+		base,
+		blob
+	);
+	if (code === 0) return stdout;
+	// 画像など、oxfmt が扱わない種類のファイル
+	if (stderr.includes('Unsupported file type')) return undefined;
+	throw new Error(stderr || `oxfmt: exit ${code}`);
 }
 
 /** 引数から、ファイルごとの整形の関数 (対象でなければ undefined) を返すものを作る。
- * 整形の関数は、整形しないファイル (.prettierignore など) に undefined を返す。 */
+ * 整形の関数は、整形しないファイル (画像など) に undefined を返す。 */
 function formatters(args) {
 	const rules = [];
 	for (let i = 0; i < args.length; i += 2) {
@@ -182,14 +185,13 @@ function formatters(args) {
 			const { value: edition, targets } = parseSpec(args[i + 1], () => ['.']);
 			rules.push({
 				matches: (file) => file.endsWith('.rs') && isUnder(file, targets),
-				format: (_, blob) => rustfmt(edition, decode(blob))
+				format: (_, blob) => rustfmt(edition, blob)
 			});
-		} else if (args[i] === '--prettier') {
+		} else if (args[i] === '--oxfmt') {
 			const { value: folder, targets } = parseSpec(args[i + 1], (value) => [value]);
-			let prettier;
 			rules.push({
 				matches: (file) => !file.endsWith('.rs') && isUnder(file, targets),
-				format: (file, blob) => (prettier ??= loadPrettier(folder))(file, blob)
+				format: (file, blob) => oxfmt(folder, file, blob)
 			});
 		} else {
 			throw new Error(`知らない引数です: ${args[i]}`);
@@ -221,8 +223,8 @@ async function preCommit(args) {
 	await runAll(entries, async (entry) => {
 		try {
 			const result = await entry.format(entry.path, entry.blob);
-			if (result === undefined || entry.blob.equals(Buffer.from(result))) return;
-			if (!result) throw new Error('整形した結果が空です');
+			if (result === undefined || entry.blob.equals(result)) return;
+			if (result.length === 0) throw new Error('整形した結果が空です');
 			const to = git(['hash-object', '-w', '--stdin'], result).toString().trim();
 			formatted.push({ path: entry.path, mode: entry.mode, from: entry.from, to });
 		} catch (error) {

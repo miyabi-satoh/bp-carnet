@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # just ci が読む .md は frontend の中のもの (mdsvex で画面にする規約類・使い方と、prettier の整形の検査) だけなので、
+      # just ci が読む .md は frontend の中のもの (mdsvex で画面にする規約類・使い方と、oxfmt の整形の検査) だけなので、
       # それ以外の .md だけが変わったなら just ci の結果は変わらない。
       - uses: dorny/paths-filter@v4
         id: filter

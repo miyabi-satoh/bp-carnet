@@ -39,6 +39,9 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+        # 上げると整形の結果が変わって CI が止まることがあるので、ほかの依存を巻き込まないよう別の PR にする
+        # (直し方は DEVELOPMENT.md「セットアップ」)
+        exclude-patterns: ["oxfmt"]
     ignore:
       # typescript-eslint 8系は TS 7.0 を明示的に拒否する (起動時にエラー終了し `just lint` が
       # 通らない)。TS >=7.1 の対応は typescript-eslint#10940 で追跡中のため、それまで
