@@ -318,12 +318,25 @@
 		resultPulse = String(pulseFromReading(value.pulse) ?? '');
 	}
 
+	/** 「読み取り」を押した後、同意しているかの取得を待っている。 */
+	let checkingConsent = $state(false);
+
 	/** 「読み取り」。まだ同意していなければ、送る前に同意を求める (docs/ocr.md)。 */
 	async function requestOcr() {
 		// ページを開いてすぐ押すと、状態の取得が間に合っていない。同意済みの人に聞き直さないよう、待って決める。
+		// 待つ間にもう一度押されても、2回送らない (読み取りの枠を2回分使うため)。
+		if (checkingConsent) return;
 		if (consented === null) {
-			const status = await fetchOcrStatus();
-			if (consented === null) ocrStatus.setConsented(status.consented);
+			const isLatest = ocrRequest.begin();
+			checkingConsent = true;
+			try {
+				const status = await fetchOcrStatus();
+				if (consented === null) ocrStatus.setConsented(status.consented);
+			} finally {
+				checkingConsent = false;
+			}
+			// 待つ間に写真を選び直した・ページを離れたら、押していない写真を送らない。
+			if (!isLatest()) return;
 		}
 		if (consented) {
 			void runOcr();
@@ -711,9 +724,14 @@
 				{#if stage === 'confirm'}
 					<!-- 誤って選んだ写真で読み取りの枠を使わないよう、押すまで読み取らない。 -->
 					{@render retakeButton(false)}
-					<Button type="button" class={['flex-1', FOOTER_PRIMARY_CLASS]} onclick={requestOcr}>
+					<LoadingButton
+						type="button"
+						class={['flex-1', FOOTER_PRIMARY_CLASS]}
+						loading={checkingConsent}
+						onclick={requestOcr}
+					>
 						{m.photo_page_read_button()}
-					</Button>
+					</LoadingButton>
 				{:else if reading}
 					{@render retakeButton(false)}
 					<LoadingButton
