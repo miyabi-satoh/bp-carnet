@@ -64,7 +64,11 @@ describe('「読み取り」', () => {
 		const screen = await render(TooltipHost, { component: PhotoPage });
 
 		// 1回目の押下が画面に反映される前の2回目 (素早い二度押し) も確かめるため、続けて押す。
-		const readButton = screen.getByRole('button', { name: m.photo_page_read_button() });
+		// 待つ間は、ボタンの名前に「読み込み中」が加わる。
+		const readButton = screen.getByRole('button', {
+			name: m.photo_page_read_button(),
+			exact: false
+		});
 		await expect.element(readButton).toBeVisible();
 		const element = readButton.element() as HTMLButtonElement;
 		element.click();
