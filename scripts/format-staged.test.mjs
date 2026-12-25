@@ -296,6 +296,30 @@ for (const runner of ['git', 'lefthook']) {
 			assert.equal(repo.read('web/a.ts'), "const a = 'x';\r\n\r\nf();\r\n\r\nh();\r\n");
 		});
 
+		test('git add -N をしただけのファイルを、コミットに入れない', async (t) => {
+			const repo = await Repo.create(t, runner);
+			repo.write('later.rs', 'fn l(){}\n');
+			await repo.git('add', '-N', 'later.rs');
+			repo.edit('main.rs', 'fn a() {}', 'fn a(){}\nfn d(){}');
+			await repo.git('add', 'main.rs');
+			await repo.git('commit', '-qm', 'x');
+			assert.equal(await repo.git('ls-tree', '--name-only', 'HEAD', 'later.rs'), '');
+			assert.equal(repo.read('later.rs'), 'fn l(){}\n');
+			assert.equal(await repo.status(), ' A later.rs\n');
+		});
+
+		// Windows のファイルには実行権限が無い
+		const noModes = process.platform === 'win32' && 'Windows';
+		test('ステージしていない実行権限の変更を残す', { skip: noModes }, async (t) => {
+			const repo = await Repo.create(t, runner);
+			repo.edit('main.rs', 'fn a() {}', 'fn a(){}\nfn d(){}');
+			await repo.git('add', 'main.rs');
+			chmodSync(path.join(repo.dir, 'main.rs'), 0o755);
+			await repo.git('commit', '-qm', 'x');
+			assert.equal(repo.read('main.rs'), await repo.committed('main.rs'));
+			assert.match(await repo.git('diff', 'main.rs'), /^old mode 100644\nnew mode 100755$/m);
+		});
+
 		test('最初のコミットでも整形する', async (t) => {
 			const repo = await Repo.create(t, runner);
 			await repo.git('switch', '-q', '--orphan', 'fresh');

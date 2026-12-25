@@ -69,10 +69,20 @@ function updateIndex(entries) {
 	git(['update-index', '-z', '--index-info'], info);
 }
 
-/** `tree` から変わった (増えた) ファイルの、ステージした内容。シンボリックリンクとサブモジュールは除く。 */
+/** `tree` から変わった (増えた) ファイルの、ステージした内容。シンボリックリンクとサブモジュールは除く。
+ * `git add -N` をしただけのファイルは、内容をステージしていないので含めない。 */
 function stagedAgainst(tree) {
 	const fields = records(
-		git(['diff-index', '--cached', '--raw', '-z', '--no-renames', '--diff-filter=AM', tree])
+		git([
+			'diff-index',
+			'--cached',
+			'--ita-invisible-in-index',
+			'--raw',
+			'-z',
+			'--no-renames',
+			'--diff-filter=AM',
+			tree
+		])
 	);
 	const entries = [];
 	for (let i = 0; i < fields.length; i += 2) {
@@ -243,16 +253,18 @@ function syncWorktreeFile({ path: file, from, to }) {
 	if (!lstatSync(target, { throwIfNoEntry: false })?.isFile()) return;
 	const current = git(['hash-object', '--', file]).toString().trim();
 	if (current === to) return;
+	// 改行などを、作業フォルダに出すときの形にする
+	const checkedOut = (oid) => git(['cat-file', '--filters', `--path=${file}`, oid]);
 	if (current === from) {
-		git(['checkout-index', '-f', '-u', '--', file]);
+		// checkout-index で出し直すと、ステージしていない実行権限の変更が消えるので、中身だけを書く
+		writeFileSync(target, checkedOut(to));
 		return;
 	}
 	const temp = mkdtempSync(path.join(tmpdir(), 'format-staged-'));
 	try {
-		// 改行などを、作業フォルダに出すときの形にして比べる
 		const [fromFile, toFile] = [from, to].map((oid) => {
 			const name = path.join(temp, oid);
-			writeFileSync(name, git(['cat-file', '--filters', `--path=${file}`, oid]));
+			writeFileSync(name, checkedOut(oid));
 			return name;
 		});
 		const merged = spawnSync('git', ['merge-file', '-p', '-q', target, fromFile, toFile], {

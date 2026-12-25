@@ -38,6 +38,7 @@ just hooks-install   # フックをセットアップ (clone したときに1回
 
 - 整形するのは、コミットに入るファイルのうち、ステージした内容だけ (`scripts/format-staged.mjs`)。ステージしていない変更は、コミットに入れず、作業フォルダに残す。
 - 整形できないファイル (構文の誤り、`pnpm install` をしていない worktree など) は、知らせて、そのままコミットする。
+- `git add -N` をしただけのファイルと、一部だけをステージしたファイルが両方あると、lefthook がコミットを止める (evilmartians/lefthook #1561。変更は失われない)。`git add -N` のファイルを `git add` するか `git reset -- <ファイル>` で外して、コミットし直す。
 - rebase や、衝突なしのマージでは整形しない。崩れは push の前と CI の検査が止めるので、`just fmt` で整形してコミットする。
 
 ## 開発
