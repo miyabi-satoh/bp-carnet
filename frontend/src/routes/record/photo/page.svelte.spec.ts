@@ -1,5 +1,6 @@
 // 写真で記録の画面のうち、応答の順番を決めないと通せない動き。画面を通した流れは E2E (photo.e2e.ts)。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 
@@ -57,27 +58,54 @@ beforeEach(() => {
 	});
 });
 
-describe('「読み取り」', () => {
-	it('同意しているかの取得を待つ間に2回押しても、写真を1回だけ送る', async () => {
-		const { promise, resolve: finishStatus } = Promise.withResolvers<OcrStatus>();
-		vi.mocked(fetchOcrStatus).mockReturnValue(promise);
-		const screen = await render(TooltipHost, { component: PhotoPage });
+/** 同意しているかの取得を待たせたまま画面を開く。`finishStatus` で、同意済みと答える。 */
+async function openWithPendingStatus() {
+	const { promise, resolve } = Promise.withResolvers<OcrStatus>();
+	vi.mocked(fetchOcrStatus).mockReturnValue(promise);
+	const screen = await render(TooltipHost, { component: PhotoPage });
+	// 待つ間は、ボタンの名前に「読み込み中」が加わる。
+	const readButton = screen.getByRole('button', {
+		name: m.photo_page_read_button(),
+		exact: false
+	});
+	await expect.element(readButton).toBeVisible();
+	return { screen, readButton, finishStatus: () => resolve(CONSENTED) };
+}
+
+describe('同意しているかの取得を待つ間の「読み取り」', () => {
+	it('2回押しても、写真を1回だけ送る', async () => {
+		const { screen, readButton, finishStatus } = await openWithPendingStatus();
 
 		// 1回目の押下が画面に反映される前の2回目 (素早い二度押し) も確かめるため、続けて押す。
-		// 待つ間は、ボタンの名前に「読み込み中」が加わる。
-		const readButton = screen.getByRole('button', {
-			name: m.photo_page_read_button(),
-			exact: false
-		});
-		await expect.element(readButton).toBeVisible();
 		const element = readButton.element() as HTMLButtonElement;
 		element.click();
 		element.click();
 		await expect.element(readButton).toBeDisabled();
 		expect(extractFromPhoto).not.toHaveBeenCalled();
 
-		finishStatus(CONSENTED);
+		finishStatus();
 		await expect.element(screen.getByText('read failed')).toBeVisible();
 		expect(extractFromPhoto).toHaveBeenCalledOnce();
+	});
+
+	it('待つ間に写真を選び直したら、もう一度押すまで送らない', async () => {
+		const { screen, readButton, finishStatus } = await openWithPendingStatus();
+		await readButton.click();
+		await expect.element(readButton).toBeDisabled();
+
+		const another = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'another.jpg', {
+			type: 'image/jpeg'
+		});
+		const input = screen.container.querySelector<HTMLInputElement>('input[type="file"]');
+		if (!input) throw new Error('ファイルの入力欄が無い');
+		await userEvent.upload(input, another);
+		finishStatus();
+		await expect.element(readButton).toBeEnabled();
+		expect(extractFromPhoto).not.toHaveBeenCalled();
+
+		await readButton.click();
+		await expect.element(screen.getByText('read failed')).toBeVisible();
+		expect(extractFromPhoto).toHaveBeenCalledOnce();
+		expect(vi.mocked(extractFromPhoto).mock.calls[0][0].name).toBe('another.jpg');
 	});
 });

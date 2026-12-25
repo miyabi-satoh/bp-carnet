@@ -327,6 +327,7 @@
 		// 待つ間にもう一度押されても、2回送らない (読み取りの枠を2回分使うため)。
 		if (checkingConsent) return;
 		if (consented === null) {
+			const isLatest = ocrRequest.begin();
 			checkingConsent = true;
 			try {
 				const status = await fetchOcrStatus();
@@ -334,6 +335,8 @@
 			} finally {
 				checkingConsent = false;
 			}
+			// 待つ間に写真を選び直した・ページを離れたら、押していない写真を送らない。
+			if (!isLatest()) return;
 		}
 		if (consented) {
 			void runOcr();
