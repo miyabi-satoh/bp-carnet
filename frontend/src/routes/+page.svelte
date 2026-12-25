@@ -7,11 +7,11 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { userTimeZone } from '#lib/auth.js';
 	import {
-		formatDateOnly,
 		localToday,
 		parseLocalDate,
 		periodCovering,
 		periodFor,
+		periodRange,
 		periodToShow
 	} from '#lib/period.js';
 	import { takeImportResult } from '#lib/import-step.js';
@@ -179,15 +179,11 @@
 			// 分からないため)。
 			const imported = takeImportResult();
 			await loadLatestDate();
-			if (imported) {
-				const period = periodCovering(imported.from, imported.to, today);
-				recordsView.from = period.from;
-				recordsView.to = period.to;
-			} else {
-				const initialPeriod = periodFor('week', latestDate ?? today, today);
-				recordsView.from = formatDateOnly(initialPeriod.from);
-				recordsView.to = formatDateOnly(initialPeriod.to);
-			}
+			const initialRange = imported
+				? periodCovering(imported.from, imported.to, today)
+				: periodRange(periodFor('week', latestDate ?? today, today));
+			recordsView.from = initialRange.from;
+			recordsView.to = initialRange.to;
 			initialPeriodSet = true;
 			periodReady = true;
 		}

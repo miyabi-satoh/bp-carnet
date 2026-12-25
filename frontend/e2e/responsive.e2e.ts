@@ -1,8 +1,8 @@
 // 主要な画面が、スマホの幅 (既定の Pixel 7) と PC の幅の両方で崩れないこと。
 // 横スクロールが出ず、主要な操作が見えて押せるかを見る。記録を作るため、ログイン後の画面は使い捨てユーザーで流す。
 import type { Page } from '@playwright/test';
-import { createRecordsByApi, fetchTimeZone, threeDaysOfMorningAndEvening } from './api-helpers';
-import { addDays, startOfWeek, todayIn } from './date-helpers';
+import { createRecordsByApi, fetchToday, threeDaysOfMorningAndEvening } from './api-helpers';
+import { addDays, startOfWeek } from './date-helpers';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { ja, settledBox } from './helpers';
 import { HomePage } from './pages/home-page';
@@ -57,7 +57,7 @@ for (const { name, wide, use } of LAYOUTS) {
 			throwawayUser: user
 		}) => {
 			// 明日以降の日付は登録できないので、前の週に置く。画面はその週から始まる。
-			const weekStart = startOfWeek(todayIn(await fetchTimeZone(page.request)));
+			const weekStart = startOfWeek(await fetchToday(page.request));
 			await createRecordsByApi(page.request, threeDaysOfMorningAndEvening(addDays(weekStart, -7)));
 
 			const home = new HomePage(page);

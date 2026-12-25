@@ -46,6 +46,7 @@ fn same_site(provider: Provider, secure: bool) -> SameSite {
         _ => SameSite::Lax,
     }
 }
+
 const COOKIE_TTL: Duration = Duration::seconds(600);
 
 /// `state`・`code_verifier` などを1つの Cookie 値に詰める。どれも URL-safe base64 か英数字

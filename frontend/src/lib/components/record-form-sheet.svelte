@@ -96,7 +96,7 @@
 	});
 
 	/** シートを閉じ、開いたときに積んだ履歴を戻す。 */
-	export function close() {
+	function close() {
 		overlay.close();
 	}
 

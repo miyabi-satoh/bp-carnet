@@ -20,6 +20,7 @@
 	}: Props = $props();
 
 	let visible = $state(false);
+	const label = $derived(visible ? m.password_input_hide_label() : m.password_input_show_label());
 </script>
 
 <!-- ADR: 表示切り替えボタンは入力欄の右端に重ねる。InputGroup のように入力欄とボタンを
@@ -29,8 +30,8 @@
 	<!-- 入力欄の枠線に重ならないよう、ボタンは枠の内側に収める。ホバーで地を塗ると、入力欄の右端だけ色が
 	     変わって見えるため塗らない。 -->
 	<WithTooltip
-		label={visible ? m.password_input_hide_label() : m.password_input_show_label()}
-		aria-label={visible ? m.password_input_hide_label() : m.password_input_show_label()}
+		{label}
+		aria-label={label}
 		aria-pressed={visible}
 		onclick={() => (visible = !visible)}
 	>

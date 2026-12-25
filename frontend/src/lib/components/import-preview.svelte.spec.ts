@@ -9,7 +9,7 @@ vi.mock('#lib/import.js', async (importOriginal) => ({
 }));
 import { fetchExistingEntries } from '#lib/import.js';
 import ImportPreview from './import-preview.svelte';
-import TooltipHost from './tooltip-provider.test-harness.svelte';
+import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
 const ROW: ImportRow = {
 	keep: true,

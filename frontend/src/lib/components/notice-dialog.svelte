@@ -55,7 +55,7 @@
 			{/if}
 			{#if helpSlug}
 				<a href={resolve('/help/[slug]', { slug: helpSlug })} class={LINK_CLASS}>
-					{m.notice_help_link()}
+					{m.notice_dialog_help_link()}
 				</a>
 			{/if}
 		</AlertDialog.Header>

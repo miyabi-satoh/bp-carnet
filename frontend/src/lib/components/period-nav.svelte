@@ -10,6 +10,7 @@
 		localToday,
 		parseLocalDate,
 		periodFor,
+		periodRange,
 		shiftAnchor,
 		splitPeriodLabel,
 		type Period
@@ -130,8 +131,7 @@
 
 	/** 計算した期間を入力欄に反映する。 */
 	function applyPeriod(period: Period) {
-		filterFromDate = formatDateOnly(period.from);
-		filterToDate = formatDateOnly(period.to);
+		({ from: filterFromDate, to: filterToDate } = periodRange(period));
 	}
 
 	/** 「絞り込み」ボタン押下時。手動指定した範囲は週/月の境界と一致しているとは限らないため、

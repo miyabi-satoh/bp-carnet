@@ -6,17 +6,13 @@
 // 記録され、気づける」状態を保つためのもの。ROUTE_STATUS に無いルートが増えたら
 // 検査を落とし、分類を追記するよう促す。
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT } from './repo-paths.ts';
+import { FRONTEND_DIR, requireSpecSrcDir } from './repo-paths.ts';
+import { printViolations } from './src-files.ts';
 
-const routesDir = join(REPO_ROOT, 'frontend/src/routes');
-const specDir = process.env.SPEC_SRC_DIR;
-if (!specDir) {
-	throw new Error(
-		'SPEC_SRC_DIR (仕様書の原稿のフォルダ) を指定してください (`just spec-coverage <dir>`)'
-	);
-}
+const routesDir = join(FRONTEND_DIR, 'src/routes');
+const specDir = requireSpecSrcDir('spec-coverage');
 
 type RouteStatus =
 	| { documented: string /* 仕様書のフォルダの中のファイル名 */ }
@@ -74,36 +70,29 @@ const stale = [...knownRoutes].filter((route) => !actualRoutes.has(route)).sort(
 // (`{id}`/`[id]`/`<slug>` 等) までは追わない。過検知の方が実害が大きいため)。
 const brokenReferences = Object.entries(ROUTE_STATUS)
 	.filter((entry): entry is [string, { documented: string }] => 'documented' in entry[1])
-	.filter(([, status]) => {
-		try {
-			readFileSync(join(specDir, status.documented));
-			return false;
-		} catch {
-			return true;
-		}
-	});
+	.filter(([, status]) => !existsSync(join(specDir, status.documented)));
 
 let ok = true;
 
 if (missing.length > 0) {
 	ok = false;
-	console.error(
-		'ROUTE_STATUS に無いルートがあります (check-spec-coverage.ts に分類を追記してください):'
+	printViolations(
+		'ROUTE_STATUS に無いルートがあります (check-spec-coverage.ts に分類を追記してください):',
+		missing
 	);
-	for (const route of missing) console.error(`  ${route}`);
 }
 
 if (stale.length > 0) {
 	ok = false;
-	console.error('ROUTE_STATUS にあるが、もう存在しないルートです (削除してください):');
-	for (const route of stale) console.error(`  ${route}`);
+	printViolations('ROUTE_STATUS にあるが、もう存在しないルートです (削除してください):', stale);
 }
 
 if (brokenReferences.length > 0) {
 	ok = false;
-	console.error('documented として申告されたファイルが仕様書のフォルダにありません:');
-	for (const [route, status] of brokenReferences)
-		console.error(`  ${route} -> ${status.documented}`);
+	printViolations(
+		'documented として申告されたファイルが仕様書のフォルダにありません:',
+		brokenReferences.map(([route, status]) => `${route} -> ${status.documented}`)
+	);
 }
 
 if (!ok) process.exit(1);

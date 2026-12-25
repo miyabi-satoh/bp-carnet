@@ -73,18 +73,12 @@ async fn start_apple_mock(claims: Value) -> AppleMock {
                 let token_requests = token_requests.clone();
                 async move {
                     let now = jiff::Timestamp::now().as_second();
-                    let mut claims = claims
-                        .lock()
-                        .expect("mutex lock should not be poisoned")
-                        .clone();
+                    let mut claims = lock(&claims).clone();
                     claims["aud"] = json!(body["client_id"]);
                     claims["iat"] = json!(now);
                     claims["exp"] = json!(now + 600);
                     let id_token = unsigned_jwt(&claims);
-                    token_requests
-                        .lock()
-                        .expect("mutex lock should not be poisoned")
-                        .push(body);
+                    lock(&token_requests).push(body);
                     Json(json!({
                         "access_token": "apple-access-token",
                         "token_type": "bearer",
@@ -100,10 +94,7 @@ async fn start_apple_mock(claims: Value) -> AppleMock {
             post_route(move |Form(body): Form<HashMap<String, String>>| {
                 let revoke_requests = revoke_requests.clone();
                 async move {
-                    revoke_requests
-                        .lock()
-                        .expect("mutex lock should not be poisoned")
-                        .push(body);
+                    lock(&revoke_requests).push(body);
                     StatusCode::OK
                 }
             }),
@@ -154,23 +145,17 @@ fn apple_client_secret_claims(request: &HashMap<String, String>) -> Value {
 /// ウェブのログインを始め、`state` と `nonce` と state Cookie を返す。モックの ID トークンの
 /// `nonce` をこのログインのものにする。
 async fn start_apple_web_login(app: &Router, mock: &AppleMock) -> (String, String, String) {
-    let response = send(app, get("/api/v1/auth/apple/login", None)).await;
-    assert_eq!(response.status(), StatusCode::SEE_OTHER);
-    let location = location_header(&response);
-    let state = query_param(&location, "state");
-    let nonce = query_param(&location, "nonce");
-    mock.claims
-        .lock()
-        .expect("mutex lock should not be poisoned")["nonce"] = json!(nonce);
-    (state, nonce, cookie_pair(&response, "apple_oauth_state"))
+    let started = start_login_flow(app, LoginProvider::Apple, "").await;
+    let state = query_param(&started.location, "state");
+    let nonce = query_param(&started.location, "nonce");
+    lock(&mock.claims)["nonce"] = json!(nonce);
+    (state, nonce, started.state_cookie)
 }
 
 /// アプリのログインの `nonce` を受け取り、モックの ID トークンの `nonce` をそれにする。
 async fn start_apple_app_login(app: &Router, mock: &AppleMock) -> String {
     let nonce = app_login_nonce(app).await;
-    mock.claims
-        .lock()
-        .expect("mutex lock should not be poisoned")["nonce"] = json!(nonce);
+    lock(&mock.claims)["nonce"] = json!(nonce);
     nonce
 }
 
@@ -271,11 +256,7 @@ async fn apple_callback_creates_a_user_with_the_name_from_the_first_authorizatio
         Some("佐藤 太郎")
     );
 
-    let token_request = mock
-        .token_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")[0]
-        .clone();
+    let token_request = lock(&mock.token_requests)[0].clone();
     assert_eq!(token_request["code"], "apple-code");
     assert_eq!(token_request["client_id"], APPLE_SERVICE_ID);
     assert_eq!(
@@ -320,24 +301,15 @@ async fn apple_callback_rejects_what_does_not_belong_to_this_login(pool: SqliteP
     let (_, _, cookie) = start_apple_web_login(&app, &mock).await;
     let response = apple_callback(&app, &cookie, "code=c&state=forged").await;
     assert_eq!(location_header(&response), "/login?oauthError=apple_failed");
-    assert!(
-        mock.token_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .is_empty()
-    );
+    assert!(lock(&mock.token_requests).is_empty());
 
     let (state, _, cookie) = start_apple_web_login(&app, &mock).await;
-    mock.claims
-        .lock()
-        .expect("mutex lock should not be poisoned")["nonce"] = json!("other");
+    lock(&mock.claims)["nonce"] = json!("other");
     let response = apple_callback(&app, &cookie, &format!("code=c&state={state}")).await;
     assert_eq!(location_header(&response), "/login?oauthError=apple_failed");
 
     let (state, _, cookie) = start_apple_web_login(&app, &mock).await;
-    mock.claims
-        .lock()
-        .expect("mutex lock should not be poisoned")["email_verified"] = json!(false);
+    lock(&mock.claims)["email_verified"] = json!(false);
     let response = apple_callback(&app, &cookie, &format!("code=c&state={state}")).await;
     assert_eq!(location_header(&response), "/login?oauthError=apple_failed");
 
@@ -380,11 +352,7 @@ async fn app_apple_login_exchanges_the_code_for_the_bundle_id(pool: SqlitePool) 
         Some("山田 花子")
     );
 
-    let token_request = mock
-        .token_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")[0]
-        .clone();
+    let token_request = lock(&mock.token_requests)[0].clone();
     assert_eq!(token_request["client_id"], APPLE_BUNDLE_ID);
     assert!(!token_request.contains_key("redirect_uri"));
     assert_eq!(
@@ -427,11 +395,7 @@ async fn unlink_revokes_the_apple_token_with_the_client_that_issued_it(pool: Sql
     .await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
 
-    let revoke_requests = mock
-        .revoke_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .clone();
+    let revoke_requests = lock(&mock.revoke_requests).clone();
     assert_eq!(revoke_requests.len(), 1);
     assert_eq!(revoke_requests[0]["client_id"], APPLE_BUNDLE_ID);
     assert_eq!(revoke_requests[0]["token"], APPLE_REFRESH_TOKEN);
@@ -467,110 +431,8 @@ async fn purge_revokes_the_apple_token_before_deleting(pool: SqlitePool) {
     .expect("物理削除できるはず");
 
     assert_eq!(deleted, 1);
-    let revoke_requests = mock
-        .revoke_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .clone();
+    let revoke_requests = lock(&mock.revoke_requests).clone();
     assert_eq!(revoke_requests.len(), 1);
     assert_eq!(revoke_requests[0]["client_id"], APPLE_SERVICE_ID);
     assert_eq!(revoke_requests[0]["token"], APPLE_REFRESH_TOKEN);
-}
-
-/// ウェブとアプリの両方でログインした人は、リフレッシュトークンで取り消せなければ (期限切れ等)、
-/// アプリで受け取ったアクセストークンで取り消す。ウェブでログインし直しても、アクセストークンは残る。
-#[sqlx::test]
-async fn purge_falls_back_to_the_app_access_token(pool: SqlitePool) {
-    let mock = start_line_mock(line_id_token("U1", Some("leaving@example.com"))).await;
-    let app = test_app_with_line_login(pool.clone(), &mock).await;
-    let nonce = app_login_nonce(&app).await;
-    assert_eq!(
-        app_line_login_response(&app, &nonce).await.status(),
-        StatusCode::OK
-    );
-    run_login_flow(&app, LoginProvider::Line).await;
-    assert!(
-        identity_tokens(&pool, LoginProvider::Line, "U1")
-            .await
-            .refresh_token
-            .is_some()
-    );
-    assert!(
-        identity_tokens(&pool, LoginProvider::Line, "U1")
-            .await
-            .access_token
-            .is_some()
-    );
-    set_deletion_scheduled(
-        &pool,
-        "leaving@example.com",
-        "2000-01-01T00:00:00.000Z",
-        "user",
-    )
-    .await;
-    *mock
-        .refresh_status
-        .lock()
-        .expect("mutex lock should not be poisoned") = StatusCode::BAD_REQUEST;
-
-    let deleted = purge_with_line(&pool, &mock).await;
-
-    assert_eq!(deleted, 1);
-    let token_requests = mock
-        .token_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .clone();
-    assert_eq!(
-        token_requests.last().expect("refresh should be tried")["grant_type"],
-        "refresh_token"
-    );
-    assert_eq!(
-        *mock
-            .deauthorize_requests
-            .lock()
-            .expect("mutex lock should not be poisoned"),
-        [(
-            "Bearer channel-access-token".to_string(),
-            json!({ "userAccessToken": LINE_APP_ACCESS_TOKEN })
-        )]
-    );
-}
-
-/// アプリからの申し込みでは、リンクに `app=1` を付けて、リンクの先 (ブラウザ) で
-/// アプリに戻るよう案内させる。登録済みなら、ブラウザのログイン画面へのリンクを送らない。
-#[sqlx::test]
-async fn mail_links_requested_from_the_app_are_marked(pool: SqlitePool) {
-    insert_user(&pool, "kyoko@example.com", "password").await;
-    let (app, sent) = test_app_with_mail(pool).await;
-
-    for (path, email) in [
-        ("/api/v1/auth/signup", "new@example.com"),
-        ("/api/v1/auth/signup", "kyoko@example.com"),
-        ("/api/v1/auth/password-reset", "kyoko@example.com"),
-    ] {
-        let response = send(
-            &app,
-            app_request(Method::POST, path, None, Some(json!({ "email": email }))),
-        )
-        .await;
-        assert_eq!(response.status(), StatusCode::NO_CONTENT, "{path}");
-    }
-
-    let mails = wait_for_mails(&sent, 3).await;
-    let body_of = |needle: &str| {
-        mails
-            .iter()
-            .find(|mail| mail.body.contains(needle))
-            .unwrap_or_else(|| panic!("{needle} のメールが届くはず: {mails:?}"))
-            .body
-            .clone()
-    };
-    let verify = body_of("/verify-email?token=");
-    assert!(verify.contains("&app=1"), "{verify}");
-    let reset = body_of("/reset-password?token=");
-    assert!(reset.contains("&app=1"), "{reset}");
-    let registered = body_of("既に登録されています");
-    assert!(registered.contains("アプリに戻って"), "{registered}");
-    assert!(!registered.contains("/login"), "{registered}");
 }

@@ -337,6 +337,11 @@ export type Period = {
 	isCurrent: boolean;
 };
 
+/** 期間の両端の日付 (YYYY-MM-DD)。 */
+export function periodRange(period: Period): { from: string; to: string } {
+	return { from: formatDateOnly(period.from), to: formatDateOnly(period.to) };
+}
+
 /** `anchor` を含む週/月の期間 (開始日・終了日・表示ラベル・`today` を含むかどうか) を計算する。
  * `today` は個人設定のタイムゾーンでの今日 (`localToday`)。 */
 export function periodFor(mode: 'week' | 'month', anchor: Date, today: Date): Period {
@@ -384,7 +389,8 @@ export function detectPeriodMode(
 	const start = parseLocalDate(from);
 	for (const mode of ['week', 'month'] as const) {
 		const period = periodFor(mode, start, today);
-		if (formatDateOnly(period.from) === from && formatDateOnly(period.to) === to) {
+		const range = periodRange(period);
+		if (range.from === from && range.to === to) {
 			return { mode, anchor: period.isCurrent ? today : start };
 		}
 	}
@@ -398,10 +404,8 @@ export function periodCovering(
 	today: Date
 ): { from: string; to: string } {
 	for (const mode of ['week', 'month'] as const) {
-		const period = periodFor(mode, parseLocalDate(from), today);
-		if (to <= formatDateOnly(period.to)) {
-			return { from: formatDateOnly(period.from), to: formatDateOnly(period.to) };
-		}
+		const range = periodRange(periodFor(mode, parseLocalDate(from), today));
+		if (to <= range.to) return range;
 	}
 	return { from, to };
 }
@@ -417,6 +421,5 @@ export function periodToShow(
 ): { from: string; to: string } | null {
 	if ((!from || from <= date) && (!to || date <= to)) return null;
 	const mode = detectPeriodMode(from, to, today)?.mode ?? 'week';
-	const period = periodFor(mode, parseLocalDate(date), today);
-	return { from: formatDateOnly(period.from), to: formatDateOnly(period.to) };
+	return periodRange(periodFor(mode, parseLocalDate(date), today));
 }

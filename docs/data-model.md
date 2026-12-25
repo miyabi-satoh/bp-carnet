@@ -42,8 +42,8 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
 - `session_generation`: パスワードの変更などで増やす。保存した世代とずれたセッション・`app_tokens` は無効 (→ docs/authentication.md)。
 - `email_verified = 0` のアカウントは、確認のリンクの期限が切れると消す (`signup::purge_expired_unverified`)。
 - 削除の予約
-  - `deletion_scheduled_at` が NULL でなければ削除の猶予期間中。予約から30日後 (`account::DELETION_GRACE_DAYS`) を入れ、過ぎたら定期タスクが行ごと消す。
-  - `deletion_origin` は予約の起点 (`user` / `admin` / `inactive`)。本人と自動退会が起点の予約は、本人のログイン・アクセスで取り消す。管理者が起点の予約は、管理者だけが取り消す。
+  - `deletion_scheduled_at` が NULL でなければ削除の猶予期間中。予約から30日後 (`account::DELETION_GRACE_DAYS`) を入れ、過ぎたら定期処理が行ごと消す。
+  - `deletion_origin` は予約の起点 (`user` / `admin` / `inactive`)。本人が起点の予約は本人のログインで取り消し、自動退会が起点の予約はログインに加えてセッションでの操作でも取り消す。管理者が起点の予約は、管理者だけが取り消す。
   - `last_seen_at` は最終アクセス。NULL は `created_at` として扱う。`inactivity_notice_days` は最後に送った自動退会の予告 (30 / 7 / 1)。
 - 個人設定
   - `timezone` は IANA のタイムゾーン名。記録の日付の区切り・朝/夜の判定・CSV の日時に使う。`timezone_auto = 1` の間はブラウザのタイムゾーンで更新する。
@@ -100,12 +100,12 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
   - 決済の識別子は `stripe_checkout_session_id` か `apple_transaction_id` のどちらか一方だけ (CHECK)。`apple_*` の列はアプリ内課金の行だけが持つ。
   - `revoked_milli_yen` が NULL でなければ、返金などで取り消した購入。
   - `domestic` は買い手が国内か。分からなければ NULL。
-  - ユーザーを消すと `user_id` が NULL になり、トリガー `ocr_quota_grants_clear_orphaned_remaining` が残りを 0 にする。持ち主のない行は、保存期間を過ぎると定期タスクが消す。
+  - ユーザーを消すと `user_id` が NULL になり、トリガー `ocr_quota_grants_clear_orphaned_remaining` が残りを 0 にする。持ち主のない行は、保存期間を過ぎると定期処理が消す。
 - `ocr_usage_records`: 読み取りで枠を使うたびに1行。
   - `kind` は `paid` (買った枠) / `sandbox` (Apple の Sandbox で買った枠) / `free` (無料の枠)。
   - `grant_id` は減らした購入の行。購入の行より長く残ることがあるので外部キーにしない。`domestic` は購入の行からコピーする。
   - `used_milli_yen` は使った量、`sales_milli_yen` はそれを売値に直した額 (`paid` だけ。ほかは 0)。
-  - ユーザーの列は持たない。保存期間を過ぎた行は定期タスクが消す。
+  - ユーザーの列は持たない。保存期間を過ぎた行は定期処理が消す。
 
 ### `stripe_webhook_events`
 

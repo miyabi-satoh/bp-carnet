@@ -123,11 +123,11 @@ fn check_link_request(path: &str, token: &str) -> Request<Body> {
 }
 
 /// リンクがまだ使えるかを尋ねた応答のステータスとエラーコード。
-async fn check_link(app: &Router, path: &str, token: &str) -> (StatusCode, serde_json::Value) {
+async fn check_link(app: &Router, path: &str, token: &str) -> (StatusCode, Value) {
     let response = send(app, check_link_request(path, token)).await;
     let status = response.status();
     let code = if status == StatusCode::NO_CONTENT {
-        serde_json::Value::Null
+        Value::Null
     } else {
         json_body(response).await["error"]["code"].clone()
     };
@@ -195,9 +195,7 @@ async fn google_login_takes_over_an_unverified_signup(pool: SqlitePool) {
 /// 確認待ちのアカウントは、パスワードのハッシュが一致しても ID/PW ログインを通さない。
 #[sqlx::test]
 async fn login_rejects_an_unverified_account(pool: SqlitePool) {
-    bp_carnet::signup::register(&pool, "kyoko@example.com", "unusable", "1")
-        .await
-        .expect("受け付けられるはず");
+    register_token(&pool, "kyoko@example.com").await;
     let hash = auth::hash_password("password").expect("ハッシュ化できるはず");
     sqlx::query!(
         "UPDATE users SET password_hash = ?, password_usable = 1 WHERE username = 'kyoko@example.com'",
@@ -215,12 +213,8 @@ async fn login_rejects_an_unverified_account(pool: SqlitePool) {
 
 #[sqlx::test]
 async fn admin_users_exclude_unverified_signups(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    bp_carnet::signup::register(&pool, "pending@example.com", "unusable", "1")
-        .await
-        .expect("受け付けられるはず");
-    let app = test_app(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
+    register_token(&pool, "pending@example.com").await;
 
     let list = send(&app, get("/api/v1/admin/users", Some(&cookie))).await;
 
@@ -236,12 +230,8 @@ async fn admin_users_exclude_unverified_signups(pool: SqlitePool) {
 /// 管理者は、確認待ちのアカウント (一覧に出ない) と同じメールアドレスのユーザーも作れる。
 #[sqlx::test]
 async fn admin_create_user_replaces_an_unverified_signup(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    bp_carnet::signup::register(&pool, "pending@example.com", "unusable", "1")
-        .await
-        .expect("受け付けられるはず");
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
+    register_token(&pool, "pending@example.com").await;
 
     let response = send(
         &app,
@@ -283,13 +273,9 @@ async fn complete_signup_accepts_only_one_of_concurrent_requests(pool: SqlitePoo
 /// 監査ログにも残さない。
 #[sqlx::test]
 async fn admin_operations_are_not_found_for_unverified_signups(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    bp_carnet::signup::register(&pool, "pending@example.com", "unusable", "1")
-        .await
-        .expect("受け付けられるはず");
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
+    register_token(&pool, "pending@example.com").await;
     let pending_id = user_id_of(&pool, "pending@example.com").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let requests = [
         get(&format!("/api/v1/admin/users/{pending_id}"), Some(&cookie)),
@@ -437,9 +423,7 @@ async fn password_reset_sends_nothing_without_an_account(pool: SqlitePool) {
 /// 確認前のアカウントには、再設定のリンクの代わりに確認リンクを送り直す。直後の申し込み直しでは送らない。
 #[sqlx::test]
 async fn password_reset_resends_the_verification_link_to_an_unverified_account(pool: SqlitePool) {
-    bp_carnet::signup::register(&pool, "pending@example.com", "unusable", "1")
-        .await
-        .expect("受け付けられるはず");
+    register_token(&pool, "pending@example.com").await;
     // 確認メールを失くして、送り直せる間隔が過ぎた状態にする。
     sqlx::query!("DELETE FROM email_tokens")
         .execute(&pool)
@@ -547,7 +531,7 @@ async fn providers_report_the_contact_url_and_the_terms_version(pool: SqlitePool
 /// サインアップでは、申し込んだ時点で同意した版と日時を残す。
 #[sqlx::test]
 async fn signup_records_the_terms_agreement(pool: SqlitePool) {
-    let (app, sent) = test_app_with_mail_and_config(pool.clone(), &test_config()).await;
+    let (app, sent) = test_app_with_mail(pool.clone()).await;
 
     let response = send(&app, signup_request("kyoko@example.com")).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
@@ -562,7 +546,7 @@ async fn signup_records_the_terms_agreement(pool: SqlitePool) {
 #[sqlx::test]
 async fn google_first_login_records_the_terms_agreement(pool: SqlitePool) {
     let mock = start_google_mock(google_claims("sub-1", "newuser@example.com", true)).await;
-    let app = test_app_with_google_login_and_config(pool.clone(), &mock, &test_config()).await;
+    let app = test_app_with_google_login(pool.clone(), &mock).await;
 
     let response = run_login_flow(&app, LoginProvider::Google).await;
     assert_eq!(location_header(&response), "/");
@@ -577,7 +561,7 @@ async fn google_first_login_records_the_terms_agreement(pool: SqlitePool) {
 async fn google_login_of_an_existing_account_keeps_the_terms_agreement(pool: SqlitePool) {
     insert_user(&pool, "sakura@example.com", "password").await;
     let mock = start_google_mock(google_claims("sub-1", "sakura@example.com", true)).await;
-    let app = test_app_with_google_login_and_config(pool.clone(), &mock, &test_config()).await;
+    let app = test_app_with_google_login(pool.clone(), &mock).await;
 
     run_login_flow(&app, LoginProvider::Google).await;
 
@@ -585,4 +569,42 @@ async fn google_login_of_an_existing_account_keeps_the_terms_agreement(pool: Sql
         terms_agreement(&pool, "sakura@example.com").await,
         (None, None)
     );
+}
+
+/// アプリからの申し込みでは、リンクに `app=1` を付けて、リンクの先 (ブラウザ) で
+/// アプリに戻るよう案内させる。登録済みなら、ブラウザのログイン画面へのリンクを送らない。
+#[sqlx::test]
+async fn mail_links_requested_from_the_app_are_marked(pool: SqlitePool) {
+    insert_user(&pool, "kyoko@example.com", "password").await;
+    let (app, sent) = test_app_with_mail(pool).await;
+
+    for (path, email) in [
+        ("/api/v1/auth/signup", "new@example.com"),
+        ("/api/v1/auth/signup", "kyoko@example.com"),
+        ("/api/v1/auth/password-reset", "kyoko@example.com"),
+    ] {
+        let response = send(
+            &app,
+            app_request(Method::POST, path, None, Some(json!({ "email": email }))),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::NO_CONTENT, "{path}");
+    }
+
+    let mails = wait_for_mails(&sent, 3).await;
+    let body_of = |needle: &str| {
+        mails
+            .iter()
+            .find(|mail| mail.body.contains(needle))
+            .unwrap_or_else(|| panic!("{needle} のメールが届くはず: {mails:?}"))
+            .body
+            .clone()
+    };
+    let verify = body_of("/verify-email?token=");
+    assert!(verify.contains("&app=1"), "{verify}");
+    let reset = body_of("/reset-password?token=");
+    assert!(reset.contains("&app=1"), "{reset}");
+    let registered = body_of("既に登録されています");
+    assert!(registered.contains("アプリに戻って"), "{registered}");
+    assert!(!registered.contains("/login"), "{registered}");
 }

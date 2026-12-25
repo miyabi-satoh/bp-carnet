@@ -4,6 +4,7 @@
 import { mockAuthProviders } from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { ja } from './helpers';
+import { testOAuthErrors } from './oauth-error-tests';
 import { LoginPage } from './pages/login-page';
 
 test.use({ storageState: NO_LOGIN });
@@ -27,20 +28,12 @@ test('Google を使わない構成では、ボタンを出さない', async ({ p
 	await expect(login.googleButton).toHaveCount(0);
 });
 
-for (const [code, message] of [
-	['google_failed', ja.error_google_failed],
-	['google_disabled', ja.error_google_disabled],
-	['google_account_conflict', ja.error_google_account_conflict]
-] as const) {
-	test(`Google のコールバックが ${code} で戻ったら、ログイン画面で理由を知らせる`, async ({
-		page
-	}) => {
-		await mockAuthProviders(page, { googleEnabled: true });
-		const login = new LoginPage(page);
-		await login.openWithOAuthError(code);
-
-		await expect(login.errorDialog).toContainText(message);
-		// 読み込み直しでまた出ないよう、URL からコードを取り除く。
-		await expect(page).toHaveURL('/login');
-	});
-}
+testOAuthErrors(
+	'Google',
+	{ googleEnabled: true },
+	{
+		google_failed: ja.error_google_failed,
+		google_disabled: ja.error_google_disabled,
+		google_account_conflict: ja.error_google_account_conflict
+	}
+);

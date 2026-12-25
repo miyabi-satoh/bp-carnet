@@ -1,8 +1,7 @@
 // アイコンだけのボタンと、ラベルにない補足のツールチップ (with-tooltip.svelte)。
 // ポインターを合わせたときと、Tab でたどったときに出ることを見る。
 // 記録カードの操作を見るため、ほかのテストの記録が混ざらない使い捨てユーザーで流す。
-import { createRecordsByApi, fetchTimeZone } from './api-helpers';
-import { todayIn } from './date-helpers';
+import { createRecordsByApi, fetchToday } from './api-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import { ja } from './helpers';
 import { HomePage } from './pages/home-page';
@@ -12,7 +11,7 @@ test.use({ storageState: NO_LOGIN });
 test('アイコンだけのボタンは、ポインターを合わせても Tab でたどっても名前のツールチップを出す', async ({
 	page
 }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	await createRecordsByApi(page.request, [
 		{ localMeasuredAt: `${today}T07:00`, systolic: 120, diastolic: 80, memo: '起床後' }
 	]);

@@ -1,6 +1,6 @@
 // 印刷用レポート。表の行や平均は期間内の全記録から決まるため、使い捨てユーザーで流す。
-import { createRecordsByApi, fetchTimeZone, threeDaysOfMorningAndEvening } from './api-helpers';
-import { addDays, reportRangeLabel, startOfWeek, todayIn, weekLabel } from './date-helpers';
+import { createRecordsByApi, fetchToday, threeDaysOfMorningAndEvening } from './api-helpers';
+import { addDays, reportRangeLabel, startOfWeek, weekLabel } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import { countPrints, ja } from './helpers';
 import { HomePage } from './pages/home-page';
@@ -10,7 +10,7 @@ test.use({ storageState: NO_LOGIN });
 test('メイン画面の期間と系列を引き継いで開き、ページ内で変えられ、「印刷...」で印刷の画面を開く', async ({
 	page
 }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	const weekStart = startOfWeek(today);
 	const previousWeekStart = addDays(weekStart, -7);
 	const previousWeekEnd = addDays(previousWeekStart, 6);
@@ -33,7 +33,7 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 	await toggle(ja.bp_chart_evening_systolic_label).click();
 	await expect(toggle(ja.bp_chart_evening_systolic_label)).toHaveAttribute('aria-pressed', 'false');
 
-	// 主要な操作なので、タップ領域を44px以上にする (requirements 6.1)。
+	// 主要な操作なので、タップ領域を44px以上にする。
 	expect((await home.reportLink.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 	const report = await home.openReport();
 	const query = new URL(page.url()).searchParams;
@@ -71,7 +71,7 @@ test('メイン画面の期間と系列を引き継いで開き、ページ内�
 });
 
 test('記録が1件だけなら、平均とグラフを出さず表だけにする', async ({ page }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	// 今より前の時刻に置く (未来の日時は最新の記録に数えない)。
 	await createRecordsByApi(page.request, [
 		{ localMeasuredAt: `${today}T00:00`, systolic: 118, diastolic: 78, memo: '1件だけ' }

@@ -77,7 +77,7 @@ export const IMPORT_FILE_ACCEPT =
 	'.csv,.tsv,.txt,.pdf,.zip,.xml,text/csv,text/plain,text/tab-separated-values,application/pdf,application/zip,text/xml';
 
 /** 取り込むファイルの読み方。`table` は表の形のテキスト (このアプリの CSV を含む)。 */
-export type ImportFileType = 'table' | 'document' | 'appleHealth';
+type ImportFileType = 'table' | 'document' | 'appleHealth';
 
 /** 「ヘルスケア」の書き出し (zip・中の XML) の種類。`xml`・`zip` を名前に含むだけの別の種類
  * (Excel のブック `…openxmlformats…` など) を取り違えないよう、一致で見る。 */
@@ -288,7 +288,7 @@ export function applyEditedRow(row: ImportRow, record: CreateRecordRequest): voi
 	Object.assign(row, splitMeasuredAt(record.localMeasuredAt), {
 		systolic: String(record.systolic),
 		diastolic: String(record.diastolic),
-		pulse: record.pulse === undefined || record.pulse === null ? '' : String(record.pulse),
+		pulse: String(record.pulse ?? ''),
 		memo: record.memo ?? '',
 		// 直した時刻は本人が入れた値なので、仮の時刻ではなくなる。
 		timeIsPlaceholder: false,
@@ -333,7 +333,7 @@ function rowFromFields(
 
 const REQUIRED_CSV_HEADERS = ['measuredAt', 'systolic', 'diastolic'] as const;
 
-export type ParseResult = { rows: ImportRow[] } | { error: string };
+type ParseResult = { rows: ImportRow[] } | { error: string };
 
 /** CSV (エクスポートが生成した形式、または同じ列名を持つもの) をパースする。列は名前で
  * マッピングする (余分な列は無視、順序も問わない)。`timeZone` は個人設定のタイムゾーン、
@@ -456,6 +456,15 @@ function entryFromRecord(record: RecordResponse): ExistingEntry {
 	};
 }
 
+/** 既存の記録のうち、対象行 (`included`) がある日のもの。置き換えるのはその日だけなので、
+ * ほかの日の記録には触らない (docs/import-export.md)。 */
+function entriesOnTargetDates<T extends ImportEntry>(included: ImportRow[], entries: T[]): T[] {
+	const targetDates = new Set(included.map((row) => row.measuredOnDate));
+	return entries.filter((entry) =>
+		targetDates.has(splitMeasuredAt(entry.measuredAtLocal).measuredOnDate)
+	);
+}
+
 /** 突き合わせ用のキー。memo (自由記述) を最後尾に置くため、memo に `|` が含まれても
  * 他フィールドとの境界は曖昧にならない。 */
 function diffKey(entry: ImportEntry): string {
@@ -488,11 +497,9 @@ export function buildImportDiff(
 	existingEntries: ImportEntry[]
 ): ImportDiffGroup[] {
 	const included = includedRows(rows);
-	const targetDates = new Set(included.map((row) => row.measuredOnDate));
 
 	const remainingExisting = new Map<string, ImportEntry[]>();
-	for (const entry of existingEntries) {
-		if (!targetDates.has(entry.measuredAtLocal.slice(0, 10))) continue;
+	for (const entry of entriesOnTargetDates(included, existingEntries)) {
 		const key = diffKey(entry);
 		const bucket = remainingExisting.get(key);
 		if (bucket) bucket.push(entry);
@@ -517,7 +524,7 @@ export function buildImportDiff(
 
 	const groups = new Map<string, ImportDiffRow[]>();
 	for (const row of diffRows) {
-		const date = row.measuredAtLocal.slice(0, 10);
+		const date = splitMeasuredAt(row.measuredAtLocal).measuredOnDate;
 		const bucket = groups.get(date);
 		if (bucket) bucket.push(row);
 		else groups.set(date, [row]);
@@ -553,7 +560,6 @@ export async function fetchExistingEntries(range: {
 
 // --- インポート実行 ----------------------------------------------------------
 
-/** テストのため export する。 */
 export function rowToRequest(row: ImportRow): CreateRecordRequest {
 	const { measuredAtLocal, ...values } = entryFromRow(row);
 	return { localMeasuredAt: measuredAtLocal, ...values };
@@ -576,7 +582,6 @@ export async function importRows(
 		throw new Error('importRows: no rows to import');
 	}
 	const included = includedRows(rows);
-	const targetDates = new Set(included.map((row) => row.measuredOnDate));
 
 	const result = await unwrapRequest(
 		client.POST('/api/v1/records/import', {
@@ -584,9 +589,10 @@ export async function importRows(
 				from: range.from,
 				to: range.to,
 				records: included.map(rowToRequest),
-				expected: existing
-					.filter((entry) => targetDates.has(entry.measuredAtLocal.slice(0, 10)))
-					.map(({ id, version }) => ({ id, version }))
+				expected: entriesOnTargetDates(included, existing).map(({ id, version }) => ({
+					id,
+					version
+				}))
 			}
 		})
 	);

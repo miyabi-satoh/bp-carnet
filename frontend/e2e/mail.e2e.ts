@@ -51,12 +51,7 @@ test('サインアップすると確認メールが届き、リンクからパ�
 	await page.waitForURL('/');
 	await expect(new HomePage(page).heading).toBeVisible();
 
-	const request = await newLoggedOutRequest();
-	try {
-		expect(await loginStatus(request, email, password)).toBe(200);
-	} finally {
-		await request.dispose();
-	}
+	expect(await loginStatus(await newLoggedOutRequest(), email, password)).toBe(200);
 
 	// リンクは1回限り。使った後に開くと、フォームを出さずに申し込み直す先へ導く。
 	await page.goto(link);
@@ -121,12 +116,8 @@ test('パスワードの再設定を申し込むとメールが届き、リン�
 	linkIn(notice, '/reset-password');
 
 	const request = await newLoggedOutRequest();
-	try {
-		expect(await loginStatus(request, email, oldPassword)).toBe(401);
-		expect(await loginStatus(request, email, newPassword)).toBe(200);
-	} finally {
-		await request.dispose();
-	}
+	expect(await loginStatus(request, email, oldPassword)).toBe(401);
+	expect(await loginStatus(request, email, newPassword)).toBe(200);
 
 	// リンクは1回限り。使った後に開くと、フォームを出さずに申し込み直す先へ導く。
 	await page.goto(link);

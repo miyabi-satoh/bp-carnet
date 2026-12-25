@@ -57,17 +57,6 @@ export function recordFormSubmitLabel(mode: RecordFormMode): string {
  * 同じ文言が入る。 */
 export type RecordFormErrors = Partial<Record<'measuredAt' | BpField, string>>;
 
-export type RecordFormValidation =
-	| {
-			ok: true;
-			/** API の `localMeasuredAt` に渡す形 ("YYYY-MM-DDTHH:MM")。 */
-			measuredAtLocal: string;
-			systolic: number;
-			diastolic: number;
-			pulse: number | undefined;
-	  }
-	| { ok: false; errors: RecordFormErrors };
-
 /** 上下の血圧・脈拍の欄の入力値。 */
 type BpFormInput = Pick<RecordFormInput, BpField>;
 
@@ -82,6 +71,13 @@ type BpFormValidation =
 			pulse: number | undefined;
 	  }
 	| { ok: false; errors: BpFormErrors };
+
+type RecordFormValidation =
+	| (Extract<BpFormValidation, { ok: true }> & {
+			/** API の `localMeasuredAt` に渡す形 ("YYYY-MM-DDTHH:MM")。 */
+			measuredAtLocal: string;
+	  })
+	| { ok: false; errors: RecordFormErrors };
 
 /** `measuredOnDate` ("YYYY-MM-DD") ・`time` ("HH:MM") が実在する日時を表しているか。
  * 2つは連結してそのまま API の `localMeasuredAt` として送るため、連結した形で桁数まで確かめる。

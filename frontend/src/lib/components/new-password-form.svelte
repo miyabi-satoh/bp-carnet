@@ -2,10 +2,9 @@
 	import { onMount } from 'svelte';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import AuthCard from '#lib/components/auth-card.svelte';
-	import LoadError from '#lib/components/load-error.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
-	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
 	import NewPasswordFields from '#lib/components/new-password-fields.svelte';
+	import PasswordPolicyLoader from '#lib/components/password-policy-loader.svelte';
 	import { NewPasswordState } from '#lib/new-password.svelte.js';
 
 	type Props = {
@@ -40,29 +39,27 @@
 
 <!-- メールのリンクの先でパスワードを設定する画面 (サインアップの確認・再設定) のフォーム。
      デザインに合わせ、カード1枚に新しいパスワードと確認の2欄を置く。 -->
-{#if passwordForm.loadErrorMessage}
-	<LoadError message={passwordForm.loadErrorMessage} onretry={passwordForm.loadPolicy} />
-{:else if passwordForm.policy === null}
-	<LoadingIndicator />
-{:else}
-	<AuthCard>
-		<form onsubmit={handleSubmit}>
-			<Field.FieldGroup class="gap-3.5">
-				<NewPasswordFields
-					policy={passwordForm.policy}
-					{passwordLabel}
-					{confirmLabel}
-					idPrefix="password"
-					bind:password={passwordForm.password}
-					bind:confirmation={passwordForm.confirmation}
-					submitted={passwordForm.submitted}
-				/>
-				<Field.Field class="mt-1.5">
-					<LoadingButton type="submit" class="w-full text-base" {loading}>
-						{submitLabel}
-					</LoadingButton>
-				</Field.Field>
-			</Field.FieldGroup>
-		</form>
-	</AuthCard>
-{/if}
+<PasswordPolicyLoader {passwordForm}>
+	{#snippet children(policy)}
+		<AuthCard>
+			<form onsubmit={handleSubmit}>
+				<Field.FieldGroup class="gap-3.5">
+					<NewPasswordFields
+						{policy}
+						{passwordLabel}
+						{confirmLabel}
+						idPrefix="password"
+						bind:password={passwordForm.password}
+						bind:confirmation={passwordForm.confirmation}
+						submitted={passwordForm.submitted}
+					/>
+					<Field.Field class="mt-1.5">
+						<LoadingButton type="submit" class="w-full text-base" {loading}>
+							{submitLabel}
+						</LoadingButton>
+					</Field.Field>
+				</Field.FieldGroup>
+			</form>
+		</AuthCard>
+	{/snippet}
+</PasswordPolicyLoader>

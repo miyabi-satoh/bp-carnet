@@ -1,12 +1,11 @@
 // ユーザー管理 (一覧・追加・凍結・削除の予約・パスワードの再設定・閲覧)。共有の管理者で流す。
 // 操作する相手は、画面から追加したユーザーか、API で作った使い捨てユーザー (`managedUser`) にする。
-import { createRecordByApi, fetchTimeZone, loginStatus } from './api-helpers';
+import { createRecordByApi, fetchToday, loginStatus } from './api-helpers';
 import { mockAdminVerification } from './auth-mocks';
-import { todayIn } from './date-helpers';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { errorResponse, ja, uniqueId, waitForApiResponse } from './helpers';
 import { AdminUsersPage } from './pages/admin-users-page';
-import { DialogResult } from './pages/dialog-result';
+import type { DialogResult } from './pages/dialog-result';
 import { HomePage } from './pages/home-page';
 import { uniquePassword } from './user-helpers';
 
@@ -107,12 +106,7 @@ test('画面からユーザーを追加すると、一覧に出てそのユー�
 
 	await expect(adminUsers.userCard(username)).toContainText(ja.admin_users_status_active);
 	// 管理者の `page` のログイン状態を替えないよう、別のコンテキストで試す。
-	const request = await newLoggedOutRequest();
-	try {
-		expect(await loginStatus(request, username, password)).toBe(200);
-	} finally {
-		await request.dispose();
-	}
+	expect(await loginStatus(await newLoggedOutRequest(), username, password)).toBe(200);
 });
 
 test('凍結するとログインできず、削除の予約と取り消しを経て解除するとログインできる', async ({
@@ -144,7 +138,7 @@ test('凍結するとログインできず、削除の予約と取り消しを�
 	expect(await loginStatus(user.request, user.username, user.password)).toBe(200);
 });
 
-test('OCR上限を変えると一覧に反映され、ダイアログが閉じて画面を操作できる', async ({
+test('OCRの累計の金額の上限を変えると、ダイアログが閉じて一覧に上限と使用額が出て、開き直して変え直せる', async ({
 	page,
 	managedUser: user
 }) => {
@@ -167,28 +161,8 @@ test('OCR上限を変えると一覧に反映され、ダイアログが閉じ�
 	const reopened = await adminUsers.openOcrLimit(user.username);
 	await expect(reopened.budget).toHaveValue('200');
 	await expect(reopened.submitButton).toBeEnabled();
-});
-
-test('OCRの累計の金額の上限を指定すると、一覧に上限と使用額が出る', async ({
-	page,
-	managedUser: user
-}) => {
-	const adminUsers = new AdminUsersPage(page);
-	await adminUsers.open();
-	const card = adminUsers.userCard(user.username);
-
-	const dialog = await adminUsers.openOcrLimit(user.username);
-	await dialog.budgetMode.selectOption('custom');
-	await dialog.budget.fill('200');
-	await dialog.submitButton.click();
-	await expect(dialog.root).toBeHidden();
-	await expect(card).toContainText(
-		ja.admin_users_ocr_limit_summary.replace('{budget}', '200').replace('{spent}', '0')
-	);
 
 	// 無制限にすると、金額の代わりに「無制限」と出る。
-	const reopened = await adminUsers.openOcrLimit(user.username);
-	await expect(reopened.budget).toHaveValue('200');
 	await reopened.budgetMode.selectOption('unlimited');
 	await reopened.submitButton.click();
 	await expect(reopened.root).toBeHidden();
@@ -249,7 +223,7 @@ test('ユーザーの閲覧ページで、アカウント情報と記録を見�
 	managedUser: user
 }) => {
 	// 閲覧ページの初期表示は、対象ユーザーのタイムゾーンでの今週。
-	const today = todayIn(await fetchTimeZone(user.request));
+	const today = await fetchToday(user.request);
 	await createRecordByApi(user.request, {
 		localMeasuredAt: `${today}T07:00`,
 		systolic: 124,

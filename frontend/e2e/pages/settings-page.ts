@@ -132,8 +132,16 @@ export class SettingsPage {
 		return new ImportPage(this.page);
 	}
 
+	/** 設定画面を開き、`file` を選んで取り込みのページへ移る。 */
+	async openImport(file: Parameters<typeof chooseFile>[2]): Promise<ImportPage> {
+		await this.open();
+		return this.pickImportFile(file);
+	}
+
+	/** 「パスワードを変更」からパスワードの変更のページへ移るのを待つ。 */
 	async openChangePassword(): Promise<ChangePasswordPage> {
 		await this.page.getByRole('link', { name: ja.settings_change_password_button }).click();
+		await this.page.waitForURL('/settings/change-password');
 		return new ChangePasswordPage(this.page);
 	}
 

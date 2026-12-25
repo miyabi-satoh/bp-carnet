@@ -706,7 +706,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 未認証で叩ける公開エンドポイント。ログイン画面はこれを見て「Googleでログイン」「LINEでログイン」の
+         * 未認証で叩ける公開エンドポイント。ログイン画面はこれを見て、Google・LINE・Apple のログインの
          *     表示可否を判断する (`/auth/me` は未ログイン時に 401 を返すため、この判断には使えない)。
          */
         get: operations["providers"];
@@ -1678,7 +1678,7 @@ export interface components {
         /**
          * @description クライアントに返す OCR 結果。
          *
-         *     - `monitor_bp`: 血圧計液晶の単発読み取り。血圧値が読み取れた (`reading` を必ず埋める)
+         *     - `monitor_bp`: 血圧計液晶の単発読み取り。読み取った値を `reading` に入れる (値域外など、記録に使えない値なら `reading` は無い)
          *     - `monitor_none`: 液晶だが血圧値以外 (日時・気温など) が表示されている
          *     - `memo`: 手書きの血圧記録メモ (複数行)。行ごとの読み取り結果を `readings` に埋める
          *     - `unknown`: 血圧計の液晶・手書きメモのいずれとも判定できなかった
@@ -1688,7 +1688,7 @@ export interface components {
             notes?: string | null;
             rawDisplay?: string | null;
             reading?: components["schemas"]["OcrReading"] | null;
-            /** @description `memo` のときの行ごとの読み取り結果。他の `kind` では空配列。 */
+            /** @description `memo` のときの行ごとの読み取り結果。行が無ければ (他の `kind` を含む) 欄ごと省く。 */
             readings?: components["schemas"]["OcrReading"][];
             usage: components["schemas"]["OcrUsage"];
         };
@@ -1739,7 +1739,7 @@ export interface components {
         PasswordPolicyResponse: {
             /**
              * @description 最小の文字数。
-             * @example 4
+             * @example 8
              */
             minLength: number;
             /** @description 少なくとも1文字ずつ含める必要がある文字種。空なら文字種は問わない。 */
@@ -4614,8 +4614,35 @@ export interface operations {
                     "application/json": components["schemas"]["AppleTransactionResponse"];
                 };
             };
+            /** @description リクエストボディが不正 (JSON として解釈できない等) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description 未ログイン */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content-Type が application/json でない */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 必須フィールドが無い */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4709,6 +4736,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OcrTopupResultResponse"];
+                };
+            };
+            /** @description クエリパラメータが解釈できない (sessionId が無い等) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description 未ログイン */

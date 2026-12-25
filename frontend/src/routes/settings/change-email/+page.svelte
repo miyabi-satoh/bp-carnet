@@ -5,7 +5,7 @@
 	import { requestEmailChange } from '#lib/auth.js';
 	import { halfWidthInput } from '#lib/half-width.js';
 	import { cn } from '#lib/utils.js';
-	import { PAGE_CLASS } from '#lib/styles.js';
+	import { FORM_CARD_CLASS, PAGE_CLASS } from '#lib/styles.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import CurrentPasswordField from '#lib/components/current-password-field.svelte';
@@ -32,10 +32,14 @@
 		event.preventDefault();
 		if (loading) return;
 
-		loading = true;
 		const email = newEmail.trim();
-		const result = await requestEmailChange(email, passwordUsable ? currentPassword : null);
-		loading = false;
+		loading = true;
+		let result: Awaited<ReturnType<typeof requestEmailChange>>;
+		try {
+			result = await requestEmailChange(email, passwordUsable ? currentPassword : null);
+		} finally {
+			loading = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(m.settings_change_email_error_title(), result.message);
 			return;
@@ -57,7 +61,7 @@
 <div class={cn(PAGE_CLASS, 'pb-safe-5')}>
 	<PageHeader backHref={resolve('settings')} title={m.settings_change_email_button()} />
 
-	<div class="rounded-lg raised bg-card p-6">
+	<div class={FORM_CARD_CLASS}>
 		{#if sentTo !== null}
 			<EmailSentNotice
 				title={m.settings_change_email_sent_title()}

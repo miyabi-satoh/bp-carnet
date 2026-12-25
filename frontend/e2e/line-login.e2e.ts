@@ -2,10 +2,11 @@
 // コールバックが失敗して戻ったときの案内だけを確かめる。ログインそのものは backend の結合テスト (tests/api/) で確かめる。
 // e2e の backend は LINE を使わない構成なので、使う構成は `/auth/providers` の応答を差し替えて確かめる。
 import type { Page } from '@playwright/test';
-import { mockAuthProviders } from './auth-mocks';
+import { ALL_AUTH_PROVIDERS, mockAuthProviders } from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
-import { ja } from './helpers';
+import { emulateIosWebApp, ja, LINE_IN_APP_BROWSER_USER_AGENT } from './helpers';
 import { HelpTopicPage } from './pages/help-topic-page';
+import { testOAuthErrors } from './oauth-error-tests';
 import { LoginPage } from './pages/login-page';
 
 test.use({ storageState: NO_LOGIN });
@@ -37,11 +38,8 @@ test('LINE を使わない構成では、ボタンを出さない', async ({ pag
 test('iOS のホーム画面から開いたアプリでは、LINE のボタンの代わりに案内を出す', async ({
 	page
 }) => {
-	// iOS の全画面のウェブアプリだけ `navigator.standalone` が true になる (docs/architecture.md)。
-	await page.addInitScript(() => {
-		Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
-	});
-	await mockAuthProviders(page, { lineEnabled: true, googleEnabled: true, appleEnabled: true });
+	await emulateIosWebApp(page);
+	await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 	const login = new LoginPage(page);
 	await login.open();
 
@@ -52,24 +50,16 @@ test('iOS のホーム画面から開いたアプリでは、LINE のボタン�
 	await expect(login.submitButton).toBeVisible();
 });
 
-for (const [code, message] of [
-	['line_email_required', ja.error_line_email_required],
-	['line_failed', ja.error_line_failed],
-	['line_disabled', ja.error_line_disabled],
-	['line_account_conflict', ja.error_line_account_conflict]
-] as const) {
-	test(`LINE のコールバックが ${code} で戻ったら、ログイン画面で理由を知らせる`, async ({
-		page
-	}) => {
-		await mockLineOnlyProviders(page);
-		const login = new LoginPage(page);
-		await login.openWithOAuthError(code);
-
-		await expect(login.errorDialog).toContainText(message);
-		// 読み込み直しでまた出ないよう、URL からコードを取り除く。
-		await expect(page).toHaveURL('/login');
-	});
-}
+testOAuthErrors(
+	'LINE',
+	{ lineEnabled: true },
+	{
+		line_email_required: ja.error_line_email_required,
+		line_failed: ja.error_line_failed,
+		line_disabled: ja.error_line_disabled,
+		line_account_conflict: ja.error_line_account_conflict
+	}
+);
 
 test('コールバックが失敗して戻ったときのダイアログから、原因に合った使い方の項目へ移れる', async ({
 	page
@@ -118,10 +108,8 @@ test('本人では直せない失敗には、運営者への問い合わせと�
 });
 
 test.describe('LINE の内蔵ブラウザで開いたとき (docs/authentication.md)', () => {
-	// LINE のアプリの中で開くと、User-Agent の末尾に `Line/<版>` が付く。
 	test.use({
-		userAgent:
-			'Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.0.0',
+		userAgent: LINE_IN_APP_BROWSER_USER_AGENT,
 		// Playwright の Firefox は、クリップボードの読み取りの許可を与えられない。
 		permissions: async ({ browserName }, use) =>
 			use(browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [])

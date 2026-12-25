@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id AS \"id!: i64\", username, password_hash, frozen FROM users\n           WHERE username = ? AND email_verified = 1",
+  "query": "SELECT id AS \"id!: i64\", username, password_hash, frozen AS \"frozen!: bool\" FROM users\n           WHERE username = ? AND email_verified = 1",
   "describe": {
     "columns": [
       {
@@ -37,7 +37,7 @@
         }
       },
       {
-        "name": "frozen",
+        "name": "frozen!: bool",
         "ordinal": 3,
         "type_info": "Integer",
         "origin": {
@@ -58,5 +58,5 @@
       false
     ]
   },
-  "hash": "82a0aa34e89c3fddd3001ba14e24b32703309cdf123eb6ceb4ce90093f6a643a"
+  "hash": "ee1a2e3459997c2ec68913f5d30ccaffd41c3e34f78bf201a267ddcacf0df27a"
 }

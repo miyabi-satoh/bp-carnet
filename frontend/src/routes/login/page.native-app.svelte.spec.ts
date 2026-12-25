@@ -20,7 +20,13 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 	loginWithGoogle: vi.fn(),
 	loginWithLine: vi.fn()
 }));
-import { fetchAuthProviders, loginWithApple, loginWithGoogle, loginWithLine } from '#lib/auth.js';
+import {
+	fetchAuthProviders,
+	loginWithApple,
+	loginWithGoogle,
+	loginWithLine,
+	type LoginResult
+} from '#lib/auth.js';
 import { NO_PROVIDERS, renderLoginPage } from './login-page.test-helpers';
 
 const providers = {
@@ -53,10 +59,8 @@ describe('各社の SDK でのログイン中のボタン', () => {
 	});
 
 	it('押し直したあとに前の Google の結果が届いても、押し直した分を待ち続ける', async () => {
-		let finishFirst: (result: { ok: false; message: string }) => void = () => {};
-		vi.mocked(loginWithGoogle)
-			.mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
-			.mockReturnValueOnce(pending());
+		const { promise, resolve: finishFirst } = Promise.withResolvers<LoginResult>();
+		vi.mocked(loginWithGoogle).mockReturnValueOnce(promise).mockReturnValueOnce(pending());
 		const screen = await renderLoginPage();
 		const google = screen.getByRole('button', { name: m.login_google_button() });
 		await google.click();

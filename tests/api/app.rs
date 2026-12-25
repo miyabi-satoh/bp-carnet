@@ -3,16 +3,7 @@
 use super::*;
 
 async fn app_login(app: &Router, username: &str, password: &str) -> String {
-    let response = send(
-        app,
-        app_request(
-            Method::POST,
-            "/api/v1/app/auth/login",
-            None,
-            Some(json!({"username": username, "password": password})),
-        ),
-    )
-    .await;
+    let response = send(app, app_login_request(username, password)).await;
     assert_eq!(response.status(), StatusCode::OK);
     assert!(
         response.headers().get(header::SET_COOKIE).is_none(),
@@ -50,16 +41,7 @@ async fn app_login_rejects_wrong_password_and_frozen_accounts(pool: SqlitePool) 
         ("admin", "wrong", StatusCode::UNAUTHORIZED),
         ("frozen", "password", StatusCode::FORBIDDEN),
     ] {
-        let response = send(
-            &app,
-            app_request(
-                Method::POST,
-                "/api/v1/app/auth/login",
-                None,
-                Some(json!({"username": username, "password": password})),
-            ),
-        )
-        .await;
+        let response = send(&app, app_login_request(username, password)).await;
         assert_eq!(response.status(), expected, "{username}");
     }
 }
@@ -185,21 +167,16 @@ async fn cors_allows_only_the_app_origin(pool: SqlitePool) {
             ),
         )
         .await;
-        let allow_headers = response
-            .headers()
-            .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
-            .map(|value| value.to_str().expect("ascii").to_ascii_lowercase());
+        let allow_headers = header_value(&response, header::ACCESS_CONTROL_ALLOW_HEADERS)
+            .map(str::to_ascii_lowercase);
         assert!(
             allow_headers
                 .as_deref()
                 .is_some_and(|value| value.contains("x-app-version")),
             "{origin}: 版のヘッダーを通す"
         );
-        let allow_origin = response
-            .headers()
-            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
-            .map(|value| value.to_str().expect("ascii").to_string());
-        assert_eq!(allow_origin.as_deref(), Some(APP_ORIGIN), "{origin}");
+        let allow_origin = header_value(&response, header::ACCESS_CONTROL_ALLOW_ORIGIN);
+        assert_eq!(allow_origin, Some(APP_ORIGIN), "{origin}");
         assert!(
             response
                 .headers()
@@ -225,10 +202,8 @@ async fn app_can_read_export_filename(pool: SqlitePool) {
     .await;
 
     assert_eq!(response.status(), StatusCode::OK);
-    let exposed = response
-        .headers()
-        .get(header::ACCESS_CONTROL_EXPOSE_HEADERS)
-        .map(|value| value.to_str().expect("ascii").to_ascii_lowercase());
+    let exposed =
+        header_value(&response, header::ACCESS_CONTROL_EXPOSE_HEADERS).map(str::to_ascii_lowercase);
     assert!(
         exposed
             .as_deref()
@@ -265,8 +240,8 @@ async fn old_app_versions_are_asked_to_update(pool: SqlitePool) {
         .await;
         assert_eq!(response.status(), expected, "{version:?}");
         assert_eq!(
-            response.headers().get(header::ACCESS_CONTROL_ALLOW_ORIGIN),
-            Some(&header::HeaderValue::from_static(APP_ORIGIN)),
+            header_value(&response, header::ACCESS_CONTROL_ALLOW_ORIGIN),
+            Some(APP_ORIGIN),
             "{version:?}"
         );
         if expected == StatusCode::UPGRADE_REQUIRED {
@@ -349,10 +324,7 @@ async fn app_google_login_exchanges_the_code_and_returns_a_token(pool: SqlitePoo
     let token = body["token"].as_str().expect("token should be a string");
     assert_eq!(app_me_status(&app, token).await, StatusCode::OK);
 
-    let token_request = mock
-        .captured_token_request
-        .lock()
-        .expect("mutex lock should not be poisoned")
+    let token_request = lock(&mock.captured_token_request)
         .clone()
         .expect("token endpoint should have been called");
     assert_eq!(token_request["code"], "server-code");
@@ -428,19 +400,12 @@ async fn app_line_login_verifies_the_tokens_and_keeps_the_access_token(pool: Sql
     let token = body["token"].as_str().expect("token should be a string");
     assert_eq!(app_me_status(&app, token).await, StatusCode::OK);
 
-    let verify_request = mock
-        .verify_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")[0]
-        .clone();
+    let verify_request = lock(&mock.verify_requests)[0].clone();
     assert_eq!(verify_request["id_token"], "sdk-id-token");
     assert_eq!(verify_request["client_id"], "test-channel-id");
     assert_eq!(verify_request["nonce"], nonce);
     assert_eq!(
-        *mock
-            .profile_requests
-            .lock()
-            .expect("mutex lock should not be poisoned"),
+        *lock(&mock.profile_requests),
         [format!("Bearer {LINE_APP_ACCESS_TOKEN}")]
     );
     let sealed = identity_tokens(&pool, LoginProvider::Line, "U1")
@@ -467,12 +432,7 @@ async fn app_line_login_accepts_each_issued_nonce_only_once(pool: SqlitePool) {
 
     let response = app_line_login_response(&app, "not-issued").await;
     assert_error(response, StatusCode::UNAUTHORIZED, "external_login_failed").await;
-    assert!(
-        mock.verify_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .is_empty()
-    );
+    assert!(lock(&mock.verify_requests).is_empty());
 
     let nonce = app_login_nonce(&app).await;
     assert_eq!(
@@ -489,10 +449,7 @@ async fn app_line_login_accepts_each_issued_nonce_only_once(pool: SqlitePool) {
 #[sqlx::test]
 async fn app_line_login_rejects_an_access_token_of_someone_else(pool: SqlitePool) {
     let mock = start_line_mock(line_id_token("U1", Some("user@example.com"))).await;
-    *mock
-        .profile_user_id
-        .lock()
-        .expect("mutex lock should not be poisoned") = "U2".to_string();
+    *lock(&mock.profile_user_id) = "U2".to_string();
     let app = test_app_with_line_login(pool.clone(), &mock).await;
     let nonce = app_login_nonce(&app).await;
 
@@ -549,17 +506,11 @@ async fn unlink_revokes_the_line_link_with_the_app_access_token(pool: SqlitePool
 
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
     assert!(
-        mock.token_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .is_empty(),
+        lock(&mock.token_requests).is_empty(),
         "リフレッシュトークンが無いので取り直さない"
     );
     assert_eq!(
-        *mock
-            .deauthorize_requests
-            .lock()
-            .expect("mutex lock should not be poisoned"),
+        *lock(&mock.deauthorize_requests),
         [(
             "Bearer channel-access-token".to_string(),
             json!({ "userAccessToken": LINE_APP_ACCESS_TOKEN })

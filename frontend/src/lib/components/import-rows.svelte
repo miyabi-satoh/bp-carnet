@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends ImportRow">
 	import type { Snippet } from 'svelte';
-	import type { ImportRow, ImportRowStatus } from '#lib/import.js';
+	import { includedRowCount, type ImportRow, type ImportRowStatus } from '#lib/import.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { formatImportRowDateTime } from '#lib/period.js';
 	import { dayPeriodAt, type PeriodThresholds } from '#lib/settings.js';
@@ -57,23 +57,23 @@
 	/** 確かめてほしい行だけに絞るか。行が多いときのための絞り込み。 */
 	let needsReviewOnly = $state(false);
 
-	// 送る行の条件 (`#lib/import` の `includedRows`) と揃える。チェックの入ったエラー行を
-	// 数えると、出した件数より送る件数が少なくなる。
-	const keptCount = $derived(rows.filter((row) => row.keep && !row.rowError).length);
+	/** 確かめてほしい行か。直した記録も含める (直した結果をその場で見返せるように)。 */
+	function needsReview(row: T): boolean {
+		return statusOf(row) !== 'ok' || row.fixed === true;
+	}
+
+	const keptCount = $derived(includedRowCount(rows));
 	const shown = $derived(
 		rows
 			.map((row, index) => ({ row, index, status: statusOf(row) }))
-			.filter((item) => !needsReviewOnly || item.status !== 'ok' || item.row.fixed)
+			.filter((item) => !needsReviewOnly || needsReview(item.row))
 	);
 	/** 一度に出す行の数。全期間のファイルなど行が多いと、全部を描くのが重いため (ホームの記録の一覧と同じ、
 	 * `RECORD_LIST_PAGE_SIZE`)。絞り込みを切り替えたら戻す。 */
 	let listLimit = $state(RECORD_LIST_PAGE_SIZE);
 	const listed = $derived(shown.slice(0, listLimit));
 
-	// 直した記録も絞り込みに残す (直した結果をその場で見返せるように)。
-	const needsReviewCount = $derived(
-		rows.filter((row) => statusOf(row) !== 'ok' || row.fixed).length
-	);
+	const needsReviewCount = $derived(rows.filter(needsReview).length);
 
 	// 最後の1件を直すと絞り込みのボタンごと消えるので、絞り込みも解く。残したままだと、
 	// 空の一覧に取り残されて解く手段が画面から無くなる。
@@ -157,7 +157,7 @@
 							onkeepchange?.();
 						}
 					}
-					aria-label={m.record_row_keep_label()}
+					aria-label={m.import_rows_keep_label()}
 				/>
 				<!-- ホームの記録カードと同じ組み方 (日時 → 上/下・脈拍 → メモ)。カードと同じく文字は押せない
 				     (値を確かめようと触れただけでチェックが外れないように。直すのは鉛筆のボタン)。 -->

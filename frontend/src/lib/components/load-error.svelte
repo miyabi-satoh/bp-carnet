@@ -1,6 +1,5 @@
 <script lang="ts">
-	import LoadingButton from '#lib/components/loading-button.svelte';
-	import * as m from '#lib/paraglide/messages.js';
+	import RetryButton from '#lib/components/retry-button.svelte';
 	import { cn } from '#lib/utils.js';
 
 	/** 読み込み・送信に失敗した理由の表示。`loading-indicator.svelte` と対になり、応答待ちが
@@ -15,25 +14,11 @@
 		onretry,
 		class: className
 	}: { message: string; onretry?: () => Promise<unknown>; class?: string } = $props();
-
-	let retrying = $state(false);
-
-	async function retry() {
-		if (!onretry) return;
-		retrying = true;
-		try {
-			await onretry();
-		} finally {
-			retrying = false;
-		}
-	}
 </script>
 
 <div class={cn('flex flex-col items-start gap-3', className)}>
 	<p role="alert" class="text-sm text-destructive">{message}</p>
 	{#if onretry}
-		<LoadingButton variant="outline" loading={retrying} onclick={retry}>
-			{m.common_retry_button()}
-		</LoadingButton>
+		<RetryButton variant="outline" {onretry} />
 	{/if}
 </div>

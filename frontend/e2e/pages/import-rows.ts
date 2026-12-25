@@ -35,7 +35,7 @@ export class ImportRows {
 
 	/** 取り込むかのチェック。`row` を渡すとその行の中だけを探す。 */
 	keepCheckbox(row?: Locator): Locator {
-		return (row ?? this.page).getByRole('checkbox', { name: ja.record_row_keep_label });
+		return (row ?? this.page).getByRole('checkbox', { name: ja.import_rows_keep_label });
 	}
 
 	get needsReviewFilter(): Locator {

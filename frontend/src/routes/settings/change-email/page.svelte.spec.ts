@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
-import { requiredLabel } from '#lib/required-label.js';
+import { requiredLabel } from '#lib/required-label.test-helpers.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
@@ -44,7 +44,7 @@ describe('メールアドレスの変更の申し込み', () => {
 		await expect.element(screen.getByText('new@example.com')).toBeVisible();
 
 		// 送り先を直すと、入れたアドレスを残してフォームに戻る。押したボタンが消えるので、メール欄に移る。
-		await screen.getByRole('button', { name: m.email_request_edit_button() }).click();
+		await screen.getByRole('button', { name: m.email_sent_notice_edit_button() }).click();
 		const newEmailInput = screen.getByLabelText(requiredLabel(m.settings_change_email_new_label()));
 		await expect.element(newEmailInput).toHaveValue('new@example.com');
 		await expect.element(newEmailInput).toHaveFocus();

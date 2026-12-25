@@ -278,7 +278,7 @@ async fn is_known_device(
     .await
 }
 
-/// 保存期間を過ぎた記録を消し、消した件数を返す。定期タスク (`crate::account::purge_expired_periodically`) から呼ぶ。
+/// 保存期間を過ぎた記録を消し、消した件数を返す。定期処理 (`crate::account::purge_expired_periodically`) から呼ぶ。
 pub async fn purge_expired(pool: &SqlitePool) -> Result<u64, sqlx::Error> {
     let modifier = format!("-{RETENTION_DAYS} days");
     let result = sqlx::query!(

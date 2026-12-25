@@ -4,10 +4,9 @@
 	import DialogFormFooter from '#lib/components/dialog-form-footer.svelte';
 	import DialogResult from '#lib/components/dialog-result.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
-	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
-	import LoadError from '#lib/components/load-error.svelte';
 	import NewPasswordFields from '#lib/components/new-password-fields.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
+	import PasswordPolicyLoader from '#lib/components/password-policy-loader.svelte';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -51,8 +50,12 @@
 		if (usernameError(username) !== undefined || !passwordValid) return;
 
 		loading = true;
-		const result = await createUser(username, passwordForm.password, asAdmin ? 'admin' : 'user');
-		loading = false;
+		let result: Awaited<ReturnType<typeof createUser>>;
+		try {
+			result = await createUser(username, passwordForm.password, asAdmin ? 'admin' : 'user');
+		} finally {
+			loading = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(m.admin_users_add_error_title(), result.message);
 			return;
@@ -71,47 +74,45 @@
 			/>
 		{:else}
 			<DialogFormHeader title={m.admin_users_add_dialog_title()} closeDisabled={loading} />
-			{#if passwordForm.loadErrorMessage}
-				<LoadError message={passwordForm.loadErrorMessage} onretry={passwordForm.loadPolicy} />
-			{:else if passwordForm.policy === null}
-				<LoadingIndicator />
-			{:else}
-				<form onsubmit={submit}>
-					<Field.FieldGroup class="gap-3.5">
-						<UsernameField
-							idPrefix="add-user-username"
-							autocomplete="off"
-							bind:value={username}
-							submitted={passwordForm.submitted}
-						/>
-						<NewPasswordFields
-							policy={passwordForm.policy}
-							passwordLabel={m.common_password_label()}
-							confirmLabel={m.common_password_confirm_label()}
-							idPrefix="add-user-password"
-							bind:password={passwordForm.password}
-							bind:confirmation={passwordForm.confirmation}
-							submitted={passwordForm.submitted}
-						/>
-						<Field.Field orientation="horizontal" class="items-start gap-2.5">
-							<Checkbox id="add-user-admin" bind:checked={asAdmin} />
-							<div class="grid gap-1">
-								<Field.FieldLabel for="add-user-admin" class="font-bold">
-									{m.admin_users_add_role_label()}
-								</Field.FieldLabel>
-								<Field.FieldDescription>
-									{m.admin_users_add_role_hint()}
-								</Field.FieldDescription>
-							</div>
-						</Field.Field>
-					</Field.FieldGroup>
-					<DialogFormFooter {loading} oncancel={() => (open = false)}>
-						<LoadingButton type="submit" {loading}>
-							{m.admin_users_add_submit_button()}
-						</LoadingButton>
-					</DialogFormFooter>
-				</form>
-			{/if}
+			<PasswordPolicyLoader {passwordForm}>
+				{#snippet children(policy)}
+					<form onsubmit={submit}>
+						<Field.FieldGroup class="gap-3.5">
+							<UsernameField
+								idPrefix="add-user-username"
+								autocomplete="off"
+								bind:value={username}
+								submitted={passwordForm.submitted}
+							/>
+							<NewPasswordFields
+								{policy}
+								passwordLabel={m.common_password_label()}
+								confirmLabel={m.common_password_confirm_label()}
+								idPrefix="add-user-password"
+								bind:password={passwordForm.password}
+								bind:confirmation={passwordForm.confirmation}
+								submitted={passwordForm.submitted}
+							/>
+							<Field.Field orientation="horizontal" class="items-start gap-2.5">
+								<Checkbox id="add-user-admin" bind:checked={asAdmin} />
+								<div class="grid gap-1">
+									<Field.FieldLabel for="add-user-admin" class="font-bold">
+										{m.admin_users_add_role_label()}
+									</Field.FieldLabel>
+									<Field.FieldDescription>
+										{m.admin_users_add_role_hint()}
+									</Field.FieldDescription>
+								</div>
+							</Field.Field>
+						</Field.FieldGroup>
+						<DialogFormFooter {loading} oncancel={() => (open = false)}>
+							<LoadingButton type="submit" {loading}>
+								{m.admin_users_add_submit_button()}
+							</LoadingButton>
+						</DialogFormFooter>
+					</form>
+				{/snippet}
+			</PasswordPolicyLoader>
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>

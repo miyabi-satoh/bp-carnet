@@ -50,7 +50,7 @@ pub async fn register(
                                     THEN excluded.terms_version ELSE users.terms_version END,
                terms_agreed_at = CASE WHEN users.email_verified = 0
                                       THEN excluded.terms_agreed_at ELSE users.terms_agreed_at END
-           RETURNING id AS "id!: i64", email_verified"#,
+           RETURNING id AS "id!: i64", email_verified AS "email_verified!: bool""#,
         username,
         unusable_hash,
         Role::User,
@@ -59,7 +59,7 @@ pub async fn register(
     .fetch_one(&mut *tx)
     .await?;
 
-    if user.email_verified != 0 {
+    if user.email_verified {
         tx.commit().await?;
         return Ok(Registration::AlreadyRegistered);
     }
@@ -149,11 +149,14 @@ mod tests {
     use super::*;
     use crate::test_support::insert_user;
 
-    async fn register_token(pool: &SqlitePool, username: &str) -> String {
-        match register(pool, username, "unusable-hash", "1")
+    async fn register_ok(pool: &SqlitePool, username: &str, terms_version: &str) -> Registration {
+        register(pool, username, "unusable-hash", terms_version)
             .await
             .expect("受け付けられるはず")
-        {
+    }
+
+    async fn register_token(pool: &SqlitePool, username: &str) -> String {
+        match register_ok(pool, username, "1").await {
             Registration::Unverified { token } => token,
             other => panic!("未確認として発行されるはず: {other:?}"),
         }
@@ -177,9 +180,7 @@ mod tests {
     async fn register_again_soon_keeps_the_previous_link(pool: SqlitePool) {
         let old = register_token(&pool, "kyoko@example.com").await;
 
-        let again = register(&pool, "kyoko@example.com", "unusable-hash", "1")
-            .await
-            .expect("受け付けられるはず");
+        let again = register_ok(&pool, "kyoko@example.com", "1").await;
 
         assert!(matches!(again, Registration::LinkRecentlyIssued));
         assert_eq!(user_count(&pool).await, 1);
@@ -276,9 +277,7 @@ mod tests {
     /// 未確認のアカウントに同意した版と日時を残す。
     #[sqlx::test]
     async fn register_records_the_terms_agreement(pool: SqlitePool) {
-        register(&pool, "kyoko@example.com", "unusable-hash", "1")
-            .await
-            .expect("受け付けられるはず");
+        register_ok(&pool, "kyoko@example.com", "1").await;
 
         let (version, agreed_at) = terms_agreement(&pool, "kyoko@example.com").await;
         assert_eq!(version.as_deref(), Some("1"));
@@ -288,16 +287,10 @@ mod tests {
     /// 登録し直しでは未確認のアカウントの同意を新しい版に改め、確認済みのアカウントは変えない。
     #[sqlx::test]
     async fn register_again_updates_the_agreement_only_while_unverified(pool: SqlitePool) {
-        register(&pool, "kyoko@example.com", "unusable-hash", "1")
-            .await
-            .expect("受け付けられるはず");
-        register(&pool, "kyoko@example.com", "unusable-hash", "2")
-            .await
-            .expect("受け付けられるはず");
+        register_ok(&pool, "kyoko@example.com", "1").await;
+        register_ok(&pool, "kyoko@example.com", "2").await;
         insert_user(&pool, "saburo@example.com").await;
-        register(&pool, "saburo@example.com", "unusable-hash", "2")
-            .await
-            .expect("受け付けられるはず");
+        register_ok(&pool, "saburo@example.com", "2").await;
 
         assert_eq!(
             terms_agreement(&pool, "kyoko@example.com")
@@ -316,9 +309,7 @@ mod tests {
     async fn register_reports_an_existing_verified_account(pool: SqlitePool) {
         insert_user(&pool, "kyoko@example.com").await;
 
-        let registration = register(&pool, "kyoko@example.com", "unusable-hash", "1")
-            .await
-            .expect("受け付けられるはず");
+        let registration = register_ok(&pool, "kyoko@example.com", "1").await;
 
         assert!(matches!(registration, Registration::AlreadyRegistered));
         let hash = sqlx::query_scalar!(

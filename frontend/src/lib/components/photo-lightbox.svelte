@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { ZOOM_TRANSITION_CLASS } from '#lib/styles.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { HistoryOverlay } from '#lib/history-overlay.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
@@ -129,7 +130,7 @@
 					'max-h-full max-w-full object-contain',
 					// 閉じる間の薄れる動きに写真を残さない (閉じた先の写真へ動いて戻る写真と二重に見えるため)。
 					!overlay.open && 'invisible',
-					zoom.animate && 'transition-transform duration-300 ease-out motion-reduce:transition-none'
+					zoom.animate && ZOOM_TRANSITION_CLASS
 				]}
 				style:transform={zoom.transform}
 			/>

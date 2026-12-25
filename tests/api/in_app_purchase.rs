@@ -23,10 +23,7 @@ impl AppStoreMock {
             .as_str()
             .expect("取引 ID がいる")
             .to_string();
-        self.transactions
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .insert((environment.to_string(), id), (status, transaction));
+        lock(&self.transactions).insert((environment.to_string(), id), (status, transaction));
     }
 
     fn calls(&self) -> usize {
@@ -55,9 +52,7 @@ async fn start_app_store_mock() -> AppStoreMock {
                             .is_some_and(|value| value.starts_with("Bearer ")),
                         "JWT を Bearer で送るはず"
                     );
-                    let found = transactions
-                        .lock()
-                        .expect("mutex lock should not be poisoned")
+                    let found = lock(&transactions)
                         .get(&(environment, id))
                         .cloned();
                     match found {
@@ -122,8 +117,32 @@ async fn test_app_with_app_store(pool: SqlitePool, mock: &AppStoreMock) -> Route
     build_test_app(pool, &test_config(), services).await
 }
 
-async fn apple_account_token_of(app: &Router, cookie: &str) -> String {
-    let response = send(
+/// 一般ユーザー `kyoko` でログインした、アプリ内課金を有効にしたアプリ。
+struct AppStoreSession {
+    app: Router,
+    mock: AppStoreMock,
+    cookie: String,
+    user_id: i64,
+    /// `kyoko` の `appAccountToken`。
+    token: String,
+}
+
+async fn app_store_session(pool: &SqlitePool) -> AppStoreSession {
+    insert_user(pool, "kyoko", "password").await;
+    let mock = start_app_store_mock().await;
+    let app = test_app_with_app_store(pool.clone(), &mock).await;
+    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    AppStoreSession {
+        user_id: user_id_of(pool, "kyoko").await,
+        token: apple_account_token_of(&app, &cookie).await,
+        app,
+        mock,
+        cookie,
+    }
+}
+
+async fn request_apple_account_token(app: &Router, cookie: &str) -> Response {
+    send(
         app,
         post_json(
             "/api/v1/payments/apple/account-token",
@@ -131,7 +150,11 @@ async fn apple_account_token_of(app: &Router, cookie: &str) -> String {
             json!({}),
         ),
     )
-    .await;
+    .await
+}
+
+async fn apple_account_token_of(app: &Router, cookie: &str) -> String {
+    let response = request_apple_account_token(app, cookie).await;
     assert_eq!(response.status(), StatusCode::OK);
     json_body(response).await["appAccountToken"]
         .as_str()
@@ -171,7 +194,12 @@ fn apple_notification(notification_type: &str, environment: &str, transaction_id
     })
 }
 
-async fn send_apple_notification(app: &Router, peer: &str, body: Value) -> Response {
+/// Apple の範囲のアドレスから通知を送る。
+async fn send_apple_notification(app: &Router, body: Value) -> Response {
+    send_apple_notification_from(app, "17.1.2.3:443", body).await
+}
+
+async fn send_apple_notification_from(app: &Router, peer: &str, body: Value) -> Response {
     send(
         app,
         from_peer(
@@ -217,15 +245,7 @@ async fn apple_purchases_are_disabled_without_the_app_store_key(pool: SqlitePool
     let app = test_app(pool).await;
     let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
 
-    let response = send(
-        &app,
-        post_json(
-            "/api/v1/payments/apple/account-token",
-            Some(&cookie),
-            json!({}),
-        ),
-    )
-    .await;
+    let response = request_apple_account_token(&app, &cookie).await;
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     let response = submit_apple_transaction(&app, &cookie, "1000", "Production").await;
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
@@ -308,11 +328,13 @@ async fn apple_transaction_grants_the_owner_once(pool: SqlitePool) {
 /// アプリが添えた環境で見つからなければ、もう一方の環境で引く。行には見つかった環境を残す。
 #[sqlx::test]
 async fn apple_transaction_falls_back_to_the_other_environment(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        token,
+        ..
+    } = app_store_session(&pool).await;
     mock.put(
         "sandbox",
         app_store_transaction("2000000002", "Sandbox", Some(&token)),
@@ -331,11 +353,13 @@ async fn apple_transaction_falls_back_to_the_other_environment(pool: SqlitePool)
 /// 両方の環境で見つからない・Apple の API が失敗したときは、足さないと決めずに 503 を返す (アプリは取引を終えない)。
 #[sqlx::test]
 async fn apple_transaction_is_left_undecided_when_apple_cannot_confirm_it(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        token,
+        ..
+    } = app_store_session(&pool).await;
 
     let response = submit_apple_transaction(&app, &cookie, "2000000003", "Production").await;
     assert_error(
@@ -359,11 +383,13 @@ async fn apple_transaction_is_left_undecided_when_apple_cannot_confirm_it(pool: 
 /// 商品と合うかの場合ごとの確かめは `app_store::is_topup_product` の単体テスト。
 #[sqlx::test]
 async fn apple_transaction_rejects_other_products_and_unknown_owners(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        token,
+        ..
+    } = app_store_session(&pool).await;
     let mut other_product = app_store_transaction("2000000004", "Production", Some(&token));
     other_product["productId"] = json!("com.example.other");
     mock.put("production", other_product);
@@ -397,11 +423,13 @@ async fn apple_transaction_rejects_other_products_and_unknown_owners(pool: Sqlit
 /// 503 にするとアプリが取引を終えず、起動のたびに送り直し続けるため。
 #[sqlx::test]
 async fn apple_transaction_rejects_unusable_transactions(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        token,
+        ..
+    } = app_store_session(&pool).await;
     mock.put(
         "production",
         app_store_transaction("2000000011", "Xcode", Some(&token)),
@@ -452,12 +480,13 @@ async fn apple_transaction_is_rate_limited_per_user(pool: SqlitePool) {
 /// 行に反映したものより古い取引 (`signedDate`) が後から届いても、行は変えない。
 #[sqlx::test]
 async fn apple_notifications_revoke_and_restore_the_quota(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let kyoko_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        user_id: kyoko_id,
+        token,
+    } = app_store_session(&pool).await;
     let purchase = app_store_transaction("2000000008", "Production", Some(&token));
     mock.put("production", purchase.clone());
     submit_apple_transaction(&app, &cookie, "2000000008", "Production").await;
@@ -476,7 +505,6 @@ async fn apple_notifications_revoke_and_restore_the_quota(pool: SqlitePool) {
     for _ in 0..2 {
         let response = send_apple_notification(
             &app,
-            "17.1.2.3:443",
             apple_notification("REFUND", "Production", "2000000008"),
         )
         .await;
@@ -499,7 +527,6 @@ async fn apple_notifications_revoke_and_restore_the_quota(pool: SqlitePool) {
     assert_eq!(json_body(response).await["status"], "rejected");
     let response = send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("ONE_TIME_CHARGE", "Production", "2000000008"),
     )
     .await;
@@ -521,7 +548,6 @@ async fn apple_notifications_revoke_and_restore_the_quota(pool: SqlitePool) {
     for _ in 0..2 {
         let response = send_apple_notification(
             &app,
-            "17.1.2.3:443",
             apple_notification("REFUND_REVERSED", "Production", "2000000008"),
         )
         .await;
@@ -544,7 +570,6 @@ async fn apple_notifications_revoke_and_restore_the_quota(pool: SqlitePool) {
     assert_eq!(json_body(response).await["status"], "already_granted");
     let response = send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("REFUND", "Production", "2000000008"),
     )
     .await;
@@ -564,12 +589,13 @@ async fn apple_notifications_revoke_and_restore_the_quota(pool: SqlitePool) {
 /// アカウントを消した後に返金や返金の取り消しが届いたら、残した購入の記録の印を合わせる。
 #[sqlx::test]
 async fn apple_refunds_after_the_account_is_deleted_update_the_kept_purchase(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let kyoko_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        user_id: kyoko_id,
+        token,
+    } = app_store_session(&pool).await;
     let purchase = app_store_transaction("2000000020", "Production", Some(&token));
     mock.put("production", purchase.clone());
     submit_apple_transaction(&app, &cookie, "2000000020", "Production").await;
@@ -584,7 +610,6 @@ async fn apple_refunds_after_the_account_is_deleted_update_the_kept_purchase(poo
     mock.put("production", refunded);
     let response = send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("REFUND", "Production", "2000000020"),
     )
     .await;
@@ -606,7 +631,6 @@ async fn apple_refunds_after_the_account_is_deleted_update_the_kept_purchase(poo
     mock.put("production", reversed);
     let response = send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("REFUND_REVERSED", "Production", "2000000020"),
     )
     .await;
@@ -626,12 +650,13 @@ async fn apple_refunds_after_the_account_is_deleted_update_the_kept_purchase(poo
 /// 返金が付与より先に届いても、返金済みの取引に枠を残さない。アプリから届かなかった購入は通知で足す。
 #[sqlx::test]
 async fn apple_notifications_handle_purchases_the_app_did_not_send(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let kyoko_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_app_store_mock().await;
-    let app = test_app_with_app_store(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-    let token = apple_account_token_of(&app, &cookie).await;
+    let AppStoreSession {
+        app,
+        mock,
+        cookie,
+        user_id: kyoko_id,
+        token,
+    } = app_store_session(&pool).await;
 
     mock.put(
         "sandbox",
@@ -639,7 +664,6 @@ async fn apple_notifications_handle_purchases_the_app_did_not_send(pool: SqliteP
     );
     let response = send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("ONE_TIME_CHARGE", "Sandbox", "2000000009"),
     )
     .await;
@@ -660,7 +684,6 @@ async fn apple_notifications_handle_purchases_the_app_did_not_send(pool: SqliteP
     mock.put("production", refunded);
     send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("REFUND", "Production", "2000000010"),
     )
     .await;
@@ -685,7 +708,7 @@ async fn apple_notifications_are_checked_before_calling_apple(pool: SqlitePool) 
     let mock = start_app_store_mock().await;
     let app = test_app_with_app_store(pool, &mock).await;
 
-    let response = send_apple_notification(
+    let response = send_apple_notification_from(
         &app,
         "18.1.2.3:443",
         apple_notification("REFUND", "Production", "2000000011"),
@@ -694,22 +717,20 @@ async fn apple_notifications_are_checked_before_calling_apple(pool: SqlitePool) 
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
     assert_eq!(mock.calls(), 0);
 
-    let response =
-        send_apple_notification(&app, "17.1.2.3:443", json!({ "signedPayload": "x" })).await;
+    let response = send_apple_notification(&app, json!({ "signedPayload": "x" })).await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 
     for body in [
         apple_notification("CONSUMPTION_REQUEST", "Production", "2000000011"),
         apple_notification("REFUND", "Xcode", "2000000011"),
     ] {
-        let response = send_apple_notification(&app, "17.1.2.3:443", body).await;
+        let response = send_apple_notification(&app, body).await;
         assert_eq!(response.status(), StatusCode::OK);
     }
     assert_eq!(mock.calls(), 0);
 
     let response = send_apple_notification(
         &app,
-        "17.1.2.3:443",
         apple_notification("REFUND", "Production", "2000000011"),
     )
     .await;

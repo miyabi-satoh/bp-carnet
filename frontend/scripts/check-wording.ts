@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { FRONTEND_DIR, REPO_ROOT } from './repo-paths.ts';
-import { blankHtmlComments } from './src-files.ts';
+import { blankHtmlComments, printViolations } from './src-files.ts';
 
 const HELP_DIR = join(FRONTEND_DIR, 'src', 'lib', 'help');
 
@@ -86,7 +86,6 @@ for (const { message, pattern } of CHECKS) {
 	);
 	if (violations.length === 0) continue;
 	failed = true;
-	console.error(`${message}:`);
-	for (const violation of violations) console.error(`  ${violation}`);
+	printViolations(`${message}:`, violations);
 }
 if (failed) process.exit(1);

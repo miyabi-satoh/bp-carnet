@@ -198,7 +198,7 @@
 	<LoadFailureScreen failure={authProviders.failure} onretry={authProviders.load} />
 {:else}
 	<CenteredScreen inert={signingInAny}>
-		<!-- アイコンとアプリ名・サブタイトルは横に並べる (デザインは縦積み。
+		<!-- アイコンとアプリ名は横に並べる (デザインは縦積み。
 	     縦を詰めるために変えた。docs/authentication.md)。 -->
 		<div class="mb-4 flex w-full max-w-80 items-center justify-center gap-4">
 			<div

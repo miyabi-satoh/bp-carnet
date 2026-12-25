@@ -13,10 +13,10 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import {
 		formatDateLabel,
-		formatDateOnly,
 		localToday,
 		minutesToTimeText,
-		periodFor
+		periodFor,
+		periodRange
 	} from '#lib/period.js';
 	import { RecordsViewState } from '#lib/records-view.svelte.js';
 	import { timezoneLabel } from '#lib/settings.js';
@@ -85,9 +85,9 @@
 		}
 		// 「今週」は対象ユーザーのタイムゾーンで決める。記録の日付もそのタイムゾーンで区切られるため。
 		const today = localToday(result.user.timezone);
-		const initialPeriod = periodFor('week', today, today);
-		recordsView.from = formatDateOnly(initialPeriod.from);
-		recordsView.to = formatDateOnly(initialPeriod.to);
+		const initialRange = periodRange(periodFor('week', today, today));
+		recordsView.from = initialRange.from;
+		recordsView.to = initialRange.to;
 		user = result.user;
 		recordsView.load();
 	}

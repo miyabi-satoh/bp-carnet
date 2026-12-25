@@ -8,7 +8,7 @@
 - Backend: Rust + Axum 0.8 + SQLite (sqlx) + tower-sessions
 - Frontend: SvelteKit の SPA (`ssr = false`、`adapter-static`)。Svelte 5 (runes)・Tailwind CSS 4・shadcn-svelte (`bits-ui`)・layerchart (グラフ)
 - API は REST で、すべて `/api/v1` の下 (`src/api/mod.rs`)。`/api/v1` の下の未知のパスは SPA に落とさず 404 を返す。
-- 型は backend から frontend へ一方向に実行する。
+- 型は backend から frontend へ一方向に流す。
   - `utoipa` で OpenAPI を生成し (`bp-carnet --openapi` → `openapi.json`)、`openapi-typescript` で `frontend/src/lib/api/schema.d.ts` を作成する。
   - frontend は `openapi-fetch` の型付きクライアント (`frontend/src/lib/api/client.ts`) で呼ぶ。`just api-types-check` が生成物のずれを検出する。
 - 配るものは実行ファイル1つ。`rust-embed` が `frontend/build/` を埋め込み (`src/static_files.rs`)、API 以外のパスは埋め込んだファイルか、なければ `index.html` を返す。

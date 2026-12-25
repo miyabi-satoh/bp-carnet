@@ -52,12 +52,8 @@ export async function removeThrowawayUser(
 ): Promise<void> {
 	try {
 		const request = await newRequest();
-		try {
-			await logInByApi(request, user.username, user.password);
-			await removeAllRecordsByApi(request);
-		} finally {
-			await request.dispose();
-		}
+		await logInByApi(request, user.username, user.password);
+		await removeAllRecordsByApi(request);
 	} catch (err) {
 		console.warn(`使い捨てユーザーの記録を片付けられませんでした (${user.username}):`, err);
 	}

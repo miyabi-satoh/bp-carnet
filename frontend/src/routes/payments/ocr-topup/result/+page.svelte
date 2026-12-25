@@ -6,7 +6,7 @@
 	import { fetchOcrTopupResult } from '#lib/payments.js';
 	import { LatestRequest } from '#lib/latest-request.js';
 	import { cn } from '#lib/utils.js';
-	import { PAGE_CLASS } from '#lib/styles.js';
+	import { FORM_CARD_CLASS, PAGE_CLASS } from '#lib/styles.js';
 	import ButtonRow from '#lib/components/button-row.svelte';
 	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
 	import PageResult from '#lib/components/page-result.svelte';
@@ -85,7 +85,7 @@
 		<h1 class="flex min-h-11 items-center text-lg font-extrabold">{m.topup_result_title()}</h1>
 	</div>
 
-	<div class="flex flex-col gap-4 rounded-lg raised bg-card p-6">
+	<div class={['flex flex-col gap-4', FORM_CARD_CLASS]}>
 		{#if phase === 'processing'}
 			{#if timedOut}
 				<p class="text-sm text-muted-foreground">{m.topup_result_timed_out_description()}</p>

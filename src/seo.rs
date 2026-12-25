@@ -289,6 +289,13 @@ mod tests {
         assert_eq!(inject("no head", "T"), "no head");
     }
 
+    /// 画面の文言 (`frontend/messages/ja.json`)。
+    fn ja_messages() -> serde_json::Value {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/frontend/messages/ja.json");
+        serde_json::from_str(&std::fs::read_to_string(path).expect("ja.json を読めること"))
+            .expect("ja.json は JSON")
+    }
+
     /// `frontend/src/lib/help.ts` の slug と `messages/ja.json` の title が、`HELP_TOPICS` と一致する。
     #[test]
     fn help_topics_match_the_frontend() {
@@ -302,11 +309,7 @@ mod tests {
         let ours: Vec<&str> = HELP_TOPICS.iter().map(|(slug, _)| *slug).collect();
         assert_eq!(slugs, ours);
 
-        let ja: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(format!("{root}/frontend/messages/ja.json"))
-                .expect("ja.json を読めること"),
-        )
-        .expect("ja.json は JSON");
+        let ja = ja_messages();
         for (slug, title) in HELP_TOPICS {
             let key = format!("help_{}_title", slug.replace('-', "_"));
             assert_eq!(ja[&key].as_str(), Some(title), "{key}");
@@ -316,12 +319,7 @@ mod tests {
     /// 固定ページと使い方の title が、フロント (`frontend/src/lib/page-title.ts`) が出す文言と一致する。
     #[test]
     fn page_titles_match_the_frontend() {
-        let root = env!("CARGO_MANIFEST_DIR");
-        let ja: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(format!("{root}/frontend/messages/ja.json"))
-                .expect("ja.json を読めること"),
-        )
-        .expect("ja.json は JSON");
+        let ja = ja_messages();
         let msg = |key: &str| {
             ja[key]
                 .as_str()

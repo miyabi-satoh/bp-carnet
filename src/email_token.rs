@@ -227,16 +227,21 @@ pub(crate) async fn backdate_issue<'e, E: SqliteExecutor<'e>>(
 mod tests {
     use super::*;
     use crate::test_support::{conn, insert_user};
-    use sqlx::SqlitePool;
+    use sqlx::{SqliteConnection, SqlitePool};
+
+    /// まだ発行していないユーザーに発行する。
+    async fn first_token(conn: &mut SqliteConnection, user_id: i64, purpose: Purpose) -> String {
+        issue(conn, user_id, purpose)
+            .await
+            .expect("発行できるはず")
+            .expect("初回は発行されるはず")
+    }
 
     #[sqlx::test]
     async fn consume_accepts_a_token_only_once(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let token = issue(&mut *conn, user_id, Purpose::ResetPassword)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let token = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
 
         let first = consume(&mut *conn, &token, Purpose::ResetPassword)
             .await
@@ -253,10 +258,7 @@ mod tests {
     async fn consume_rejects_a_token_for_another_purpose(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let token = issue(&mut *conn, user_id, Purpose::VerifyEmail)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let token = first_token(&mut conn, user_id, Purpose::VerifyEmail).await;
 
         let result = consume(&mut *conn, &token, Purpose::ResetPassword)
             .await
@@ -269,10 +271,7 @@ mod tests {
     async fn consume_rejects_an_expired_token(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let token = issue(&mut *conn, user_id, Purpose::ResetPassword)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let token = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
         sqlx::query!("UPDATE email_tokens SET expires_at = '2000-01-01T00:00:00.000Z'")
             .execute(&mut *conn)
             .await
@@ -290,10 +289,7 @@ mod tests {
     async fn is_usable_does_not_consume_the_token(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let token = issue(&mut *conn, user_id, Purpose::ResetPassword)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let token = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
 
         let usable = |purpose| is_usable(&pool, &token, purpose);
         assert!(
@@ -343,10 +339,7 @@ mod tests {
     async fn issue_skips_a_recent_unused_token(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let first = issue(&mut *conn, user_id, Purpose::ResetPassword)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let first = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
 
         let recent = issue(&mut *conn, user_id, Purpose::ResetPassword)
             .await
@@ -364,10 +357,7 @@ mod tests {
     async fn issue_after_the_cooldown_invalidates_the_previous_token(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let old = issue(&mut *conn, user_id, Purpose::ResetPassword)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let old = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
         backdate_issue(&mut *conn, Purpose::ResetPassword, 10).await;
 
         let new = issue(&mut *conn, user_id, Purpose::ResetPassword)
@@ -390,10 +380,7 @@ mod tests {
     async fn issue_reissues_right_after_the_token_is_used(pool: SqlitePool) {
         let user_id = insert_user(&pool, "kyoko").await;
         let mut conn = conn(&pool).await;
-        let first = issue(&mut *conn, user_id, Purpose::ResetPassword)
-            .await
-            .expect("発行できるはず")
-            .expect("初回は発行されるはず");
+        let first = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
         consume(&mut *conn, &first, Purpose::ResetPassword)
             .await
             .expect("照合できるはず")

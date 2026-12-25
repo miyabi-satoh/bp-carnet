@@ -6,6 +6,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -300,7 +302,7 @@ impl From<upstream::Error> for OcrError {
 
 /// クライアントに返す OCR 結果。
 ///
-/// - `monitor_bp`: 血圧計液晶の単発読み取り。血圧値が読み取れた (`reading` を必ず埋める)
+/// - `monitor_bp`: 血圧計液晶の単発読み取り。読み取った値を `reading` に入れる (値域外など、記録に使えない値なら `reading` は無い)
 /// - `monitor_none`: 液晶だが血圧値以外 (日時・気温など) が表示されている
 /// - `memo`: 手書きの血圧記録メモ (複数行)。行ごとの読み取り結果を `readings` に埋める
 /// - `unknown`: 血圧計の液晶・手書きメモのいずれとも判定できなかった
@@ -312,7 +314,7 @@ pub struct OcrResult {
     pub raw_display: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<OcrReading>,
-    /// `memo` のときの行ごとの読み取り結果。他の `kind` では空配列。
+    /// `memo` のときの行ごとの読み取り結果。行が無ければ (他の `kind` を含む) 欄ごと省く。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub readings: Vec<OcrReading>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -528,7 +530,7 @@ impl GeminiPart {
             text: None,
             inline_data: Some(GeminiInlineData {
                 mime_type: mime_type.to_string(),
-                data: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes),
+                data: STANDARD.encode(bytes),
             }),
         }
     }
@@ -717,6 +719,7 @@ struct OcrPayload {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempDir;
 
     #[test]
     fn request_body_asks_for_low_thinking() {
@@ -739,6 +742,12 @@ mod tests {
             }}"#,
             inner = serde_json::to_string(inner_json).expect("failed to serialize test JSON")
         )
+    }
+
+    /// モデルが `inner_json` を返したときの読み取り結果。
+    fn parse_inner(inner_json: &str) -> OcrResult {
+        parse_gemini_response(&gemini_envelope(inner_json))
+            .expect("parse_gemini_response should not error")
     }
 
     /// `dump_dir` に、今の送信内容で成功したやりとりを1つ残したサービス。
@@ -769,7 +778,7 @@ mod tests {
 
     #[tokio::test]
     async fn reuses_the_dumped_response_to_the_same_image() {
-        let tmp = crate::test_support::TempDir::new("reuse-same");
+        let tmp = TempDir::new("reuse-same");
         let service = service_with_dumped_reading(tmp.path(), &[1, 2, 3], true).await;
 
         let result = service
@@ -790,7 +799,7 @@ mod tests {
 
     #[tokio::test]
     async fn does_not_reuse_dumps_unless_enabled() {
-        let tmp = crate::test_support::TempDir::new("reuse-off");
+        let tmp = TempDir::new("reuse-off");
         let service = service_with_dumped_reading(tmp.path(), &[1, 2, 3], false).await;
 
         assert!(
@@ -803,10 +812,9 @@ mod tests {
 
     #[test]
     fn parses_monitor_bp_reading() {
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","rawDisplay":"128 82 70","reading":{"systolic":128,"diastolic":82,"pulse":70,"confidence":0.95}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert_eq!(result.kind, "monitor_bp");
         let reading = result.reading.expect("reading should be present");
         assert_eq!(reading.systolic, 128);
@@ -819,8 +827,7 @@ mod tests {
 
     #[test]
     fn monitor_none_has_no_reading() {
-        let raw = gemini_envelope(r#"{"kind":"monitor_none","notes":"時刻を表示中"}"#);
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
+        let result = parse_inner(r#"{"kind":"monitor_none","notes":"時刻を表示中"}"#);
         assert_eq!(result.kind, "monitor_none");
         assert!(result.reading.is_none());
         assert_eq!(result.notes.as_deref(), Some("時刻を表示中"));
@@ -828,8 +835,7 @@ mod tests {
 
     #[test]
     fn empty_kind_falls_back_to_unknown() {
-        let raw = gemini_envelope(r#"{}"#);
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
+        let result = parse_inner(r#"{}"#);
         assert_eq!(result.kind, "unknown");
     }
 
@@ -838,10 +844,9 @@ mod tests {
         // PoC のコメントにある「144 が 1.44e20 として返る」ケースの再現。
         // systolic は (エラーにせず) 0 にクランプされるが、その結果 systolic > diastolic
         // の関係が崩れるため、reading 自体は不採用になる (パニックしないことも合わせて確認)。
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","reading":{"systolic":1.44e20,"diastolic":82,"pulse":70,"confidence":0.9}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert!(result.reading.is_none());
     }
 
@@ -849,10 +854,9 @@ mod tests {
     fn reading_is_rejected_when_systolic_is_not_greater_than_diastolic() {
         // 血圧の定義上、収縮期は必ず拡張期より高い。この関係が崩れている数値は
         // 読み取り自体が誤っている可能性が高いため、reading を採用しない。
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","reading":{"systolic":80,"diastolic":90,"pulse":70,"confidence":0.5}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert!(result.reading.is_none());
     }
 
@@ -860,10 +864,9 @@ mod tests {
     fn reading_is_rejected_when_out_of_the_registration_api_range() {
         // 登録 API (records.rs) が拒否する値域外の数値は、フォームに反映できても
         // 登録時に必ず弾かれてしまうため、OCR の時点で不採用にする。
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","reading":{"systolic":300,"diastolic":200,"pulse":70,"confidence":0.9}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert!(result.reading.is_none());
     }
 
@@ -871,19 +874,17 @@ mod tests {
     fn reading_is_rejected_when_pulse_is_out_of_range_but_nonzero() {
         // pulse は「読み取れなかった (0)」だけを許容する。非ゼロの値域外
         // (例えば誤読で3桁になった脈拍) は不採用にする。
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","reading":{"systolic":128,"diastolic":82,"pulse":9999,"confidence":0.9}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert!(result.reading.is_none());
     }
 
     #[test]
     fn string_typed_numbers_are_parsed() {
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","reading":{"systolic":"128","diastolic":"82","pulse":"70","confidence":0.9}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         let reading = result.reading.expect("reading should be present");
         assert_eq!(reading.systolic, 128);
         assert_eq!(reading.diastolic, 82);
@@ -916,13 +917,12 @@ mod tests {
 
     #[test]
     fn memo_row_with_missing_field_does_not_fail_the_whole_batch() {
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"memo","readings":[
                 {"measuredOn":"09-05","systolic":128,"diastolic":82,"pulse":70,"confidence":0.9},
                 {"measuredOn":"09-05","systolic":130,"pulse":68,"confidence":0.9}
             ]}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert_eq!(result.readings.len(), 2);
         assert_eq!(result.readings[1].diastolic, 0);
     }
@@ -979,23 +979,21 @@ mod tests {
     #[test]
     fn zero_reading_values_are_treated_as_no_reading() {
         // モデルが kind: monitor_bp を返しつつ数値が全く読めなかったケース。
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"monitor_bp","reading":{"systolic":0,"diastolic":0,"pulse":0,"confidence":0.1}}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert!(result.reading.is_none());
     }
 
     #[test]
     fn parses_memo_readings() {
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"memo","readings":[
                 {"measuredOn":"09-05","time":"07:30","systolic":128,"diastolic":82,"pulse":70,"confidence":0.92,"memo":"頭痛あり","period":"none"},
                 {"measuredOn":"09-05","time":"","systolic":130,"diastolic":85,"pulse":0,"confidence":0.6,"note":"時刻の記載なし","period":"evening"},
                 {"measuredOn":"09-06","systolic":125,"diastolic":80,"pulse":0,"confidence":0.9,"period":"noon"}
             ]}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert_eq!(result.kind, "memo");
         assert!(result.reading.is_none());
         assert_eq!(result.readings.len(), 3);
@@ -1016,12 +1014,11 @@ mod tests {
         // `reading` (単発読み取り) と異なり、`readings` (手書きメモ) は値域外・
         // systolic <= diastolic の行でも黙って落とさず、そのまま返す
         // (ユーザーがテーブルUIで目視確認・修正する前提のため)。
-        let raw = gemini_envelope(
+        let result = parse_inner(
             r#"{"kind":"memo","readings":[
                 {"measuredOn":"09-05","systolic":50,"diastolic":90,"pulse":9999,"confidence":0.2,"note":"判読困難"}
             ]}"#,
         );
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
         assert_eq!(result.readings.len(), 1);
         assert_eq!(result.readings[0].systolic, 50);
         assert_eq!(result.readings[0].pulse, 9999);
@@ -1030,8 +1027,7 @@ mod tests {
     #[test]
     fn missing_readings_defaults_to_empty() {
         // monitor_bp/monitor_none/unknown では readings フィールド自体が無いのが通常。
-        let raw = gemini_envelope(r#"{"kind":"monitor_none","notes":"時刻を表示中"}"#);
-        let result = parse_gemini_response(&raw).expect("parse_gemini_response should not error");
+        let result = parse_inner(r#"{"kind":"monitor_none","notes":"時刻を表示中"}"#);
         assert!(result.readings.is_empty());
     }
 }

@@ -66,7 +66,7 @@ struct UserRow {
     id: i64,
     username: String,
     password_hash: String,
-    frozen: i64,
+    frozen: bool,
 }
 
 /// `username` を照合・保存に使う正規形に正規化する。
@@ -93,7 +93,7 @@ pub fn normalize_username(username: &str) -> String {
 pub enum NewPassword<'a> {
     /// ID/PW ログインに使えるハッシュ。
     Usable(&'a str),
-    /// OAuth 専用アカウント。`password_hash` は NOT NULL のため、絶対に一致しないハッシュ
+    /// 外部のログインだけで使うアカウント。`password_hash` は NOT NULL のため、絶対に一致しないハッシュ
     /// (ランダムな平文のハッシュ) を渡す。
     Unusable(&'a str),
 }
@@ -204,7 +204,8 @@ pub async fn load_username(pool: &SqlitePool, user_id: i64) -> Result<Option<Str
 
 pub async fn load_profile(pool: &SqlitePool, user_id: i64) -> Result<Profile, sqlx::Error> {
     let row = sqlx::query!(
-        "SELECT display_name, avatar_url, password_usable FROM users WHERE id = ?",
+        r#"SELECT display_name, avatar_url, password_usable AS "password_usable!: bool"
+           FROM users WHERE id = ?"#,
         user_id
     )
     .fetch_one(pool)
@@ -212,11 +213,11 @@ pub async fn load_profile(pool: &SqlitePool, user_id: i64) -> Result<Profile, sq
     Ok(Profile {
         display_name: row.display_name,
         avatar_url: row.avatar_url,
-        password_usable: row.password_usable != 0,
+        password_usable: row.password_usable,
     })
 }
 
-/// 保存されているパスワードハッシュ。OAuth 専用アカウントでは、絶対に一致しない値が入っている。
+/// 保存されているパスワードハッシュ。外部のログインだけで使うアカウントでは、絶対に一致しない値が入っている。
 pub async fn load_password_hash(pool: &SqlitePool, user_id: i64) -> Result<String, sqlx::Error> {
     sqlx::query_scalar!("SELECT password_hash FROM users WHERE id = ?", user_id)
         .fetch_one(pool)
@@ -480,7 +481,7 @@ pub async fn authenticate(
     let row = sqlx::query_as!(
         UserRow,
         // 未確認のアカウント (オープンサインアップの確認待ち) は存在しないものとして扱う。
-        r#"SELECT id AS "id!: i64", username, password_hash, frozen FROM users
+        r#"SELECT id AS "id!: i64", username, password_hash, frozen AS "frozen!: bool" FROM users
            WHERE username = ? AND email_verified = 1"#,
         username
     )
@@ -497,7 +498,7 @@ pub async fn authenticate(
                 Ok(Authentication::Succeeded(User {
                     id: row.id,
                     username: row.username,
-                    frozen: row.frozen != 0,
+                    frozen: row.frozen,
                 }))
             }
             None => {
@@ -841,7 +842,7 @@ impl FromRequestParts<AppState> for AuthUser {
         // おかないと、AuthUser だけに依存するハンドラが削除済みユーザーのセッションを
         // 認証済みとして扱ってしまう。
         let row = sqlx::query!(
-            r#"SELECT id AS "id!: i64", username, role AS "role: Role", frozen,
+            r#"SELECT id AS "id!: i64", username, role AS "role: Role", frozen AS "frozen!: bool",
                       session_generation AS "session_generation!: i64",
                       (COALESCE(last_seen_at, created_at)
                            < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')
@@ -860,7 +861,7 @@ impl FromRequestParts<AppState> for AuthUser {
 
         // 凍結はセッション継続も断つ (docs/authentication.md)。破棄してログイン画面へ送れば、
         // ログインし直したときに凍結中であることを本人に伝えられる。
-        if row.frozen != 0 {
+        if row.frozen {
             credential.discard(&state.pool).await?;
             return Err(AppError::Unauthorized);
         }
@@ -1201,6 +1202,21 @@ mod tests {
             .expect_err("大文字違いの同名ユーザーは UNIQUE 違反になるべき");
         assert!(matches!(err, sqlx::Error::Database(ref e) if e.is_unique_violation()));
     }
+
+    #[test]
+    fn session_generation_must_match_the_current_one() {
+        assert!(session_generation_is_current(Some(3), 3));
+        assert!(!session_generation_is_current(Some(2), 3));
+        assert!(!session_generation_is_current(Some(4), 3));
+    }
+
+    /// 世代を持たない (この仕組みより前に作られた) セッションは、まだパスワードを変えて
+    /// いないユーザーに限って通す。
+    #[test]
+    fn session_without_a_generation_is_current_only_before_the_first_password_change() {
+        assert!(session_generation_is_current(None, 0));
+        assert!(!session_generation_is_current(None, 1));
+    }
 }
 
 #[cfg(test)]
@@ -1347,20 +1363,5 @@ mod rate_limiter_tests {
 
         // 対応する試行が存在しない Reservation で解放してもパニックしない。
         limiter.release("never-tried", Reservation(u64::MAX));
-    }
-
-    #[test]
-    fn session_generation_must_match_the_current_one() {
-        assert!(session_generation_is_current(Some(3), 3));
-        assert!(!session_generation_is_current(Some(2), 3));
-        assert!(!session_generation_is_current(Some(4), 3));
-    }
-
-    /// 世代を持たない (この仕組みより前に作られた) セッションは、まだパスワードを変えて
-    /// いないユーザーに限って通す。
-    #[test]
-    fn session_without_a_generation_is_current_only_before_the_first_password_change() {
-        assert!(session_generation_is_current(None, 0));
-        assert!(!session_generation_is_current(None, 1));
     }
 }

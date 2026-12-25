@@ -2113,7 +2113,7 @@
     },
     "/api/v1/auth/providers": {
       "get": {
-        "summary": "未認証で叩ける公開エンドポイント。ログイン画面はこれを見て「Googleでログイン」「LINEでログイン」の\n表示可否を判断する (`/auth/me` は未ログイン時に 401 を返すため、この判断には使えない)。",
+        "summary": "未認証で叩ける公開エンドポイント。ログイン画面はこれを見て、Google・LINE・Apple のログインの\n表示可否を判断する (`/auth/me` は未ログイン時に 401 を返すため、この判断には使えない)。",
         "operationId": "providers",
         "responses": {
           "200": {
@@ -2840,8 +2840,38 @@
               }
             }
           },
+          "400": {
+            "description": "リクエストボディが不正 (JSON として解釈できない等)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "未ログイン",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type が application/json でない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "必須フィールドが無い",
             "content": {
               "application/json": {
                 "schema": {
@@ -2941,6 +2971,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OcrTopupResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "クエリパラメータが解釈できない (sessionId が無い等)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5025,7 +5065,7 @@
       },
       "OcrResult": {
         "type": "object",
-        "description": "クライアントに返す OCR 結果。\n\n- `monitor_bp`: 血圧計液晶の単発読み取り。血圧値が読み取れた (`reading` を必ず埋める)\n- `monitor_none`: 液晶だが血圧値以外 (日時・気温など) が表示されている\n- `memo`: 手書きの血圧記録メモ (複数行)。行ごとの読み取り結果を `readings` に埋める\n- `unknown`: 血圧計の液晶・手書きメモのいずれとも判定できなかった",
+        "description": "クライアントに返す OCR 結果。\n\n- `monitor_bp`: 血圧計液晶の単発読み取り。読み取った値を `reading` に入れる (値域外など、記録に使えない値なら `reading` は無い)\n- `monitor_none`: 液晶だが血圧値以外 (日時・気温など) が表示されている\n- `memo`: 手書きの血圧記録メモ (複数行)。行ごとの読み取り結果を `readings` に埋める\n- `unknown`: 血圧計の液晶・手書きメモのいずれとも判定できなかった",
         "required": [
           "kind",
           "usage"
@@ -5061,7 +5101,7 @@
             "items": {
               "$ref": "#/components/schemas/OcrReading"
             },
-            "description": "`memo` のときの行ごとの読み取り結果。他の `kind` では空配列。"
+            "description": "`memo` のときの行ごとの読み取り結果。行が無ければ (他の `kind` を含む) 欄ごと省く。"
           },
           "usage": {
             "$ref": "#/components/schemas/OcrUsage"
@@ -5182,7 +5222,7 @@
           "minLength": {
             "type": "integer",
             "description": "最小の文字数。",
-            "example": 4,
+            "example": 8,
             "minimum": 0
           },
           "requiredClasses": {

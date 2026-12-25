@@ -149,16 +149,7 @@ async fn the_code_is_required_per_login_including_the_app(pool: SqlitePool) {
     let other_login = send(&app, get("/api/v1/admin/users", Some(&second))).await;
     assert_eq!(other_login.status(), StatusCode::FORBIDDEN);
 
-    let login = send(
-        &app,
-        app_request(
-            Method::POST,
-            "/api/v1/app/auth/login",
-            None,
-            Some(json!({"username": "admin@example.com", "password": "password"})),
-        ),
-    )
-    .await;
+    let login = send(&app, app_login_request("admin@example.com", "password")).await;
     let token = json_body(login).await["token"]
         .as_str()
         .expect("token")
@@ -212,9 +203,7 @@ async fn the_verification_apis_reject_non_admins(pool: SqlitePool) {
 /// 確認コードを求めない構成では、通したものとして返す (画面は入力を出さない)。
 #[sqlx::test]
 async fn without_the_key_the_code_is_not_required(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    let app = test_app(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool).await;
 
     let status = send(&app, get("/api/v1/admin/verification", Some(&cookie))).await;
     assert_eq!(

@@ -5,10 +5,9 @@
 	import DialogFormFooter from '#lib/components/dialog-form-footer.svelte';
 	import DialogResult from '#lib/components/dialog-result.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
-	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
-	import LoadError from '#lib/components/load-error.svelte';
 	import NewPasswordFields from '#lib/components/new-password-fields.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
+	import PasswordPolicyLoader from '#lib/components/password-policy-loader.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { busyCloseGuard, focusFirstFieldOnOpen } from '#lib/dialog.js';
@@ -46,8 +45,12 @@
 		if (loading || !user || !passwordForm.validate()) return;
 
 		loading = true;
-		const result = await resetUserPassword(user.id, passwordForm.password);
-		loading = false;
+		let result: Awaited<ReturnType<typeof resetUserPassword>>;
+		try {
+			result = await resetUserPassword(user.id, passwordForm.password);
+		} finally {
+			loading = false;
+		}
 		if (!result.ok) {
 			// 閉じると入力が消えるため開いたままにする (通信エラー等でやり直せるように)。
 			errorDialog?.show(m.admin_users_reset_password_error_title(), result.message);
@@ -73,34 +76,32 @@
 				})}
 				closeDisabled={loading}
 			/>
-			{#if passwordForm.loadErrorMessage}
-				<LoadError message={passwordForm.loadErrorMessage} onretry={passwordForm.loadPolicy} />
-			{:else if passwordForm.policy === null}
-				<LoadingIndicator />
-			{:else}
-				<form onsubmit={submit}>
-					<Field.FieldGroup class="gap-3.5">
-						<NewPasswordFields
-							policy={passwordForm.policy}
-							passwordLabel={m.common_new_password_label()}
-							confirmLabel={m.common_new_password_confirm_label()}
-							idPrefix="reset-password"
-							bind:password={passwordForm.password}
-							bind:confirmation={passwordForm.confirmation}
-							submitted={passwordForm.submitted}
-						/>
-					</Field.FieldGroup>
-					<!-- 押す前に、対象の利用者が使っている画面が閉じられることを知らせる。 -->
-					<p class="mt-3 text-xs text-muted-foreground">
-						{m.admin_users_reset_password_notice()}
-					</p>
-					<DialogFormFooter {loading} oncancel={() => (open = false)}>
-						<LoadingButton type="submit" {loading}>
-							{m.admin_users_reset_password_submit_button()}
-						</LoadingButton>
-					</DialogFormFooter>
-				</form>
-			{/if}
+			<PasswordPolicyLoader {passwordForm}>
+				{#snippet children(policy)}
+					<form onsubmit={submit}>
+						<Field.FieldGroup class="gap-3.5">
+							<NewPasswordFields
+								{policy}
+								passwordLabel={m.common_new_password_label()}
+								confirmLabel={m.common_new_password_confirm_label()}
+								idPrefix="reset-password"
+								bind:password={passwordForm.password}
+								bind:confirmation={passwordForm.confirmation}
+								submitted={passwordForm.submitted}
+							/>
+						</Field.FieldGroup>
+						<!-- 押す前に、対象の利用者が使っている画面が閉じられることを知らせる。 -->
+						<p class="mt-3 text-xs text-muted-foreground">
+							{m.admin_users_reset_password_notice()}
+						</p>
+						<DialogFormFooter {loading} oncancel={() => (open = false)}>
+							<LoadingButton type="submit" {loading}>
+								{m.admin_users_reset_password_submit_button()}
+							</LoadingButton>
+						</DialogFormFooter>
+					</form>
+				{/snippet}
+			</PasswordPolicyLoader>
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>

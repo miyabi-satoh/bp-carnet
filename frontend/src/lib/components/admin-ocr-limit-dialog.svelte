@@ -84,8 +84,12 @@
 		const parsedBudget = parseBudget(budget);
 		if (budgetMode === 'custom' && parsedBudget === null) return;
 		loading = true;
-		const result = await setUserOcrLimit(user.id, valueFor(budgetMode, parsedBudget));
-		loading = false;
+		let result: Awaited<ReturnType<typeof setUserOcrLimit>>;
+		try {
+			result = await setUserOcrLimit(user.id, valueFor(budgetMode, parsedBudget));
+		} finally {
+			loading = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(m.admin_users_ocr_limit_error_title(), result.message);
 			return;

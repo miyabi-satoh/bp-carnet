@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id AS \"id!: i64\", username, display_name, role AS \"role: Role\",\n                  frozen, ocr_budget_yen, ocr_spent_milli_yen,\n                  password_usable, deletion_scheduled_at,\n                  deletion_origin AS \"deletion_origin: DeletionOrigin\",\n                  COALESCE(last_seen_at, created_at) AS \"last_seen_at!: String\"\n           FROM users WHERE email_verified = 1 ORDER BY id",
+  "query": "SELECT id AS \"id!: i64\", username, display_name, role AS \"role: Role\",\n                  frozen AS \"frozen!: bool\", ocr_budget_yen, ocr_spent_milli_yen,\n                  password_usable AS \"password_usable!: bool\", deletion_scheduled_at,\n                  deletion_origin AS \"deletion_origin: DeletionOrigin\",\n                  COALESCE(last_seen_at, created_at) AS \"last_seen_at!: String\"\n           FROM users WHERE email_verified = 1 ORDER BY id",
   "describe": {
     "columns": [
       {
@@ -48,7 +48,7 @@
         }
       },
       {
-        "name": "frozen",
+        "name": "frozen!: bool",
         "ordinal": 4,
         "type_info": "Integer",
         "origin": {
@@ -81,7 +81,7 @@
         }
       },
       {
-        "name": "password_usable",
+        "name": "password_usable!: bool",
         "ordinal": 7,
         "type_info": "Integer",
         "origin": {
@@ -137,5 +137,5 @@
       false
     ]
   },
-  "hash": "2a761f3ad93753994d5b5efd91af9faa9c4d7f1ec7f803ed55c2425d4bce50bf"
+  "hash": "08d0078d35a34b6409290a51f93998222016e505829db33662d98f5d53ce106a"
 }

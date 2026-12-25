@@ -40,16 +40,8 @@ async fn stripe_create_session(
         },
         "metadata": { "user_id": user_id, "product": product },
     });
-    state
-        .sessions
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .insert(id.clone(), session.clone());
-    state
-        .create_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .push(body);
+    lock(&state.sessions).insert(id.clone(), session.clone());
+    lock(&state.create_requests).push(body);
     Json(session)
 }
 
@@ -60,12 +52,7 @@ async fn stripe_retrieve_session(
     state
         .retrieve_count
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    match state
-        .sessions
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .get(&id)
-    {
+    match lock(&state.sessions).get(&id) {
         Some(session) => Json(session.clone()).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -76,10 +63,7 @@ async fn stripe_list_sessions(
     Query(params): Query<HashMap<String, String>>,
 ) -> Json<Value> {
     let payment_intent = params.get("payment_intent").cloned();
-    let sessions = state
-        .sessions
-        .lock()
-        .expect("mutex lock should not be poisoned");
+    let sessions = lock(&state.sessions);
     let data: Vec<Value> = sessions
         .values()
         .filter(|session| {
@@ -106,18 +90,11 @@ impl StripeMock {
             .as_str()
             .expect("seeded session needs an id")
             .to_string();
-        self.state
-            .sessions
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .insert(id, session);
+        lock(&self.state.sessions).insert(id, session);
     }
 
     fn last_create_request(&self) -> HashMap<String, String> {
-        self.state
-            .create_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
+        lock(&self.state.create_requests)
             .last()
             .cloned()
             .expect("create endpoint should have been called")
@@ -182,6 +159,39 @@ async fn test_app_with_stripe_client(pool: SqlitePool, stripe: StripeClient) -> 
     build_test_app(pool, &test_config(), services).await
 }
 
+/// 一般ユーザー `kyoko` でログインした、Stripe 決済を有効にしたアプリ。
+struct StripeSession {
+    app: Router,
+    mock: StripeMock,
+    cookie: String,
+    user_id: i64,
+}
+
+async fn stripe_session(pool: &SqlitePool) -> StripeSession {
+    insert_user(pool, "kyoko", "password").await;
+    let mock = start_stripe_mock().await;
+    let app = test_app_with_stripe(pool.clone(), &mock).await;
+    StripeSession {
+        cookie: login_and_get_cookie(&app, "kyoko", "password").await,
+        user_id: user_id_of(pool, "kyoko").await,
+        app,
+        mock,
+    }
+}
+
+/// 買い足しの Checkout Session の作成を求める。
+async fn request_checkout(app: &Router, cookie: &str) -> Response {
+    send(
+        app,
+        post_json(
+            "/api/v1/payments/ocr-topup/checkout",
+            Some(cookie),
+            json!({}),
+        ),
+    )
+    .await
+}
+
 /// Webhook を送るリクエスト。署名は送信するのと同じ生バイト列に対して計算する必要があるため、
 /// JSON の文字列化を1回だけ行い、シグネチャの計算とボディの両方に使い回す。
 fn stripe_webhook_request(event_id: &str, event_type: &str, object: Value) -> Request<Body> {
@@ -224,11 +234,12 @@ async fn ocr_status_hides_the_topup_when_stripe_is_not_configured(pool: SqlitePo
 /// 無料の枠に上限があれば買い足せる。残りが少ないかは、全部の枠を足した残りを買い足し1回分の20%と比べる。
 #[sqlx::test]
 async fn ocr_status_reports_the_quotas_the_topup_and_whether_the_quota_is_low(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession {
+        app,
+        cookie,
+        user_id,
+        ..
+    } = stripe_session(&pool).await;
     let status = || async {
         let response = send(&app, get("/api/v1/ocr/status", Some(&cookie))).await;
         json_body(response).await
@@ -285,15 +296,13 @@ async fn insert_ocr_quota_grant(
 /// 管理画面の一覧に、買い足した枠の残り (円、切り上げ) を出す。
 #[sqlx::test]
 async fn admin_user_list_reports_the_paid_ocr_quota(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
     insert_user(&pool, "kyoko", "password").await;
     let user_id = user_id_of(&pool, "kyoko").await;
     insert_ocr_quota_grant(&pool, user_id, "cs_first", 1500).await;
     insert_ocr_quota_grant(&pool, user_id, "cs_second", 1000).await;
     // 使い切った枠は残りに入れない。
     insert_ocr_quota_grant(&pool, user_id, "cs_used", 0).await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let list = send(&app, get("/api/v1/admin/users", Some(&cookie))).await;
     let body = json_body(list).await;
@@ -317,15 +326,7 @@ async fn ocr_topup_checkout_is_disabled_without_stripe_configuration(pool: Sqlit
     let app = test_app(pool).await;
     let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
 
-    let response = send(
-        &app,
-        post_json(
-            "/api/v1/payments/ocr-topup/checkout",
-            Some(&cookie),
-            json!({}),
-        ),
-    )
-    .await;
+    let response = request_checkout(&app, &cookie).await;
 
     assert_error(
         response,
@@ -339,21 +340,14 @@ async fn ocr_topup_checkout_is_disabled_without_stripe_configuration(pool: Sqlit
 /// (クライアントから金額・Price ID・対象ユーザーを受け取らない)。
 #[sqlx::test]
 async fn ocr_topup_checkout_creates_a_session_with_the_server_side_price(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool, &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession {
+        app,
+        mock,
+        cookie,
+        user_id,
+    } = stripe_session(&pool).await;
 
-    let response = send(
-        &app,
-        post_json(
-            "/api/v1/payments/ocr-topup/checkout",
-            Some(&cookie),
-            json!({}),
-        ),
-    )
-    .await;
+    let response = request_checkout(&app, &cookie).await;
 
     assert_eq!(response.status(), StatusCode::OK);
     let body = json_body(response).await;
@@ -396,15 +390,7 @@ async fn ocr_topup_checkout_adds_the_tax_rate_once_taxable(pool: SqlitePool) {
     let app = test_app_with_stripe_client(pool, stripe).await;
     let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
 
-    let response = send(
-        &app,
-        post_json(
-            "/api/v1/payments/ocr-topup/checkout",
-            Some(&cookie),
-            json!({}),
-        ),
-    )
-    .await;
+    let response = request_checkout(&app, &cookie).await;
 
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
@@ -422,15 +408,7 @@ async fn ocr_topup_checkout_is_refused_without_the_tax_rate_once_taxable(pool: S
     let app = test_app_with_stripe_client(pool, stripe).await;
     let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
 
-    let response = send(
-        &app,
-        post_json(
-            "/api/v1/payments/ocr-topup/checkout",
-            Some(&cookie),
-            json!({}),
-        ),
-    )
-    .await;
+    let response = request_checkout(&app, &cookie).await;
 
     assert_error(
         response,
@@ -438,13 +416,7 @@ async fn ocr_topup_checkout_is_refused_without_the_tax_rate_once_taxable(pool: S
         "payments_disabled",
     )
     .await;
-    assert!(
-        mock.state
-            .create_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .is_empty()
-    );
+    assert!(lock(&mock.state.create_requests).is_empty());
 }
 
 #[sqlx::test]
@@ -535,11 +507,12 @@ async fn topup_result(app: &Router, cookie: &str, session_id: &str) -> Value {
 /// `checkout.session.completed` は Session を再検証したうえで枠を付与する。
 #[sqlx::test]
 async fn stripe_webhook_verifies_and_grants_a_completed_checkout(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession {
+        app,
+        mock,
+        cookie,
+        user_id,
+    } = stripe_session(&pool).await;
 
     let mut session = paid_checkout_session("cs_paid_1", user_id);
     session["metadata"]["product"] = json!("bp-carnet");
@@ -564,7 +537,7 @@ async fn stripe_webhook_verifies_and_grants_a_completed_checkout(pool: SqlitePoo
 }
 
 /// `charge.refunded` は、対応する Checkout Session (payment_intent で逆引き) の未使用枠を
-/// 直ちに 0 にする。失効規則に依存しないため、実装前ゲートの対象外。
+/// 直ちに 0 にする。
 #[sqlx::test]
 async fn stripe_webhook_revokes_unspent_quota_on_refund(pool: SqlitePool) {
     insert_user(&pool, "kyoko", "password").await;
@@ -653,11 +626,12 @@ async fn stripe_webhook_does_not_grant_a_checkout_already_refunded(pool: SqliteP
 /// にしない。
 #[sqlx::test]
 async fn ocr_topup_result_reports_failed_after_a_grant_is_later_refunded(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession {
+        app,
+        mock,
+        cookie,
+        user_id,
+    } = stripe_session(&pool).await;
     let session = paid_checkout_session("cs_granted_then_refunded", user_id);
     mock.seed_session(session.clone());
 
@@ -678,11 +652,12 @@ async fn ocr_topup_result_reports_failed_after_a_grant_is_later_refunded(pool: S
 /// `/payments/ocr-topup/result` が `processing` のまま止めず `failed` を返す。
 #[sqlx::test]
 async fn ocr_topup_result_reports_failed_after_async_payment_failed(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession {
+        app,
+        mock,
+        cookie,
+        user_id,
+    } = stripe_session(&pool).await;
     let mut session = paid_checkout_session("cs_async_failed", user_id);
     session["status"] = json!("open");
     session["payment_status"] = json!("unpaid");
@@ -706,11 +681,12 @@ async fn ocr_topup_result_reports_failed_after_async_payment_failed(pool: Sqlite
 /// grant がそもそも作られなかった場合でも `processing` のまま止めず `failed` を返す。
 #[sqlx::test]
 async fn ocr_topup_result_reports_failed_when_refunded_before_a_grant_exists(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession {
+        app,
+        mock,
+        cookie,
+        user_id,
+    } = stripe_session(&pool).await;
     mock.seed_session(paid_checkout_session("cs_refunded_before_grant", user_id));
 
     send_refunded(
@@ -729,10 +705,7 @@ async fn ocr_topup_result_reports_failed_when_refunded_before_a_grant_exists(poo
 /// Session ID は Stripe の URL のパスに入るので、ID の形でない値では Stripe に問い合わせない。
 #[sqlx::test]
 async fn ocr_topup_result_rejects_a_malformed_session_id(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool, &mock).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
+    let StripeSession { app, cookie, .. } = stripe_session(&pool).await;
 
     for session_id in [
         "",

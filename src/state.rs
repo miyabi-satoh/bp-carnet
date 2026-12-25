@@ -2,14 +2,17 @@ use std::sync::Arc;
 
 use sqlx::SqlitePool;
 
+use crate::admin_totp::AdminTotp;
 use crate::app_login_nonce::NonceStore;
 use crate::apple_login::AppleLoginClient;
 use crate::auth::AttemptRateLimiter;
-use crate::config::PasswordConfig;
+use crate::config::{OcrPricing, PasswordConfig};
 use crate::google_login::GoogleLoginClient;
 use crate::line_login::LineLoginClient;
+use crate::login_events::FailureRecorder;
 use crate::mail::Mailer;
 use crate::ocr::OcrService;
+use crate::ocr_usage::InFlight;
 use crate::payments::app_store::AppStoreClient;
 use crate::payments::stripe::StripeClient;
 
@@ -45,20 +48,20 @@ pub struct AppState {
     /// ([`AttemptRateLimiter::for_login_notices`])。
     pub login_notice_rate_limiter: Arc<AttemptRateLimiter>,
     /// 管理画面に入るときの確認コード (`crate::admin_totp`)。`None` なら求めない。
-    pub admin_totp: Option<Arc<crate::admin_totp::AdminTotp>>,
+    pub admin_totp: Option<Arc<AdminTotp>>,
     /// 確認コードの照合の回数 (管理者ごと)。6桁は総当たりできるため。
     pub admin_code_rate_limiter: Arc<AttemptRateLimiter>,
     /// ログインの失敗を残し、運営者に知らせる作業役 (`crate::login_events::FailureRecorder`)。
-    pub login_failures: crate::login_events::FailureRecorder,
+    pub login_failures: FailureRecorder,
     pub mailer: Arc<Mailer>,
     pub ocr: Arc<OcrService>,
     /// OCR の累計金額の既定の上限 (円。`crate::config::OcrCosts`)。ユーザーごとの上限
     /// (`users.ocr_budget_yen`) が無いときに使う。負値は無制限。
     pub ocr_free_budget_yen: i64,
     /// 読み取りの最中のユーザー (同じユーザーの読み取りを1件ずつにする)。
-    pub ocr_in_flight: Arc<crate::ocr_usage::InFlight>,
+    pub ocr_in_flight: Arc<InFlight>,
     /// 使った額の計算に使う単価。
-    pub ocr_pricing: crate::config::OcrPricing,
+    pub ocr_pricing: OcrPricing,
     /// 買い足し1回で付ける量 (1/1000円)。
     pub ocr_topup_grant_milli_yen: i64,
     /// OCR 枠買い足し (→ docs/payments.md) の Checkout 作成・Webhook 検証に使う。

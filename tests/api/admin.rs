@@ -43,6 +43,28 @@ async fn leave_no_active_admin(pool: &SqlitePool) {
     set_deletion_scheduled(pool, "admin", "2100-01-01T00:00:00.000Z", "user").await;
 }
 
+/// 管理者 `admin-a` と `admin-b` だけがいて、どちらもログインした状態。
+struct TwoAdmins {
+    app: Router,
+    id_a: i64,
+    id_b: i64,
+    cookie_a: String,
+    cookie_b: String,
+}
+
+async fn two_admins(pool: &SqlitePool) -> TwoAdmins {
+    insert_admin(pool, "admin-a", "password").await;
+    insert_admin(pool, "admin-b", "password").await;
+    let app = test_app(pool.clone()).await;
+    TwoAdmins {
+        id_a: user_id_of(pool, "admin-a").await,
+        id_b: user_id_of(pool, "admin-b").await,
+        cookie_a: login_and_get_cookie(&app, "admin-a", "password").await,
+        cookie_b: login_and_get_cookie(&app, "admin-b", "password").await,
+        app,
+    }
+}
+
 fn set_ocr_limit_request(cookie: &str, target_id: i64, budget: Value) -> Request<Body> {
     put_json(
         &format!("/api/v1/admin/users/{target_id}/ocr-limit"),
@@ -268,13 +290,13 @@ async fn frozen_admin_cannot_use_admin_api(pool: SqlitePool) {
 /// 実装の残数チェック (判定と更新を同じトランザクションに入れる) が守る性質。
 #[sqlx::test]
 async fn concurrent_freezes_keep_an_active_admin(pool: SqlitePool) {
-    insert_admin(&pool, "admin-a", "password").await;
-    insert_admin(&pool, "admin-b", "password").await;
-    let id_a = user_id_of(&pool, "admin-a").await;
-    let id_b = user_id_of(&pool, "admin-b").await;
-    let app = test_app(pool.clone()).await;
-    let cookie_a = login_and_get_cookie(&app, "admin-a", "password").await;
-    let cookie_b = login_and_get_cookie(&app, "admin-b", "password").await;
+    let TwoAdmins {
+        app,
+        id_a,
+        id_b,
+        cookie_a,
+        cookie_b,
+    } = two_admins(&pool).await;
 
     // a が b を、b が a を同時に凍結しにいく。
     tokio::join!(
@@ -359,10 +381,8 @@ async fn set_ocr_limit_accepts_only_the_allowed_budgets(pool: SqlitePool) {
 
 #[sqlx::test]
 async fn admin_create_user_creates_a_login_ready_user_with_an_audit_entry(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
     let admin_id = user_id_of(&pool, "admin").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let response = send(
         &app,
@@ -392,9 +412,7 @@ async fn admin_create_user_creates_a_login_ready_user_with_an_audit_entry(pool: 
 
 #[sqlx::test]
 async fn admin_create_user_can_create_an_admin(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
 
     let response = send(
         &app,
@@ -435,9 +453,7 @@ async fn admin_create_user_rejects_a_taken_username(pool: SqlitePool) {
 /// 使えない文字の場合ごとの判定は `validation::validate_username` の単体テストで確かめる。
 #[sqlx::test]
 async fn admin_create_user_rejects_an_invalid_username(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
 
     let response = send(
         &app,
@@ -456,9 +472,7 @@ async fn admin_create_user_rejects_an_invalid_username(pool: SqlitePool) {
 /// パスワードは設定のポリシーで判定する (本人によるパスワード変更と同じ規則)。
 #[sqlx::test]
 async fn admin_create_user_rejects_a_weak_password(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
 
     let response = send(
         &app,
@@ -547,10 +561,8 @@ async fn reset_password_rejects_a_google_only_account(pool: SqlitePool) {
 /// パスワードの照合を通すため、こちらを迂回路にさせない。
 #[sqlx::test]
 async fn reset_password_rejects_the_admin_themselves(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
     let admin_id = user_id_of(&pool, "admin").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let response = send(
         &app,
@@ -758,10 +770,8 @@ async fn admin_cancel_deletion_without_a_schedule_is_recorded(pool: SqlitePool) 
 /// 管理画面から自分を消せてしまうのは事故のもと (本人の削除は設定画面にある)。
 #[sqlx::test]
 async fn admin_delete_rejects_yourself(pool: SqlitePool) {
-    insert_admin(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_admin_app(pool.clone()).await;
     let admin_id = user_id_of(&pool, "admin").await;
-    let app = test_app(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let response = send(&app, admin_delete_request(&cookie, admin_id)).await;
 
@@ -825,13 +835,13 @@ async fn set_frozen_allows_freezing_a_regular_user_without_an_active_admin(pool:
 /// 2人の管理者が互いを同時に削除しても、有効な管理者が必ず1人は残る。
 #[sqlx::test]
 async fn concurrent_deletions_keep_an_active_admin(pool: SqlitePool) {
-    insert_admin(&pool, "admin-a", "password").await;
-    insert_admin(&pool, "admin-b", "password").await;
-    let id_a = user_id_of(&pool, "admin-a").await;
-    let id_b = user_id_of(&pool, "admin-b").await;
-    let app = test_app(pool.clone()).await;
-    let cookie_a = login_and_get_cookie(&app, "admin-a", "password").await;
-    let cookie_b = login_and_get_cookie(&app, "admin-b", "password").await;
+    let TwoAdmins {
+        app,
+        id_a,
+        id_b,
+        cookie_a,
+        cookie_b,
+    } = two_admins(&pool).await;
 
     tokio::join!(
         send(&app, admin_delete_request(&cookie_a, id_b)),

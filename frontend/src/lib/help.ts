@@ -18,7 +18,7 @@ export type HelpTopic = {
 	appBody?: true;
 };
 
-export type HelpSection = {
+type HelpSection = {
 	title: () => string;
 	/** まだ項目の無いまとまりは、目次に出さない。 */
 	topics: readonly HelpTopic[];

@@ -13,14 +13,9 @@ const rows: ImportRow[] = [];
 
 /** 完了を外から決められる取り込み。 */
 function pendingImport() {
-	let finish: (outcome: ImportOutcome) => void = () => {};
-	vi.mocked(importRows).mockImplementation(
-		() =>
-			new Promise((resolve) => {
-				finish = resolve;
-			})
-	);
-	return (outcome: ImportOutcome) => finish(outcome);
+	const { promise, resolve } = Promise.withResolvers<ImportOutcome>();
+	vi.mocked(importRows).mockReturnValue(promise);
+	return resolve;
 }
 
 beforeEach(() => {

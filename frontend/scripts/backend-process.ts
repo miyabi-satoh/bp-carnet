@@ -18,6 +18,8 @@ import { REPO_ROOT } from './repo-paths.ts';
 
 /** 片付けてから終える合図 (Ctrl-C・kill・端末を閉じたとき)。 */
 export const INTERRUPT_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+/** 中断されたときの終了コード (SIGINT で終わったプロセスの慣習)。 */
+export const INTERRUPTED_EXIT_CODE = 130;
 
 /** 起動する実行ファイルのビルド。先に `cargo build` (release なら `--release`) を流しておく。 */
 type BuildProfile = 'debug' | 'release';
@@ -67,11 +69,24 @@ const SEED_PASSWORD_HASH =
 
 /** e2e がログインに使うユーザーを、`SEED_PASSWORD` のパスワードでテスト用 DB へ直接入れる。 */
 export function seedUser(dbPath: string, username: string, role: 'admin' | 'user'): void {
+	withDatabase(dbPath, (db) =>
+		db
+			.prepare(
+				'INSERT INTO users (username, password_hash, role, email_verified) VALUES (?, ?, ?, 1)'
+			)
+			.run(username, SEED_PASSWORD_HASH, role)
+	);
+}
+
+/**
+ * 使い捨ての backend の DB を開いて `run` に渡し、終わったら閉じる。
+ * sqlite3 の CLI ではなく node:sqlite を使うのは、Windows の実機に CLI を入れなくて済むようにするため。
+ * backend が起動直後に期限切れセッションを消していることがあるので、ロックは待つ。
+ */
+export function withDatabase(dbPath: string, run: (db: DatabaseSync) => void): void {
 	const db = new DatabaseSync(dbPath, { timeout: 5000 });
 	try {
-		db.prepare(
-			'INSERT INTO users (username, password_hash, role, email_verified) VALUES (?, ?, ?, 1)'
-		).run(username, SEED_PASSWORD_HASH, role);
+		run(db);
 	} finally {
 		db.close();
 	}
@@ -83,8 +98,6 @@ interface Backend {
 	dbPath: string;
 	/** 送ったメールを1通ずつ JSON で置く場所 (→ mail-sink.ts)。`stop()` で消える。 */
 	mailDir: string;
-	/** 起動からの標準出力・標準エラー。失敗の原因を出すときに使う。 */
-	log: () => string;
 	/** プロセスの終了を待ってから一時ディレクトリを消す。何度呼んでもよい。 */
 	stop: () => Promise<void>;
 }
@@ -217,7 +230,7 @@ export async function startBackend(
 
 	// 起動待ちの間は、呼び出し側がまだ片付けを持っていない。Ctrl-C・kill・端末を閉じても残さない。
 	const onInterrupt = () => {
-		void stop().finally(() => process.exit(130));
+		void stop().finally(() => process.exit(INTERRUPTED_EXIT_CODE));
 	};
 	for (const signal of INTERRUPT_SIGNALS) process.once(signal, onInterrupt);
 
@@ -231,5 +244,5 @@ export async function startBackend(
 	} finally {
 		for (const signal of INTERRUPT_SIGNALS) process.off(signal, onInterrupt);
 	}
-	return { baseURL, dbPath: path.join(home, 'bp-carnet.db'), mailDir, log: () => log, stop };
+	return { baseURL, dbPath: path.join(home, 'bp-carnet.db'), mailDir, stop };
 }

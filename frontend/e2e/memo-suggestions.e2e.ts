@@ -1,7 +1,7 @@
 // メモの候補。候補は直近の記録すべてから作るため、ほかのテストの記録が混ざらない
 // 使い捨てユーザーで流す。
-import { createRecordsByApi, fetchTimeZone, type NewRecord } from './api-helpers';
-import { addDays, todayIn } from './date-helpers';
+import { createRecordsByApi, fetchToday, type NewRecord } from './api-helpers';
+import { addDays } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import { waitForApiResponse } from './helpers';
 import { HomePage } from './pages/home-page';
@@ -19,7 +19,7 @@ function recordDaysAgo(today: string, daysAgo: number, memo: string): NewRecord 
 }
 
 test('直近90日のメモの言葉を、よく使う順に出し、タップで「、」を挟んで足す', async ({ page }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	await createRecordsByApi(page.request, [
 		recordDaysAgo(today, 1, '起床後、薬を飲む前'),
 		recordDaysAgo(today, 2, '起床後'),
@@ -46,7 +46,7 @@ test('直近90日のメモの言葉を、よく使う順に出し、タップで
 });
 
 test('打ちかけの言葉があれば、その文字を含む候補に絞り、タップで置き換える', async ({ page }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	await createRecordsByApi(page.request, [
 		recordDaysAgo(today, 1, '起床後、薬を飲む前'),
 		recordDaysAgo(today, 2, '薬を飲んだ後、頭痛'),
@@ -74,7 +74,7 @@ test('打ちかけの言葉があれば、その文字を含む候補に絞り�
 });
 
 test('候補は5件までにする', async ({ page }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	await createRecordsByApi(page.request, [recordDaysAgo(today, 1, '一、二、三、四、五、六')]);
 	const home = new HomePage(page);
 	await home.open();
@@ -87,7 +87,7 @@ test('画面の幅より長い言葉は、チップを幅に収めて「…」�
 }) => {
 	// 「、」で区切らずに書いた長い文。
 	const long = `朝から少しだるい${'。'.repeat(40)}`;
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	await createRecordsByApi(page.request, [recordDaysAgo(today, 1, long)]);
 	const home = new HomePage(page);
 	await home.open();

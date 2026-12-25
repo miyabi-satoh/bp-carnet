@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use sqlx::{Sqlite, SqliteConnection, SqliteExecutor, SqlitePool, Transaction};
+use sqlx::{Sqlite, SqliteConnection, SqlitePool, Transaction};
 
 use crate::error::AppError;
 
@@ -25,16 +25,13 @@ pub struct Grant {
 }
 
 /// 残りのある購入の枠を、使う順 (購入の順) に並べる。
-pub async fn available<'e, E: SqliteExecutor<'e>>(
-    executor: E,
-    user_id: i64,
-) -> Result<Vec<Grant>, AppError> {
+pub async fn available(pool: &SqlitePool, user_id: i64) -> Result<Vec<Grant>, AppError> {
     let rows = sqlx::query_as!(
         Grant,
         "SELECT purchased_at, granted_milli_yen, remaining_milli_yen FROM ocr_quota_grants WHERE user_id = ? AND remaining_milli_yen > 0 ORDER BY id",
         user_id
     )
-    .fetch_all(executor)
+    .fetch_all(pool)
     .await?;
     Ok(rows)
 }

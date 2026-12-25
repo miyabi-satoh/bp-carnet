@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
 import type { ApiResult } from '#lib/api/errors.js';
 import * as m from '#lib/paraglide/messages.js';
-import { requiredLabel } from '#lib/required-label.js';
+import { requiredLabel } from '#lib/required-label.test-helpers.js';
 
 vi.mock('$app/state', () => ({
 	page: { data: { user: { timezone: 'Asia/Tokyo' } } }
@@ -14,7 +13,7 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 }));
 import { scheduleAccountDeletion } from '#lib/auth.js';
 import DeleteAccountDialog from './delete-account-dialog.svelte';
-import DialogHarness from './dialog.test-harness.svelte';
+import { openDialog } from './dialog.test-helpers';
 
 beforeEach(() => {
 	vi.mocked(scheduleAccountDeletion).mockReset();
@@ -24,13 +23,10 @@ describe('DeleteAccountDialog', () => {
 	// bits-ui の Dialog.Content は props が変わると中身を作り直す。送信の開始・終了で作り直されると、
 	// 入力や結果の表示がダイアログごと描き直される。
 	it('送信中は中身を作り直さず、キャンセルは無効で Esc でも閉じない。予約できたら同じダイアログに結果を出す', async () => {
-		let finish: (result: ApiResult) => void = () => {};
-		vi.mocked(scheduleAccountDeletion).mockImplementation(
-			() => new Promise((resolve) => (finish = resolve))
-		);
-		const screen = await render(DialogHarness, { component: DeleteAccountDialog });
+		const { promise, resolve: finish } = Promise.withResolvers<ApiResult>();
+		vi.mocked(scheduleAccountDeletion).mockReturnValue(promise);
+		await openDialog(DeleteAccountDialog);
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		const confirmation = page.getByLabelText(
 			requiredLabel(m.delete_account_dialog_confirm_label())
 		);

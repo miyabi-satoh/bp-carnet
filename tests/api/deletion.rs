@@ -70,14 +70,8 @@ async fn logging_in_without_a_scheduled_deletion_reports_no_cancellation(pool: S
 #[sqlx::test]
 async fn an_inactivity_deletion_is_cancelled_by_login_and_by_using_the_session(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool.clone()).await;
-    let schedule = || async {
-        sqlx::query!(
-            "UPDATE users SET deletion_scheduled_at = '2030-01-01T00:00:00.000Z', deletion_origin = 'inactive'"
-        )
-        .execute(&pool)
-        .await
-        .expect("自動退会の予約を書けるはず");
-    };
+    let schedule =
+        || set_deletion_scheduled(&pool, "admin", "2030-01-01T00:00:00.000Z", "inactive");
 
     schedule().await;
     let response = send(&app, login_request("admin", "password")).await;

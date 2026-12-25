@@ -269,8 +269,13 @@ impl AppleLoginClient {
             .send()
             .await?;
         let tokens: TokenResponse = parse_success(response, PROVIDER, "token").await?;
-        let id_token = verify_id_token(&tokens.id_token, client_id, nonce, now_secs())
-            .ok_or(ProviderError::IdTokenMismatch)?;
+        let id_token = verify_id_token(
+            &tokens.id_token,
+            client_id,
+            nonce,
+            jiff::Timestamp::now().as_second(),
+        )
+        .ok_or(ProviderError::IdTokenMismatch)?;
         Ok(AppleTokens {
             id_token,
             refresh_token: tokens.refresh_token,
@@ -314,7 +319,7 @@ impl AppleLoginClient {
     /// `client_id` 宛ての `client_secret` (ES256 で署名した JWT)。
     fn client_secret(&self, client_id: &str) -> Result<String, ProviderError> {
         let signer = self.signer.as_ref().ok_or(ProviderError::Disabled)?;
-        let now = now_secs();
+        let now = jiff::Timestamp::now().as_second();
         let header = serde_json::json!({ "alg": "ES256", "kid": signer.key_id });
         let claims = serde_json::json!({
             "iss": signer.team_id,
@@ -325,10 +330,6 @@ impl AppleLoginClient {
         });
         Ok(crate::jwt::sign_es256(&signer.key, &header, &claims))
     }
-}
-
-fn now_secs() -> i64 {
-    jiff::Timestamp::now().as_second()
 }
 
 #[derive(Debug, Deserialize)]
@@ -514,11 +515,15 @@ mod tests {
     }
 
     fn client() -> AppleLoginClient {
+        client_with_key(TEST_PRIVATE_KEY)
+    }
+
+    fn client_with_key(private_key_pem: &str) -> AppleLoginClient {
         AppleLoginClient::for_test(
             Settings {
                 team_id: "TEAM123".to_string(),
                 key_id: "KEY123".to_string(),
-                private_key_pem: TEST_PRIVATE_KEY.to_string(),
+                private_key_pem: private_key_pem.to_string(),
                 service_id: Some("com.example.web".to_string()),
                 app_bundle_id: Some("com.example.app".to_string()),
             },
@@ -565,17 +570,7 @@ mod tests {
 
     #[test]
     fn unreadable_private_key_disables_the_client() {
-        let client = AppleLoginClient::for_test(
-            Settings {
-                team_id: "TEAM123".to_string(),
-                key_id: "KEY123".to_string(),
-                private_key_pem: "not a key".to_string(),
-                service_id: Some("com.example.web".to_string()),
-                app_bundle_id: Some("com.example.app".to_string()),
-            },
-            "https://bp.example.com/api/v1/auth/apple/callback",
-            Endpoints::default(),
-        );
+        let client = client_with_key("not a key");
         assert!(!client.enabled());
         assert!(!client.app_enabled());
     }

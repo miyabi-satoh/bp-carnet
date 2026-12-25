@@ -31,7 +31,7 @@
 {#if authProviders.failure}
 	<LoadFailureScreen failure={authProviders.failure} onretry={authProviders.load} />
 {:else}
-	<!-- デザインに無い画面のため、ResetPassword と同じ組み方 (見出し + カード1枚) に揃える。 -->
+	<!-- デザインに無い画面のため、パスワード再設定の画面と同じ組み方 (見出し + カード1枚) に揃える。 -->
 	<CenteredScreen>
 		<AuthPageHeader icon={MailIcon} title={m.signup_title()} />
 

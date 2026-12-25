@@ -21,6 +21,9 @@ pub const TAX_RATE_ID_ENV: &str = "STRIPE_TAX_RATE_ID";
 /// 項目に税率を付ける (docs/payments.md)。frontend の `$lib/tax.ts` と同じ日時にする。
 pub const TAX_INCLUDED_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_796_050_800, 0);
 
+/// ログで呼び出し元を見分けるための名前。
+const PROVIDER: &str = "stripe";
+
 /// 同じ Stripe のアカウントで売るほかの製品の Webhook と見分ける印。
 /// Checkout Session の metadata に付ける。
 pub const PRODUCT: &str = "bp-carnet";
@@ -257,13 +260,13 @@ impl StripeClient {
             .form(&form)
             .send()
             .await?;
-        upstream::parse_success(response, "stripe", "api")
+        upstream::parse_success(response, PROVIDER, "api")
             .await
             .map_err(StripeError::from)
     }
 
     /// Webhook 処理時に、metadata を受け取るだけでなく Session を Stripe API から取得して
-    /// 支払状態・Price・ユーザーIDを再検証するために使う (同上ドキュメント)。
+    /// 支払状態・Price・ユーザーIDを再検証するために使う。
     pub async fn retrieve_checkout_session(
         &self,
         session_id: &str,
@@ -278,7 +281,7 @@ impl StripeClient {
             .query(&[("expand[]", "line_items")])
             .send()
             .await?;
-        upstream::parse_success(response, "stripe", "api")
+        upstream::parse_success(response, PROVIDER, "api")
             .await
             .map_err(StripeError::from)
     }
@@ -298,7 +301,7 @@ impl StripeClient {
             .query(&[("payment_intent", payment_intent_id)])
             .send()
             .await?;
-        let list: CheckoutSessionList = upstream::parse_success(response, "stripe", "api").await?;
+        let list: CheckoutSessionList = upstream::parse_success(response, PROVIDER, "api").await?;
         Ok(list.data.into_iter().next())
     }
 
@@ -562,18 +565,14 @@ mod tests {
     fn valid_signature_with_current_timestamp_is_accepted() {
         let client = client_for_signature_tests();
         let payload = br#"{"id":"evt_1"}"#;
-        let timestamp = now_seconds().to_string();
-        let signature = sign("whsec_test", &timestamp, payload);
-        let header = format!("t={timestamp},v1={signature}");
+        let header = sign_webhook_for_test("whsec_test", payload);
         assert!(client.verify_webhook_signature(payload, &header).is_ok());
     }
 
     #[test]
     fn tampered_payload_is_rejected() {
         let client = client_for_signature_tests();
-        let timestamp = now_seconds().to_string();
-        let signature = sign("whsec_test", &timestamp, br#"{"id":"evt_1"}"#);
-        let header = format!("t={timestamp},v1={signature}");
+        let header = sign_webhook_for_test("whsec_test", br#"{"id":"evt_1"}"#);
         assert!(matches!(
             client.verify_webhook_signature(br#"{"id":"evt_2"}"#, &header),
             Err(StripeError::InvalidSignature)

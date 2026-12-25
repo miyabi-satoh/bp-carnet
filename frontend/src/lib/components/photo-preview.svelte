@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Maximize2Icon from '@lucide/svelte/icons/maximize-2';
+	import { ZOOM_TRANSITION_CLASS } from '#lib/styles.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { PhotoZoom } from '#lib/photo-zoom.svelte.js';
 	import { cn } from '#lib/utils.js';
@@ -67,7 +68,7 @@
 			draggable="false"
 			class={[
 				'absolute inset-0 m-auto max-h-full max-w-full',
-				zoom.animate && 'transition-transform duration-300 ease-out motion-reduce:transition-none'
+				zoom.animate && ZOOM_TRANSITION_CLASS
 			]}
 			style:transform={zoom.transform}
 		/>

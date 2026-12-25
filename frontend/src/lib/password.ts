@@ -62,7 +62,7 @@ export function passwordPolicyError(policy: PasswordPolicy, password: string): s
 
 /** 新しいパスワードと確認の2欄それぞれのエラー。欄の表示 (`new-password-fields.svelte`) と
  * 送信前の判定の両方で使う。 */
-export type NewPasswordErrors = {
+type NewPasswordErrors = {
 	password: string | undefined;
 	confirmation: string | undefined;
 };

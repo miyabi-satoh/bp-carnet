@@ -80,6 +80,7 @@ pub struct OcrTopupResultResponse {
     params(OcrTopupResultQuery),
     responses(
         (status = 200, description = "購入結果 (成功・処理待ち・失敗)", body = OcrTopupResultResponse),
+        (status = 400, description = "クエリパラメータが解釈できない (sessionId が無い等)", body = ErrorResponse),
         (status = 401, description = "未ログイン", body = ErrorResponse),
         (status = 404, description = "本人の Session ではない、または存在しない", body = ErrorResponse),
         (status = 502, description = "Stripe API 呼び出しに失敗", body = ErrorResponse),
@@ -183,7 +184,10 @@ pub struct AppleTransactionResponse {
     request_body = AppleTransactionRequest,
     responses(
         (status = 200, description = "取引を Apple から取り直して反映した", body = AppleTransactionResponse),
+        (status = 400, description = "リクエストボディが不正 (JSON として解釈できない等)", body = ErrorResponse),
         (status = 401, description = "未ログイン", body = ErrorResponse),
+        (status = 415, description = "Content-Type が application/json でない", body = ErrorResponse),
+        (status = 422, description = "必須フィールドが無い", body = ErrorResponse),
         (status = 429, description = "送る回数の上限を超えた (アプリは取引を終えず、次の起動で送り直す)", body = ErrorResponse),
         (status = 503, description = "アプリ内課金が設定されていない (payments_disabled)、または今は確かめられない (app_store_unavailable)", body = ErrorResponse),
     )

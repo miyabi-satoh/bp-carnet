@@ -34,6 +34,14 @@ fn multipart_request(uri: &str, cookie: Option<&str>, field: Option<UploadField>
         .expect("failed to build multipart request")
 }
 
+/// 一般ユーザー `admin` でログインした、OCR を有効にしたアプリとセッション Cookie。
+async fn logged_in_ocr_app(pool: SqlitePool) -> (Router, String) {
+    insert_user(&pool, "admin", "password").await;
+    let app = test_app_with_ocr_enabled(pool).await;
+    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    (app, cookie)
+}
+
 #[sqlx::test]
 async fn ocr_status_reports_disabled_when_api_key_missing(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool).await;
@@ -46,9 +54,7 @@ async fn ocr_status_reports_disabled_when_api_key_missing(pool: SqlitePool) {
 
 #[sqlx::test]
 async fn ocr_status_reports_enabled_when_configured(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app_with_ocr_enabled(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool).await;
 
     let response = send(&app, get("/api/v1/ocr/status", Some(&cookie))).await;
 
@@ -67,9 +73,7 @@ async fn consent_to_ocr(pool: &SqlitePool) {
 /// 同意していなければ、写真を受け取る前に 403 で弾く。
 #[sqlx::test]
 async fn ocr_extract_requires_consent(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app_with_ocr_enabled(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool).await;
 
     let response = send(
         &app,
@@ -87,9 +91,7 @@ async fn ocr_extract_requires_consent(pool: SqlitePool) {
 /// 同意と取り消しが `/ocr/status` の `consented` に反映される。
 #[sqlx::test]
 async fn ocr_consent_can_be_given_and_withdrawn(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app_with_ocr_enabled(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool).await;
 
     let consented = |app: Router, cookie: String| async move {
         let response = send(&app, get("/api/v1/ocr/status", Some(&cookie))).await;
@@ -157,10 +159,8 @@ async fn ocr_extract_returns_503_when_disabled(pool: SqlitePool) {
 /// 同意済みのユーザーでも、Gemini を呼ぶ前に写真の欄・大きさ・形式で弾く。
 #[sqlx::test]
 async fn ocr_extract_rejects_unusable_images_before_calling_gemini(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool.clone()).await;
     consent_to_ocr(&pool).await;
-    let app = test_app_with_ocr_enabled(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let oversized = vec![0u8; 10 * 1024 * 1024 + 1];
     let cases: [(&str, Option<UploadField>, StatusCode, &str); 3] = [
@@ -192,11 +192,9 @@ async fn ocr_extract_rejects_unusable_images_before_calling_gemini(pool: SqliteP
 /// 累計金額の上限 (無料枠) を使い切ったユーザーは、Gemini を呼ぶ前に 429 で弾かれる。
 #[sqlx::test]
 async fn ocr_extract_rejects_when_the_free_budget_is_used_up(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool.clone()).await;
     consent_to_ocr(&pool).await;
     set_ocr_budget(&pool, 0, 0).await;
-    let app = test_app_with_ocr_enabled(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let response = send(
         &app,
@@ -247,9 +245,7 @@ async fn file_reading_returns_503_when_disabled(pool: SqlitePool) {
 /// 写真を送る同意は要らない (ファイルは送るたびに画面で確かめる)。Gemini を呼ぶ前に、見本の長さで弾く。
 #[sqlx::test]
 async fn table_columns_rejects_unusable_samples_before_calling_gemini(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app_with_ocr_enabled(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool).await;
 
     for (case, sample) in [
         ("empty", " \n".to_string()),
@@ -277,9 +273,7 @@ async fn table_columns_rejects_unusable_samples_before_calling_gemini(pool: Sqli
 /// Gemini を呼ぶ前に、ファイルの欄・大きさ・中身で弾く。
 #[sqlx::test]
 async fn read_document_rejects_unusable_files_before_calling_gemini(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app_with_ocr_enabled(pool).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool).await;
 
     let mut oversized = b"%PDF-".to_vec();
     oversized.resize(10 * 1024 * 1024 + 1, 0);
@@ -316,10 +310,8 @@ async fn read_document_rejects_unusable_files_before_calling_gemini(pool: Sqlite
 /// 枠は写真と共通。使い切ったユーザーは、Gemini を呼ぶ前に 429 で弾かれる。
 #[sqlx::test]
 async fn file_reading_rejects_when_the_budget_is_used_up(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
+    let (app, cookie) = logged_in_ocr_app(pool.clone()).await;
     set_ocr_budget(&pool, 0, 0).await;
-    let app = test_app_with_ocr_enabled(pool.clone()).await;
-    let cookie = login_and_get_cookie(&app, "admin", "password").await;
 
     let response = send(
         &app,

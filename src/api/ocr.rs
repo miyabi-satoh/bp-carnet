@@ -169,7 +169,7 @@ async fn ocr_extract(
         read_upload_field(&mut multipart, "image", || AppError::OcrImageTooLarge).await?;
     if image_bytes.is_empty() {
         return Err(AppError::InvalidMultipart {
-            status: axum::http::StatusCode::BAD_REQUEST,
+            status: StatusCode::BAD_REQUEST,
             message: "image is empty".to_string(),
         });
     }

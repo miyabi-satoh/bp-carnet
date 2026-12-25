@@ -120,6 +120,8 @@ final class AppUITests: XCTestCase {
         app.activate()
     }
 
+    // MARK: - 操作
+
     private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval) -> XCTWaiter.Result {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter().wait(for: [gone], timeout: timeout)
@@ -130,8 +132,6 @@ final class AppUITests: XCTestCase {
         element("設定").tap()
         element("読み取りを購入...").tap()
     }
-
-    // MARK: - 操作
 
     /// 画面の要素を、種類を問わずラベルで探す。待たない。
     private func query(_ label: String) -> XCUIElement {
@@ -207,15 +207,18 @@ final class AppUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH 'ログアウト'")).firstMatch.tap()
         let confirm = web.buttons["ログアウト"].firstMatch
         if confirm.waitForExistence(timeout: 5) { confirm.tap() }
+        waitForSignIn("ログアウトできない\n\(app.debugDescription)")
+    }
+
+    private func waitForSignIn(
+        _ message: @autoclosure () -> String, file: StaticString = #filePath, line: UInt = #line
+    ) {
         XCTAssertTrue(
-            web.buttons["ログイン"].firstMatch.waitForExistence(timeout: 15),
-            "ログアウトできない\n\(app.debugDescription)")
+            web.buttons["ログイン"].firstMatch.waitForExistence(timeout: 15), message(), file: file, line: line)
     }
 
     private func assertBackOnSignIn() {
-        XCTAssertTrue(
-            web.buttons["ログイン"].firstMatch.waitForExistence(timeout: 15),
-            "ログイン画面に戻らない\n\(app.debugDescription)\n\(springboard.debugDescription)")
+        waitForSignIn("ログイン画面に戻らない\n\(app.debugDescription)\n\(springboard.debugDescription)")
         XCTAssertFalse(query("ログインしています...").exists)
     }
 }

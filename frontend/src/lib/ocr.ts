@@ -23,6 +23,7 @@ import { isNativeApp } from '#lib/native-app.js';
 import * as m from '#lib/paraglide/messages.js';
 import { formatDateOnly, isValidDateTime } from '#lib/period.js';
 import { resizeImage } from '#lib/ocr-image.js';
+import { splitMeasuredAt } from '#lib/record-form.js';
 import { dayPeriodAt, type PeriodThresholds } from '#lib/settings.js';
 import { parseStrictInt } from '#lib/utils.js';
 
@@ -321,10 +322,9 @@ export function carryOverMemos(
 		const systolic = parseStrictInt(row.systolic);
 		const diastolic = parseStrictInt(row.diastolic);
 		return remaining.findIndex((entry) => {
-			const [date, time] = entry.measuredAtLocal.split('T');
-
+			const { measuredOnDate, time } = splitMeasuredAt(entry.measuredAtLocal);
 			return (
-				date === row.measuredOnDate &&
+				measuredOnDate === row.measuredOnDate &&
 				(sameTime ? time === row.time : dayPeriodAt(time, periods) === period) &&
 				entry.systolic === systolic &&
 				entry.diastolic === diastolic

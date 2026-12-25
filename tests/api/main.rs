@@ -7,7 +7,7 @@
 #![warn(clippy::unwrap_used)]
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::Json;
 use axum::Router;
@@ -134,15 +134,6 @@ async fn test_app_with_ocr_enabled(pool: SqlitePool) -> Router {
 
 /// `mock` (`start_google_mock`) の URL で Google ログインを有効化した状態のアプリ。
 async fn test_app_with_google_login(pool: SqlitePool, mock: &GoogleMock) -> Router {
-    test_app_with_google_login_and_config(pool, mock, &test_config()).await
-}
-
-/// Google ログインを有効化し、設定も差し替えた状態のアプリ。
-async fn test_app_with_google_login_and_config(
-    pool: SqlitePool,
-    mock: &GoogleMock,
-    config: &Config,
-) -> Router {
     let google_login = GoogleLoginClient::for_test(
         "test-client-id",
         "test-client-secret",
@@ -159,7 +150,7 @@ async fn test_app_with_google_login_and_config(
         google_login,
         ..disabled_services()
     };
-    build_test_app(pool, config, services).await
+    build_test_app(pool, &test_config(), services).await
 }
 
 /// Google の `/token` エンドポイントを模すローカルサーバー (→ `serve_mock`)。
@@ -191,7 +182,7 @@ async fn start_google_mock_with_sequence(responses: Vec<Value>) -> GoogleMock {
             let responses = responses.clone();
             let next_index = next_index.clone();
             async move {
-                *captured.lock().expect("mutex lock should not be poisoned") = Some(body);
+                *lock(&captured) = Some(body);
                 let i = next_index.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 let claims = responses
                     .get(i)
@@ -397,6 +388,10 @@ async fn identity_tokens(
     }
 }
 
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().expect("mutex should not be poisoned")
+}
+
 /// `app` に1件送って応答を返す。
 async fn send(app: &Router, request: Request<Body>) -> Response {
     app.clone()
@@ -471,9 +466,7 @@ async fn login_and_drain_notice(
     })
     .await
     .expect("新しい端末からのログインのお知らせが届くはず");
-    sent.lock()
-        .expect("mutex lock should not be poisoned")
-        .retain(|mail| !mail.subject.contains(LOGIN_NOTICE_SUBJECT));
+    lock(sent).retain(|mail| !mail.subject.contains(LOGIN_NOTICE_SUBJECT));
     cookie
 }
 
@@ -485,6 +478,24 @@ async fn logged_in_app(pool: SqlitePool) -> (Router, String) {
     let app = test_app(pool).await;
     let cookie = login_and_get_cookie(&app, "admin", "password").await;
     (app, cookie)
+}
+
+/// 管理者 `admin` / `password` を作ってログインした状態の、既定の構成のアプリとセッション Cookie。
+async fn logged_in_admin_app(pool: SqlitePool) -> (Router, String) {
+    insert_admin(&pool, "admin", "password").await;
+    let app = test_app(pool).await;
+    let cookie = login_and_get_cookie(&app, "admin", "password").await;
+    (app, cookie)
+}
+
+/// 一般ユーザー `alice` と `bob` を作ってログインした状態のアプリと、それぞれのセッション Cookie。
+async fn alice_and_bob(pool: SqlitePool) -> (Router, String, String) {
+    insert_user(&pool, "alice", "password-a").await;
+    insert_user(&pool, "bob", "password-b").await;
+    let app = test_app(pool).await;
+    let alice_cookie = login_and_get_cookie(&app, "alice", "password-a").await;
+    let bob_cookie = login_and_get_cookie(&app, "bob", "password-b").await;
+    (app, alice_cookie, bob_cookie)
 }
 
 fn login_request(username: &str, password: &str) -> Request<Body> {
@@ -597,6 +608,13 @@ async fn create_record(app: &Router, cookie: &str, body: Value) -> i64 {
         .expect("created record should have an id")
 }
 
+fn header_value(response: &Response, name: impl header::AsHeaderName) -> Option<&str> {
+    response
+        .headers()
+        .get(name)
+        .map(|value| value.to_str().expect("header value should be ASCII"))
+}
+
 fn set_cookie_values(response: &Response) -> Vec<String> {
     response
         .headers()
@@ -628,12 +646,8 @@ fn cookie_pair(response: &Response, name: &str) -> String {
 }
 
 fn location_header(response: &Response) -> String {
-    response
-        .headers()
-        .get(header::LOCATION)
+    header_value(response, header::LOCATION)
         .expect("response should have a Location header")
-        .to_str()
-        .expect("Location header should be valid utf-8")
         .to_string()
 }
 
@@ -689,6 +703,7 @@ struct StartedLogin {
 async fn start_login_flow(app: &Router, provider: LoginProvider, query: &str) -> StartedLogin {
     let path = format!("/api/v1/auth/{}/login{query}", provider.path());
     let response = send(app, get(&path, None)).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
     StartedLogin {
         location: location_header(&response),
         state_cookie: cookie_pair(&response, provider.state_cookie()),
@@ -711,18 +726,6 @@ async fn finish_login_flow(
         ),
     )
     .await
-}
-
-/// ログアウトの要求。
-fn logout_request(cookie: &str) -> Request<Body> {
-    request(Method::POST, "/api/v1/auth/logout", Some(cookie), &[], None)
-}
-
-/// 猶予期間を過ぎたアカウントを消し、消した数を返す。LINE の連携の取り消しは `mock` に送る。
-async fn purge_with_line(pool: &SqlitePool, mock: &LineMock) -> u64 {
-    bp_carnet::account::purge_expired(pool, &line_client(mock), &AppleLoginClient::disabled())
-        .await
-        .expect("物理削除できるはず")
 }
 
 /// 接続元アドレスを付与する。`axum::serve` が `ConnectInfo` として入れるものを、
@@ -823,9 +826,7 @@ async fn test_app_with_mail_and_config(
 }
 
 fn sent_mails(sent: &Arc<Mutex<Vec<SentMail>>>) -> Vec<SentMail> {
-    sent.lock()
-        .expect("mutex lock should not be poisoned")
-        .clone()
+    lock(sent).clone()
 }
 
 /// メールの本文に載った `path` のリンク (`/verify-email` 等) から、トークンを取り出す。
@@ -903,6 +904,15 @@ async fn terms_agreement(pool: &SqlitePool, username: &str) -> (Option<String>, 
     (row.terms_version, row.terms_agreed_at)
 }
 
+/// モックが受け取った `Authorization` ヘッダー (無ければ空)。
+fn authorization_of(headers: &axum::http::HeaderMap) -> String {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// LINE の `/token`・`/verify`・`/profile`・`/v3/token`・`/deauthorize` を模すローカルサーバー。
 /// Google のモック (`GoogleMock`) と同じく、既存依存だけでその場限りに立てる。
 struct LineMock {
@@ -961,9 +971,9 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                 let refresh_status = refresh_status.clone();
                 async move {
                     let response = if body.get("grant_type").map(String::as_str) == Some("refresh_token") {
-                        let status = *refresh_status.lock().expect("mutex lock should not be poisoned");
+                        let status = *lock(&refresh_status);
                         if status != StatusCode::OK {
-                            token_requests.lock().expect("mutex lock should not be poisoned").push(body);
+                            lock(&token_requests).push(body);
                             return (status, Json(json!({ "error": "invalid_grant" })));
                         }
                         json!({ "access_token": "refreshed-access-token", "refresh_token": body["refresh_token"], "expires_in": 2592000 })
@@ -975,7 +985,7 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                             "expires_in": 2592000
                         })
                     };
-                    token_requests.lock().expect("mutex lock should not be poisoned").push(body);
+                    lock(&token_requests).push(body);
                     (StatusCode::OK, Json(response))
                 }
             }),
@@ -986,8 +996,8 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                 let verify_requests = verify_requests.clone();
                 let id_token = id_token.clone();
                 async move {
-                    verify_requests.lock().expect("mutex lock should not be poisoned").push(body);
-                    Json(id_token.lock().expect("mutex lock should not be poisoned").clone())
+                    lock(&verify_requests).push(body);
+                    Json(lock(&id_token).clone())
                 }
             }),
         )
@@ -997,13 +1007,9 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                 let profile_requests = profile_requests.clone();
                 let profile_user_id = profile_user_id.clone();
                 async move {
-                    let authorization = headers
-                        .get(header::AUTHORIZATION)
-                        .and_then(|value| value.to_str().ok())
-                        .unwrap_or_default()
-                        .to_string();
-                    profile_requests.lock().expect("mutex lock should not be poisoned").push(authorization);
-                    let user_id = profile_user_id.lock().expect("mutex lock should not be poisoned").clone();
+                    let authorization = authorization_of(&headers);
+                    lock(&profile_requests).push(authorization);
+                    let user_id = lock(&profile_user_id).clone();
                     Json(json!({ "userId": user_id, "displayName": "LINE の名前" }))
                 }
             }),
@@ -1013,7 +1019,7 @@ async fn start_line_mock(id_token: Value) -> LineMock {
             post_route(move |Form(body): Form<HashMap<String, String>>| {
                 let channel_token_requests = channel_token_requests.clone();
                 async move {
-                    channel_token_requests.lock().expect("mutex lock should not be poisoned").push(body);
+                    lock(&channel_token_requests).push(body);
                     Json(json!({ "token_type": "Bearer", "access_token": "channel-access-token", "expires_in": 900 }))
                 }
             }),
@@ -1024,16 +1030,10 @@ async fn start_line_mock(id_token: Value) -> LineMock {
                 let deauthorize_requests = deauthorize_requests.clone();
                 let deauthorize_status = deauthorize_status.clone();
                 async move {
-                    let authorization = headers
-                        .get(header::AUTHORIZATION)
-                        .and_then(|value| value.to_str().ok())
-                        .unwrap_or_default()
-                        .to_string();
-                    deauthorize_requests
-                        .lock()
-                        .expect("mutex lock should not be poisoned")
+                    let authorization = authorization_of(&headers);
+                    lock(&deauthorize_requests)
                         .push((authorization, body));
-                    *deauthorize_status.lock().expect("mutex lock should not be poisoned")
+                    *lock(&deauthorize_status)
                 }
             }),
         );
@@ -1114,6 +1114,16 @@ fn app_request(
         headers.push((header::AUTHORIZATION, authorization.as_str()));
     }
     request(method, uri, None, &headers, body)
+}
+
+/// アプリの ID/PW ログインの要求。
+fn app_login_request(username: &str, password: &str) -> Request<Body> {
+    app_request(
+        Method::POST,
+        "/api/v1/app/auth/login",
+        None,
+        Some(json!({"username": username, "password": password})),
+    )
 }
 
 async fn app_me_status(app: &Router, token: &str) -> StatusCode {

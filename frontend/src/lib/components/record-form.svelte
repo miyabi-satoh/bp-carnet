@@ -101,14 +101,18 @@
 		}
 
 		submitting = true;
-		const ok = await onsubmit({
-			localMeasuredAt: validation.measuredAtLocal,
-			systolic: validation.systolic,
-			diastolic: validation.diastolic,
-			pulse: validation.pulse,
-			memo
-		});
-		submitting = false;
+		let ok: boolean;
+		try {
+			ok = await onsubmit({
+				localMeasuredAt: validation.measuredAtLocal,
+				systolic: validation.systolic,
+				diastolic: validation.diastolic,
+				pulse: validation.pulse,
+				memo
+			});
+		} finally {
+			submitting = false;
+		}
 		if (ok) onsubmitted?.();
 	}
 </script>

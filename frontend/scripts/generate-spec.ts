@@ -1,6 +1,6 @@
 // `just spec` から呼ばれるアプリ仕様書ジェネレータ。
 //
-// 1. 一時 BP_CARNET_HOME を作り、専用ポートで `target/debug/bp-carnet` を起動する
+// 1. 一時 BP_CARNET_HOME を作り、空きポートで `target/debug/bp-carnet` を起動する
 //    (稼働中の dev-backend と衝突しないように、かつ既存の開発用DBを汚さないように)。
 // 2. seed.sql を node:sqlite で直接流し込む(Rust側の変更なしでシードできる)。
 // 3. Playwright でスクリーンショットを撮る。各ショットは既定で desktop/tablet/mobile の
@@ -27,14 +27,16 @@ import {
 	readdirSync
 } from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import {
 	EMPTY_LOGIN_PROVIDER_ENV,
 	EMPTY_OCR_ENV,
+	INTERRUPT_SIGNALS,
+	INTERRUPTED_EXIT_CODE,
+	ocrConfig,
 	startBackend,
-	INTERRUPT_SIGNALS
+	withDatabase
 } from './backend-process.ts';
-import { REPO_ROOT } from './repo-paths.ts';
+import { REPO_ROOT, requireSpecSrcDir } from './repo-paths.ts';
 import { shots, VIEWPORTS, DEFAULT_VIEWPORTS, type ViewportName } from './shots.ts';
 
 const VIEWPORT_LABELS: Record<ViewportName, string> = {
@@ -47,11 +49,7 @@ const SEED_SQL_PATH = path.join(import.meta.dirname, 'seed.sql');
 // 仕様書の原稿 (環境変数 SPEC_SRC_DIR のフォルダ。このリポジトリの外にある) の *.md を、それぞれ docs/generated/spec/<同名> に生成する。
 // mo はフォルダ内の複数Markdownをサイドバー切り替えで表示するビューアのため、
 // 単一の巨大ファイルではなくページ単位で分割している。
-// 空文字にしておくのは、後の関数の中でも string として扱えるようにするため (undefined の絞り込みは関数の中まで続かない)。
-const SPEC_SRC_DIR = process.env.SPEC_SRC_DIR ?? '';
-if (!SPEC_SRC_DIR) {
-	throw new Error('SPEC_SRC_DIR (仕様書の原稿のフォルダ) を指定してください (`just spec <dir>`)');
-}
+const SPEC_SRC_DIR = requireSpecSrcDir('spec');
 const OUT_DIR = path.join(REPO_ROOT, 'docs/generated/spec');
 // 生成中の一時出力・退避先。OUT_DIR と同じ親(docs/generated/、まるごと.gitignore対象)配下に
 // 置くことで、置き換え時の rename が同一ファイルシステム内で完結するようにする
@@ -64,7 +62,7 @@ const BACKUP_OUT_DIR = path.join(REPO_ROOT, `docs/generated/.spec-out.bak.${proc
 // 撮るマシンの .env の OCR_* に左右されないよう、環境変数を空にしてこの値を使わせる (main の startBackend)。
 // 無料枠は、管理画面の OCR 上限モーダルの「既定値」に出る。写真の画面は有限の無料枠の応答で撮る (shots.ts) ので、
 // 有限の仮の値にしてそろえる。買い足しの量は、.env の鍵でアプリ内課金が有効になっても起動できるよう置く。
-const SPEC_CONFIG = '[ocr]\nfree_budget_yen = 60\ntopup_grant_yen = 100\n';
+const SPEC_CONFIG = ocrConfig(60);
 
 async function main(): Promise<void> {
 	// 実行環境の GEMINI_API_KEY を継承すると、OCR機能の有無やスクショの内容が
@@ -107,7 +105,7 @@ async function main(): Promise<void> {
 	// (CIでのタイムアウトkillや親プロセス終了時のシグナル伝播で起こりうる)。
 	for (const signal of INTERRUPT_SIGNALS) {
 		process.on(signal, () => {
-			cleanup().finally(() => process.exit(130));
+			cleanup().finally(() => process.exit(INTERRUPTED_EXIT_CODE));
 		});
 	}
 
@@ -115,14 +113,7 @@ async function main(): Promise<void> {
 		const { baseURL } = backend;
 
 		// startBackend は migrate 完了後 (health 応答後) に返るため、すぐシード投入できる。
-		// sqlite3 の CLI ではなく node:sqlite を使うのは、Windows の実機に CLI を入れなくて済むようにするため。
-		// backend が起動直後に期限切れセッションを消していることがあるので、ロックは待つ。
-		const db = new DatabaseSync(backend.dbPath, { timeout: 5000 });
-		try {
-			db.exec(readFileSync(SEED_SQL_PATH, 'utf8'));
-		} finally {
-			db.close();
-		}
+		withDatabase(backend.dbPath, (db) => db.exec(readFileSync(SEED_SQL_PATH, 'utf8')));
 
 		// 生成物はまず TMP_OUT_DIR に書き出し、全工程が成功した後でまとめて OUT_DIR に
 		// 置き換える(末尾の置き換え処理参照)。途中(撮影・置換)で失敗した場合に、道半ばの

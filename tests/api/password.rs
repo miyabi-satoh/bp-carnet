@@ -9,6 +9,13 @@ async fn count_sessions(pool: &SqlitePool) -> i64 {
         .expect("failed to count sessions")
 }
 
+/// 一般ユーザー `admin` が2台の端末からログインした状態のアプリと、それぞれのセッション Cookie。
+async fn logged_in_on_two_devices(pool: SqlitePool) -> (Router, String, String) {
+    let (app, first) = logged_in_app(pool).await;
+    let second = login_and_get_cookie(&app, "admin", "password").await;
+    (app, second, first)
+}
+
 #[sqlx::test]
 async fn change_password_lets_the_user_log_in_with_the_new_password(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool).await;
@@ -30,11 +37,7 @@ async fn change_password_lets_the_user_log_in_with_the_new_password(pool: Sqlite
 /// パスワードを変えると、変更した端末以外のセッションは断たれる (docs/authentication.md)。
 #[sqlx::test]
 async fn change_password_cuts_off_sessions_on_other_devices(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app(pool).await;
-    // 2台の端末からログインした状態を作る。
-    let other_device = login_and_get_cookie(&app, "admin", "password").await;
-    let this_device = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, this_device, other_device) = logged_in_on_two_devices(pool).await;
 
     let response = send(
         &app,
@@ -54,10 +57,7 @@ async fn change_password_cuts_off_sessions_on_other_devices(pool: SqlitePool) {
 /// 断たれたセッションは残留させない (次のアクセスで破棄する)。
 #[sqlx::test]
 async fn a_cut_off_session_is_flushed_from_the_store(pool: SqlitePool) {
-    insert_user(&pool, "admin", "password").await;
-    let app = test_app(pool.clone()).await;
-    let other_device = login_and_get_cookie(&app, "admin", "password").await;
-    let this_device = login_and_get_cookie(&app, "admin", "password").await;
+    let (app, this_device, other_device) = logged_in_on_two_devices(pool.clone()).await;
 
     send(
         &app,

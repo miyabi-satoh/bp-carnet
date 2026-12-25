@@ -373,6 +373,17 @@ mod tests {
     use super::*;
     use crate::test_support::{conn, insert_user};
 
+    /// 外部のログインを設定していないサーバーとして、期限切れのアカウントを消す。
+    async fn purge(pool: &SqlitePool) -> u64 {
+        purge_expired(
+            pool,
+            &LineLoginClient::disabled(),
+            &crate::apple_login::AppleLoginClient::disabled(),
+        )
+        .await
+        .expect("物理削除できるはず")
+    }
+
     /// 削除予約を直接書き込む (猶予期間の経過を待たずに検証するため)。
     async fn set_scheduled(pool: &SqlitePool, user_id: i64, value: &str, origin: DeletionOrigin) {
         sqlx::query!(
@@ -604,13 +615,7 @@ mod tests {
         )
         .await;
 
-        let deleted = purge_expired(
-            &pool,
-            &LineLoginClient::disabled(),
-            &crate::apple_login::AppleLoginClient::disabled(),
-        )
-        .await
-        .expect("物理削除できるはず");
+        let deleted = purge(&pool).await;
 
         assert_eq!(deleted, 1);
         let remaining = sqlx::query_scalar!(r#"SELECT id AS "id!: i64" FROM users ORDER BY id"#)
@@ -632,13 +637,7 @@ mod tests {
         )
         .await;
 
-        purge_expired(
-            &pool,
-            &LineLoginClient::disabled(),
-            &crate::apple_login::AppleLoginClient::disabled(),
-        )
-        .await
-        .expect("物理削除できるはず");
+        purge(&pool).await;
 
         let row = sqlx::query!(
             "SELECT user_id, remaining_milli_yen, price_yen FROM ocr_quota_grants WHERE stripe_checkout_session_id = 'cs_kept'"
@@ -670,13 +669,7 @@ mod tests {
         )
         .await;
 
-        purge_expired(
-            &pool,
-            &LineLoginClient::disabled(),
-            &crate::apple_login::AppleLoginClient::disabled(),
-        )
-        .await
-        .expect("物理削除できるはず");
+        purge(&pool).await;
 
         let records = sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!: i64" FROM bp_records"#)
             .fetch_one(&pool)

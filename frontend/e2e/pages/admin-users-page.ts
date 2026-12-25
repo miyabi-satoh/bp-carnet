@@ -76,8 +76,8 @@ export class AdminUsersPage {
 		return this.cardButton(username, ja.admin_users_cancel_deletion_button);
 	}
 
-	/** 「OCR上限を変更...」。閉じた後に開き直せるかを確かめるため、ボタンも出しておく。 */
-	ocrLimitButton(username: string): Locator {
+	/** 「OCR上限を変更...」。 */
+	private ocrLimitButton(username: string): Locator {
 		return this.userCard(username).getByRole('button', {
 			name: ja.admin_users_ocr_limit_edit_label.replace('{name}', username)
 		});

@@ -122,15 +122,11 @@ async function noticeUpdateRequired(response: Response): Promise<void> {
 }
 
 /** `client` を使えない呼び出し (JSON 以外の応答) 用の `fetch`。呼び先とログインの証しを `client` とそろえる。 */
-export async function apiFetch(
-	path: `/api/v1/${string}`,
-	init: RequestInit = {}
-): Promise<Response> {
-	const headers = new Headers(init.headers);
+export async function apiFetch(path: `/api/v1/${string}`): Promise<Response> {
+	const headers = new Headers();
 	if (isNativeApp) await addAppHeaders(headers);
 	const request = new Request(`${API_ORIGIN}${path}`, {
 		credentials: 'same-origin',
-		...init,
 		headers
 	});
 	const response = await fetchWithTimeout(request, timeoutFor(path));

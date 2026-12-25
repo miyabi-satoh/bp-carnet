@@ -56,6 +56,13 @@ export async function overrideOcrStatus(
 	});
 }
 
+/** 買い足しの結果 (`GET /payments/ocr-topup/result`) に「買い足せた」と答える。 */
+export async function mockTopupSucceeded(page: Page): Promise<void> {
+	await page.route('**/api/v1/payments/ocr-topup/result**', (route) =>
+		route.fulfill({ json: { status: 'succeeded' } })
+	);
+}
+
 /** 写真の読み取り (`POST /ocr`) の応答を差し替える。呼び直すと、後の応答に替わる。 */
 export async function mockOcrExtract(
 	page: Page,

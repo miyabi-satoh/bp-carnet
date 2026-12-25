@@ -285,21 +285,29 @@ mod tests {
         (totp, user_id, enrollment)
     }
 
+    async fn verify(
+        totp: &AdminTotp,
+        pool: &SqlitePool,
+        user_id: i64,
+        username: &str,
+        code: &str,
+    ) -> Verification {
+        totp.verify(pool, user_id, username, code)
+            .await
+            .expect("照合できる")
+    }
+
     #[sqlx::test]
     async fn verify_accepts_the_current_code_only_once(pool: SqlitePool) {
         let (totp, user_id, enrollment) = enrolled(&pool).await;
         let code = code_now(&enrollment);
 
         assert_eq!(
-            totp.verify(&pool, user_id, "admin@example.com", &code)
-                .await
-                .expect("照合できる"),
+            verify(&totp, &pool, user_id, "admin@example.com", &code).await,
             Verification::Passed
         );
         assert_eq!(
-            totp.verify(&pool, user_id, "admin@example.com", &code)
-                .await
-                .expect("照合できる"),
+            verify(&totp, &pool, user_id, "admin@example.com", &code).await,
             Verification::WrongCode
         );
     }
@@ -313,17 +321,13 @@ mod tests {
             "000000"
         };
         assert_eq!(
-            totp.verify(&pool, user_id, "admin@example.com", wrong)
-                .await
-                .expect("照合できる"),
+            verify(&totp, &pool, user_id, "admin@example.com", wrong).await,
             Verification::WrongCode
         );
 
         let other = insert_user(&pool, "other@example.com").await;
         assert_eq!(
-            totp.verify(&pool, other, "other@example.com", "123456")
-                .await
-                .expect("照合できる"),
+            verify(&totp, &pool, other, "other@example.com", "123456").await,
             Verification::NotEnrolled
         );
     }
@@ -352,9 +356,7 @@ mod tests {
             .expect("登録できる");
 
         assert_eq!(
-            totp.verify(&pool, user_id, "admin@example.com", &code)
-                .await
-                .expect("照合できる"),
+            verify(&totp, &pool, user_id, "admin@example.com", &code).await,
             Verification::WrongCode
         );
     }

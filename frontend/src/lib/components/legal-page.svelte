@@ -5,7 +5,7 @@
 	import { PAGE_CLASS } from '#lib/styles.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 
-	/** 利用規約・プライバシーポリシーのページ。規約を出さない構成では、ページの load が 404 にする。 */
+	/** 利用規約・プライバシーポリシー・料金のページ。 */
 	let { document, title }: { document: LegalDocument; title: string } = $props();
 
 	const Body = $derived(legalDocumentComponent(document));

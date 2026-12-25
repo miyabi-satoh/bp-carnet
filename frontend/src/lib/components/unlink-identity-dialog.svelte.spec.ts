@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
 import type { ApiResult } from '#lib/api/errors.js';
 import * as m from '#lib/paraglide/messages.js';
 
@@ -16,12 +15,11 @@ vi.mock('#lib/auth.js', async (importOriginal) => ({
 import { refreshAll } from '$app/navigation';
 import { type LinkedProvider, unlinkIdentity } from '#lib/auth.js';
 import UnlinkIdentityDialog from './unlink-identity-dialog.svelte';
-import DialogHarness from './dialog.test-harness.svelte';
+import { openDialog } from './dialog.test-helpers';
 
-/** 開くボタンと並べて描く。 */
-function renderDialog(provider: LinkedProvider) {
-	return render(DialogHarness, {
-		component: UnlinkIdentityDialog,
+/** ダイアログを開く。 */
+function openTarget(provider: LinkedProvider) {
+	return openDialog(UnlinkIdentityDialog, {
 		args: [provider],
 		componentProps: { onunlinked: () => {} }
 	});
@@ -35,9 +33,8 @@ beforeEach(() => {
 describe('UnlinkIdentityDialog', () => {
 	it('LINE では LINE 側も取り消すことを伝え、解除すると読み直して閉じる', async () => {
 		vi.mocked(unlinkIdentity).mockResolvedValue({ ok: true });
-		const screen = await renderDialog('line');
+		await openTarget('line');
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await expect
 			.element(page.getByText(m.unlink_identity_dialog_title({ provider: 'LINE' })))
 			.toBeVisible();
@@ -51,9 +48,7 @@ describe('UnlinkIdentityDialog', () => {
 	});
 
 	it('Google では LINE 側の取り消しの注記を出さない', async () => {
-		const screen = await renderDialog('google');
-
-		await screen.getByRole('button', { name: 'open' }).click();
+		await openTarget('google');
 
 		await expect
 			.element(page.getByText(m.unlink_identity_dialog_title({ provider: 'Google' })))
@@ -64,9 +59,7 @@ describe('UnlinkIdentityDialog', () => {
 	});
 
 	it('Apple では Apple 側も取り消すことを伝える', async () => {
-		const screen = await renderDialog('apple');
-
-		await screen.getByRole('button', { name: 'open' }).click();
+		await openTarget('apple');
 
 		await expect
 			.element(page.getByText(m.unlink_identity_dialog_title({ provider: 'Apple' })))
@@ -82,9 +75,8 @@ describe('UnlinkIdentityDialog', () => {
 			ok: false,
 			message: '解除できません'
 		} as ApiResult);
-		const screen = await renderDialog('google');
+		await openTarget('google');
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.unlink_identity_dialog_submit_button() }).click();
 
 		await expect.element(page.getByText(m.unlink_identity_dialog_error_title())).toBeVisible();
@@ -92,13 +84,10 @@ describe('UnlinkIdentityDialog', () => {
 	});
 
 	it('解除中はキャンセルできず、Esc でも閉じない', async () => {
-		let finish: (result: ApiResult) => void = () => {};
-		vi.mocked(unlinkIdentity).mockImplementation(
-			() => new Promise((resolve) => (finish = resolve))
-		);
-		const screen = await renderDialog('google');
+		const { promise, resolve: finish } = Promise.withResolvers<ApiResult>();
+		vi.mocked(unlinkIdentity).mockReturnValue(promise);
+		await openTarget('google');
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.unlink_identity_dialog_submit_button() }).click();
 		await vi.waitFor(() => expect(unlinkIdentity).toHaveBeenCalledTimes(1));
 

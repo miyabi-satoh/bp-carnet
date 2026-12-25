@@ -73,11 +73,10 @@ describe('client (アプリ)', () => {
 
 describe('apiFetch (アプリ)', () => {
 	it('client と同じ呼び先とトークンで呼ぶ', async () => {
-		await apiFetch('/api/v1/records/export', { headers: { Accept: 'text/csv' } });
+		await apiFetch('/api/v1/records/export');
 		const request = fetchMock.mock.calls[0][0] as Request;
 		expect(request.url).toBe('https://bp.example.test/api/v1/records/export');
 		expect(request.headers.get('Authorization')).toBe('Bearer tok');
-		expect(request.headers.get('Accept')).toBe('text/csv');
 		expect(request.headers.get('X-App-Version')).toBe('1.2.3');
 	});
 

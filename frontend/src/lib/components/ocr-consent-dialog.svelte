@@ -32,8 +32,12 @@
 		event.preventDefault();
 		if (saving) return;
 		saving = true;
-		const result = await consentToOcr();
-		saving = false;
+		let result: Awaited<ReturnType<typeof consentToOcr>>;
+		try {
+			result = await consentToOcr();
+		} finally {
+			saving = false;
+		}
 		open = false;
 		if (!result.ok) {
 			errorDialog?.show(m.ocr_consent_error_title(), result.message);

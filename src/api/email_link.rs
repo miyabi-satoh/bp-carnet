@@ -173,28 +173,28 @@ pub async fn check_link(
 mod tests {
     use super::*;
 
+    fn one_per_minute() -> Arc<AttemptRateLimiter> {
+        Arc::new(AttemptRateLimiter::new(
+            1,
+            1,
+            std::time::Duration::from_secs(60),
+        ))
+    }
+
     fn slot(limiter: &Arc<AttemptRateLimiter>) -> Option<MailSendSlot> {
         reserve_from(limiter, "test")
     }
 
     #[test]
     fn mail_send_slot_is_returned_when_nothing_is_sent() {
-        let limiter = Arc::new(AttemptRateLimiter::new(
-            1,
-            1,
-            std::time::Duration::from_secs(60),
-        ));
+        let limiter = one_per_minute();
         drop(slot(&limiter).expect("the first slot is free"));
         assert!(slot(&limiter).is_some(), "送らなかった枠は返る");
     }
 
     #[test]
     fn mail_send_slot_is_kept_once_sent() {
-        let limiter = Arc::new(AttemptRateLimiter::new(
-            1,
-            1,
-            std::time::Duration::from_secs(60),
-        ));
+        let limiter = one_per_minute();
         slot(&limiter).expect("the first slot is free").sent();
         assert!(slot(&limiter).is_none(), "送った枠は窓の間残る");
     }

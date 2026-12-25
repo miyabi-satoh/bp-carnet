@@ -37,10 +37,7 @@ async fn unknown_api_path_returns_json_404(pool: SqlitePool) {
 
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
     assert_eq!(
-        response
-            .headers()
-            .get(header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok()),
+        header_value(&response, header::CONTENT_TYPE),
         Some("application/json")
     );
     assert_eq!(json_body(response).await["error"]["code"], "not_found");
@@ -55,17 +52,11 @@ async fn unknown_non_api_path_falls_back_to_spa(pool: SqlitePool) {
     // frontend/build に index.html がある前提 (無ければ 404)。
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
-        response
-            .headers()
-            .get(header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok()),
+        header_value(&response, header::CONTENT_TYPE),
         Some("text/html")
     );
     assert_eq!(
-        response
-            .headers()
-            .get(header::CACHE_CONTROL)
-            .and_then(|v| v.to_str().ok()),
+        header_value(&response, header::CACHE_CONTROL),
         Some("no-cache")
     );
 }
@@ -85,11 +76,7 @@ async fn test_app_with_public_url(pool: SqlitePool) -> Router {
 async fn fetch_text(app: &Router, uri: &str) -> (StatusCode, Option<String>, String) {
     let response = send(app, get(uri, None)).await;
     let status = response.status();
-    let robots = response
-        .headers()
-        .get("x-robots-tag")
-        .and_then(|v| v.to_str().ok())
-        .map(str::to_string);
+    let robots = header_value(&response, "x-robots-tag").map(str::to_string);
     let body = String::from_utf8(body_bytes(response).await).expect("本文は UTF-8");
     (status, robots, body)
 }
@@ -157,10 +144,7 @@ async fn sitemap_uses_the_public_url(pool: SqlitePool) {
     let response = send(&app, get("/sitemap.xml", None)).await;
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
-        response
-            .headers()
-            .get(header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok()),
+        header_value(&response, header::CONTENT_TYPE),
         Some("application/xml")
     );
     let xml = String::from_utf8(body_bytes(response).await).expect("本文は UTF-8");
@@ -183,11 +167,8 @@ async fn tokushoho_moves_permanently_to_the_shared_page(pool: SqlitePool) {
         let response = send(&app, get(path, None)).await;
         assert_eq!(response.status(), StatusCode::MOVED_PERMANENTLY, "{path}");
         assert_eq!(
-            response
-                .headers()
-                .get(header::LOCATION)
-                .and_then(|v| v.to_str().ok()),
-            Some("https://amiiby.com/tokushoho/"),
+            location_header(&response),
+            "https://amiiby.com/tokushoho/",
             "{path}"
         );
     }

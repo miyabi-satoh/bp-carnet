@@ -17,6 +17,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import {
 	EMPTY_OCR_ENV,
+	INTERRUPTED_EXIT_CODE,
 	ocrConfig,
 	SEED_PASSWORD,
 	seedUser,
@@ -185,7 +186,7 @@ async function runXcodebuild(args: string[], stalls: Map<string, number>): Promi
 			TEST_RUNNER_E2E_PASSWORD: SEED_PASSWORD
 		}
 	});
-	return stopRequested() ? 130 : code;
+	return stopRequested() ? INTERRUPTED_EXIT_CODE : code;
 }
 
 async function main(): Promise<number> {
@@ -255,7 +256,7 @@ async function main(): Promise<number> {
 	} catch (err) {
 		if (!(err instanceof Interrupted)) throw err;
 		console.error('中断したので、残りの手順を飛ばして片付ける');
-		code = 130;
+		code = INTERRUPTED_EXIT_CODE;
 	} finally {
 		// ADR: 片付けは、前の手順が落ちても中断されても、それぞれ試す。作り直しの途中の合図では、作り直しを止める。
 		try {
@@ -272,7 +273,7 @@ async function main(): Promise<number> {
 				'公開版の画面に戻せなかった。アーカイブの前に just app-sync で作り直す',
 				...(err instanceof Interrupted ? [] : [err])
 			);
-			if (code === 0) code = signals > 0 ? 130 : 1;
+			if (code === 0) code = signals > 0 ? INTERRUPTED_EXIT_CODE : 1;
 		}
 	}
 	// 作り直しの長い出力に埋もれないよう、最後に出す。
@@ -283,7 +284,7 @@ async function main(): Promise<number> {
 		);
 	}
 	// 中断したら、テストが通っていても 130 にする (落ちたテストの終了コードは残す)。
-	if (signals > 0 && code === 0) code = 130;
+	if (signals > 0 && code === 0) code = INTERRUPTED_EXIT_CODE;
 	return code;
 }
 
@@ -305,6 +306,6 @@ main().then(
 	},
 	(err) => {
 		console.error(err);
-		process.exitCode = signals > 0 ? 130 : 1;
+		process.exitCode = signals > 0 ? INTERRUPTED_EXIT_CODE : 1;
 	}
 );

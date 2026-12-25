@@ -66,8 +66,12 @@
 		if (loading || !canSubmit) return;
 
 		loading = true;
-		const result = await schedule();
-		loading = false;
+		let result: ApiResult<T>;
+		try {
+			result = await schedule();
+		} finally {
+			loading = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(errorTitle, result.message);
 			return;

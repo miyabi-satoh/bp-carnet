@@ -76,7 +76,12 @@ type DateParts = { year: number; month: number; day: number; rest: string };
 
 /** 文字列の先頭の日付を読み、残り (時刻が続いていればその部分) と一緒に返す。 */
 function leadingDate(text: string, order: DateOrder): DateParts | null {
-	const numeric = (year: string, month: string, day: string, rest: string): DateParts => ({
+	const numeric = (
+		year: string | number,
+		month: string | number,
+		day: string | number,
+		rest: string
+	): DateParts => ({
 		year: Number(year),
 		month: Number(month),
 		day: Number(day),
@@ -95,7 +100,7 @@ function leadingDate(text: string, order: DateOrder): DateParts | null {
 		// 13 以上の数は月でないので、指定と食い違っていても値に従う。
 		const dayFirst = first > 12 || (second <= 12 && order === 'dmy');
 		const [month, day] = dayFirst ? [second, first] : [first, second];
-		return { year: Number(match[3]), month, day, rest: text.slice(match[0].length) };
+		return numeric(match[3], month, day, text.slice(match[0].length));
 	}
 
 	// 月が名前 (`Sep 28 2026`・`September 28, 2026`・`28 Sep 2026`)。
@@ -103,23 +108,13 @@ function leadingDate(text: string, order: DateOrder): DateParts | null {
 	if (match) {
 		const month = monthFromName(match[1]);
 		if (month === undefined) return null;
-		return {
-			year: Number(match[3]),
-			month,
-			day: Number(match[2]),
-			rest: text.slice(match[0].length)
-		};
+		return numeric(match[3], month, match[2], text.slice(match[0].length));
 	}
 	match = /^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})/.exec(text);
 	if (match) {
 		const month = monthFromName(match[2]);
 		if (month === undefined) return null;
-		return {
-			year: Number(match[3]),
-			month,
-			day: Number(match[1]),
-			rest: text.slice(match[0].length)
-		};
+		return numeric(match[3], month, match[1], text.slice(match[0].length));
 	}
 	return null;
 }
