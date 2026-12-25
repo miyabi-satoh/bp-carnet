@@ -32,7 +32,7 @@
 	let { children } = $props();
 
 	/** 共通ヘッダーの代わりに、丸い戻るボタンと見出しを自前で置くページ
-	 * (設定・ユーザー管理・写真で記録。利用者の閲覧ページはユーザー管理に揃える)。
+	 * (設定とその下の画面・ユーザー管理・写真で記録。利用者の閲覧ページはユーザー管理に揃える)。
 	 * 印刷用レポートも、戻り方をほかの画面とそろえるためここに入れる (デザインから変えた)。
 	 * 買い足しの購入結果は、見出しだけを置く (行き先はカードの中のボタン)。 */
 	const OWN_HEADER_ROUTES: readonly string[] = [
@@ -40,6 +40,7 @@
 		'/report',
 		'/settings',
 		'/settings/import',
+		'/settings/change-email',
 		'/settings/change-password',
 		'/admin/users',
 		'/admin/users/[id]',

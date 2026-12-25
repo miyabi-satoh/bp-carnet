@@ -1,5 +1,6 @@
 import type { Download, Locator, Page } from '@playwright/test';
 import { chooseFile, ja } from '../helpers';
+import { ChangeEmailPage } from './change-email-page';
 import { ChangePasswordPage } from './change-password-page';
 import { ImportPage } from './import-page';
 import { DeleteAccountDialog } from './delete-account-dialog';
@@ -136,6 +137,13 @@ export class SettingsPage {
 	async openImport(file: Parameters<typeof chooseFile>[2]): Promise<ImportPage> {
 		await this.open();
 		return this.pickImportFile(file);
+	}
+
+	/** 「メールアドレスを変更」からメールアドレスの変更のページへ移るのを待つ。 */
+	async openChangeEmail(): Promise<ChangeEmailPage> {
+		await this.page.getByRole('link', { name: ja.settings_change_email_button }).click();
+		await this.page.waitForURL('/settings/change-email');
+		return new ChangeEmailPage(this.page);
 	}
 
 	/** 「パスワードを変更」からパスワードの変更のページへ移るのを待つ。 */

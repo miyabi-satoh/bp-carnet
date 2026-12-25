@@ -202,3 +202,13 @@ test('設定の「写真の読み取り」に、枠を使う順に並べ、い�
 	const topup = await settings.openTopup();
 	await expect(topup.root).toBeVisible();
 });
+
+test('メールアドレスの変更の画面は、共通のヘッダーを重ねずに自前の見出しだけを出す', async ({
+	page
+}) => {
+	const settings = new SettingsPage(page);
+	await settings.open();
+	const changeEmail = await settings.openChangeEmail();
+	await expect(changeEmail.heading).toBeVisible();
+	await expect(changeEmail.header.userMenuButton).toBeHidden();
+});
