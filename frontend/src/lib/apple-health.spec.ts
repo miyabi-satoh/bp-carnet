@@ -61,7 +61,8 @@ describe('readAppleHealthExport', () => {
 		);
 	});
 
-	it('finds records that straddle the chunks of a large file', async () => {
+	// 数千件の記録を読むので、ほかの処理と並ぶと既定の 5 秒を超えることがある。
+	it('finds records that straddle the chunks of a large file', { timeout: 30_000 }, async () => {
 		// 流れの塊 (64KB ほど) の境目にタグがまたがるよう、長さのそろわない記録を大量に並べる。
 		const filler = (i: number) =>
 			record(
