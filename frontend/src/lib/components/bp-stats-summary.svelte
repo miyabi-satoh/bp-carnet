@@ -52,11 +52,9 @@
 					class="px-1 text-base font-medium text-muted-foreground"
 				>
 					/
-				</span>{format(card.average?.diastolic)}{#if unit === 'inline'}<span
-						class="ml-1 text-sm font-medium text-muted-foreground"
-					>
-						mmHg
-					</span>{/if}
+				</span>{format(card.average?.diastolic)}{#if unit === 'inline'}
+					<span class="ml-1 text-sm font-medium text-muted-foreground">mmHg</span>
+				{/if}
 			</div>
 			{#if unit === 'caption'}
 				<div class="mt-0.5 text-xs text-muted-foreground">{m.bp_stats_unit_caption()}</div>

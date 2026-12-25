@@ -91,9 +91,7 @@
 			</Dialog.Header>
 			<form onsubmit={submit}>
 				<Field.Field>
-					<Field.FieldLabel for={inputId}>
-						{confirmLabel}<RequiredMark />
-					</Field.FieldLabel>
+					<Field.FieldLabel for={inputId}>{confirmLabel}<RequiredMark /></Field.FieldLabel>
 					<Input
 						id={inputId}
 						class="border-destructive"

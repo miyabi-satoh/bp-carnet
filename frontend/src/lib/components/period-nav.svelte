@@ -252,15 +252,17 @@
 	     見えるラベルにない行き先は、ツールチップで補う。
 	     読み上げの名前は、見えている期間の後に行き先を添える (見えている文字を名前の頭に含める。WCAG 2.5.3)。 -->
 	<WithTooltip
-		label={periodMode === 'week'
-			? m.period_nav_this_week_tooltip()
-			: m.period_nav_this_month_tooltip()}
+		label={
+			periodMode === 'week' ? m.period_nav_this_week_tooltip() : m.period_nav_this_month_tooltip()
+		}
 		disabled={!currentPeriod || loading}
-		aria-label={currentPeriod
-			? periodMode === 'week'
-				? m.period_nav_this_week_button({ period: periodLabel })
-				: m.period_nav_this_month_button({ period: periodLabel })
-			: undefined}
+		aria-label={
+			currentPeriod
+				? periodMode === 'week'
+					? m.period_nav_this_week_button({ period: periodLabel })
+					: m.period_nav_this_month_button({ period: periodLabel })
+				: undefined
+		}
 		onclick={jumpToToday}
 	>
 		{#snippet children(props)}
@@ -268,11 +270,11 @@
 				{...props}
 				class="min-h-11 text-sm font-bold disabled:pointer-events-none disabled:opacity-100"
 			>
-				{#each splitPeriodLabel(periodLabel) as part, i (i)}{#if i > 0}<wbr />{/if}<span
-						class="whitespace-nowrap"
-					>
+				{#each splitPeriodLabel(periodLabel) as part, i (i)}
+					{#if i > 0}<wbr />{/if}<span class="whitespace-nowrap">
 						{part}
-					</span>{/each}
+					</span>
+				{/each}
 			</button>
 		{/snippet}
 	</WithTooltip>
