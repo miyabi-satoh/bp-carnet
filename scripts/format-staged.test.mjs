@@ -19,12 +19,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-/** prettier の入った node_modules。ほかのリポジトリに置くときは、ここを合わせる。 */
+/** oxfmt の入った node_modules。ほかのリポジトリに置くときは、ここを合わせる。 */
 const NODE_MODULES = path.resolve(import.meta.dirname, '../frontend/node_modules');
 const SCRIPT = path.resolve(import.meta.dirname, 'format-staged.mjs').replaceAll('\\', '/');
 
 const COMMANDS = {
-	'pre-commit': `node "${SCRIPT}" pre-commit --rustfmt 2024 --prettier web`,
+	'pre-commit': `node "${SCRIPT}" pre-commit --rustfmt 2024 --oxfmt web`,
 	'post-commit': `node "${SCRIPT}" post-commit`
 };
 
@@ -70,8 +70,10 @@ class Repo {
 		repo.write('rustfmt.toml', '');
 		repo.write('.gitignore', 'node_modules\n');
 		repo.write('web/package.json', '{}\n');
-		repo.write('web/prettier.config.js', 'module.exports = { singleQuote: true };\n');
-		repo.write('web/.prettierignore', '/generated.js\n');
+		repo.write(
+			'web/.oxfmtrc.json',
+			'{ "singleQuote": true, "ignorePatterns": ["/generated.js"] }\n'
+		);
 		repo.write('main.rs', 'mod sub;\n\nfn a() {}\n\nfn b() {}\n\nfn c() {}\n');
 		// 整形の崩れたまま入っている、コミットに関係のないファイル
 		repo.write('sub.rs', 'pub fn x(){}\n');
@@ -232,7 +234,7 @@ for (const runner of ['git', 'lefthook']) {
 			assert.equal(await repo.status(), '');
 		});
 
-		test('対象でないファイルと、.prettierignore のファイルは整形しない', async (t) => {
+		test('対象でないファイルと、設定で外したファイルは整形しない', async (t) => {
 			const repo = await Repo.create(t, runner);
 			repo.write('outside.ts', 'const a = "x"\n');
 			repo.write('web/generated.js', 'const a = "x"\n');
@@ -274,7 +276,7 @@ for (const runner of ['git', 'lefthook']) {
 			assert.equal(await repo.status(), '');
 		});
 
-		test('prettier が入っていなければ、知らせてそのままコミットする', async (t) => {
+		test('oxfmt が入っていなければ、知らせてそのままコミットする', async (t) => {
 			const repo = await Repo.create(t, runner);
 			unlinkSync(path.join(repo.dir, 'web/node_modules'));
 			repo.write('web/a.ts', 'const a = "x"\n');

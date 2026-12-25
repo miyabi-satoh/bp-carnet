@@ -41,7 +41,8 @@
 	scheduledDescription={(result) =>
 		m.admin_users_delete_scheduled_description({
 			date: formatFutureDateLabel(new Date(result.deletionScheduledAt), userTimeZone())
-		})}
+		})
+	}
 	{schedule}
 	onscheduled={() => onscheduled()}
 />

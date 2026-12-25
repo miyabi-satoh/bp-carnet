@@ -506,7 +506,9 @@
 			onback={back}
 			title={previewing ? m.import_preview_title() : m.photo_page_title()}
 		/>
-		{#if !previewing && photoUrl && (stage === 'confirm' || stage === 'reading' || stage === 'result')}
+		{#if
+			!previewing && photoUrl && (stage === 'confirm' || stage === 'reading' || stage === 'result')
+		}
 			<!-- 確かめる段階では、写真の全体が見えるよう大きな枠で縮めて出す。 -->
 			{#key `${photoUrl}:${stage === 'confirm'}`}
 				<PhotoPreview
@@ -534,16 +536,21 @@
 		<div class="flex flex-1 flex-col gap-4 px-5 pb-5">
 			<!-- 読み取りの枠の残りは、今使っている枠を量によらず同じ枠で出す。使い切り (429 の失敗を含む) も
 			     同じ枠の色と文言を替える。写真を選ぶ・確かめる・失敗の段階だけで、読み取り中と結果には出さない。 -->
-			{#if (outOfQuota || quotas !== null) && (stage === 'pick' || stage === 'confirm' || stage === 'error')}
+			{#if
+				(outOfQuota || quotas !== null) &&
+				(stage === 'pick' || stage === 'confirm' || stage === 'error')
+			}
 				<!-- 読み取りの失敗で使い切ったときだけ急ぎで読み上げる。切り替わりで読み上げ直すよう作り直す。 -->
 				{#key stage === 'error'}
 					<OcrQuotaCard
 						quota={outOfQuota ? null : (quotas?.[currentQuotaIndex] ?? null)}
 						exhausted={outOfQuota}
 						low={quotaLow}
-						othersRemaining={!!quotas?.some(
-							(quota, index) => index > currentQuotaIndex && quota.remainingPercent > 0
-						)}
+						othersRemaining={
+							!!quotas?.some(
+								(quota, index) => index > currentQuotaIndex && quota.remainingPercent > 0
+							)
+						}
 						showTopup={topupAvailable}
 						urgent={stage === 'error'}
 						purchased={hasPurchasedQuota(quotas)}

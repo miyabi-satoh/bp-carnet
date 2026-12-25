@@ -56,15 +56,19 @@
 	<Dialog.Content onInteractOutside={(e) => e.preventDefault()}>
 		<ConsentDialogBody
 			title={m.file_read_consent_title()}
-			lead={kind === 'table'
-				? m.file_read_consent_table_lead()
-				: m.file_read_consent_document_lead()}
-			data={kind === 'table'
-				? m.file_read_consent_table_item_data({ lines: SAMPLE_LINES })
-				: m.file_read_consent_document_item_data()}
-			purpose={kind === 'table'
-				? m.file_read_consent_table_item_purpose()
-				: m.file_read_consent_document_item_purpose()}
+			lead={
+				kind === 'table' ? m.file_read_consent_table_lead() : m.file_read_consent_document_lead()
+			}
+			data={
+				kind === 'table'
+					? m.file_read_consent_table_item_data({ lines: SAMPLE_LINES })
+					: m.file_read_consent_document_item_data()
+			}
+			purpose={
+				kind === 'table'
+					? m.file_read_consent_table_item_purpose()
+					: m.file_read_consent_document_item_purpose()
+			}
 			notStored={m.file_read_consent_item_not_stored()}
 			note={m.file_read_consent_item_quota()}
 			onsubmit={agree}

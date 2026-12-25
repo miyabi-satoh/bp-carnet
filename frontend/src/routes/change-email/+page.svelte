@@ -87,9 +87,9 @@
 		<AuthCard>
 			<PageResult
 				title={m.change_email_done_title()}
-				description={fromApp
-					? m.change_email_done_app_description()
-					: m.change_email_done_description()}
+				description={
+					fromApp ? m.change_email_done_app_description() : m.change_email_done_description()
+				}
 			/>
 			{#if !fromApp}
 				<Button href={resolve('/')} class="mt-5 w-full text-base">

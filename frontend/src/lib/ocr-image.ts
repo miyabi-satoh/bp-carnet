@@ -28,7 +28,9 @@ export async function resizeImage(file: File): Promise<Blob> {
 				? new OffscreenCanvas(dstW, dstH)
 				: Object.assign(document.createElement('canvas'), { width: dstW, height: dstH });
 		const ctx = canvas.getContext('2d') as
-			CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+			| CanvasRenderingContext2D
+			| OffscreenCanvasRenderingContext2D
+			| null;
 		if (!ctx) throw new Error('canvas 2d context unavailable');
 		ctx.drawImage(bitmap, 0, 0, dstW, dstH);
 

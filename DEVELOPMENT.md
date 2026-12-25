@@ -27,7 +27,7 @@ BP Carnet の開発の手順。Rust (axum) の backend が SvelteKit (SPA) の f
 just install   # frontend の依存関係と、E2E・ブラウザテストが使う Chromium・Firefox をインストール
 ```
 
-コミットのときに整形し (`cargo fmt` と prettier と同じ結果)、push の前に整形を確認する (`just fmt-check`) git フックに、
+コミットのときに整形し (`cargo fmt` と oxfmt と同じ結果)、push の前に整形を確認する (`just fmt-check`) git フックに、
 [lefthook](https://github.com/evilmartians/lefthook) を使う (`brew install lefthook`)。
 すべての検査 (`just ci`) は、GitHub Actions が PR ごとに、2つの組 (`ci-checks`・`ci-e2e`) に分けて並べて実行する。
 PR の CI が使う、Rust の依存のビルド結果のキャッシュは、main への push のとき (か手動の実行) に `.github/workflows/ci-cache.yml` が作成する。PR の中で作成したキャッシュは、ほかの PR から読めないため。
@@ -40,6 +40,7 @@ just hooks-install   # フックをセットアップ (clone したときに1回
 - 整形できないファイル (構文の誤り、`pnpm install` をしていない worktree など) は、知らせて、そのままコミットする。
 - `git add -N` をしただけのファイルと、一部だけをステージしたファイルが両方あると、lefthook がコミットを止める (evilmartians/lefthook #1561。変更は失われない)。`git add -N` のファイルを `git add` するか `git reset -- <ファイル>` で外して、コミットし直す。
 - rebase や、衝突なしのマージでは整形しない。崩れは push の前と CI の検査が止めるので、`just fmt` で整形してコミットする。
+- [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) は、バージョンを上げると整形の結果が変わることがあるので、`package.json` でバージョンを固定する。上げるとき (Dependabot が、ほかの依存と分けた PR を作成する) は、そのブランチで `pnpm install` と `just fmt` を実行し、変わったファイルも同じ PR に入れる。
 
 ## 開発
 
@@ -765,7 +766,7 @@ just licenses    # iPhone アプリの部品のライセンス表示を作成し
 just licenses-check # ライセンス表示が現在の依存と合っているかと、サーバーの依存に AGPL などがないかを検査 (書き換えない)
 just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift は書き換える)
 just spec <dir>  # 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する (要: mo。原稿はリポジトリの外)
-just fmt         # コード整形 (cargo fmt + prettier)
+just fmt         # コード整形 (cargo fmt + oxfmt)
 just lint        # Lint (fmt-check + clippy + eslint + 自前の検査)
 just check       # 型検査 (cargo check + svelte-check)
 just ci          # fmt-check → lint → 型検査 → api-types-check → licenses-check → ios-packages-check → test → build → E2E (release の実行ファイルに当てる) を一括実行

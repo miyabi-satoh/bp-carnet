@@ -214,7 +214,7 @@ ios-packages-check: ensure-frontend-build
 spec-coverage dir:
     cd {{ frontend_dir }} && SPEC_SRC_DIR="{{ join(invocation_directory(), dir) }}" node scripts/check-spec-coverage.ts
 
-[doc('コードを整形する (cargo fmt + prettier)')]
+[doc('コードを整形する (cargo fmt + oxfmt)')]
 [group('生成')]
 fmt:
     cargo fmt
@@ -224,9 +224,9 @@ fmt:
 [group('検査')]
 fmt-check:
     cargo fmt --check
-    cd {{ frontend_dir }} && pnpm exec prettier --check .
+    cd {{ frontend_dir }} && pnpm exec oxfmt --check
 
-# prettier は fmt-check が見る (`just ci` で2回流さないよう、依存にして1回にまとめる)
+# oxfmt は fmt-check が見る (`just ci` で2回流さないよう、依存にして1回にまとめる)
 [doc('clippy・eslint・整形の検査を流す')]
 [group('検査')]
 lint: fmt-check ensure-frontend-build
