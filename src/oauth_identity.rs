@@ -4,7 +4,9 @@
 //! 自動統合・新規作成の順にここへ集約する。各プロバイダーとの通信は `crate::google_login` (Google)・
 //! `crate::line_login` (LINE)・`crate::apple_login` (Apple) が扱う。
 
+use serde::Serialize;
 use sqlx::SqlitePool;
+use utoipa::ToSchema;
 
 use crate::apple_login::{self, AppleIdToken};
 use crate::auth::{self, Role};
@@ -12,7 +14,7 @@ use crate::google_login::GoogleIdToken;
 use crate::line_login::LineIdToken;
 
 /// ログインに使う外部のアカウントの提供元 (`oauth_identities.provider`)。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Provider {
     Google,
@@ -119,10 +121,13 @@ pub async fn frozen_target(
     let Some(user_id) = user_id else {
         return Ok(None);
     };
-    let frozen = sqlx::query_scalar!("SELECT frozen FROM users WHERE id = ?", user_id)
-        .fetch_one(pool)
-        .await?;
-    Ok((frozen != 0).then_some(user_id))
+    let frozen = sqlx::query_scalar!(
+        r#"SELECT frozen AS "frozen!: bool" FROM users WHERE id = ?"#,
+        user_id
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(frozen.then_some(user_id))
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -204,8 +209,8 @@ pub async fn find_or_create_user(
     let mut tx = pool.begin().await?;
 
     // メールアドレスの確認は呼び出し元が済ませている (Google は持ち主を保証するメールか
-    // (`GoogleIdToken::email_is_trusted`)。LINE は
-    // 確認済みかを返さないが、そのまま信じると決めた: docs/authentication.md)。
+    // (`GoogleIdToken::email_is_trusted`)。LINE は確認済みかを返さないが、そのまま信じると決めた:
+    // docs/authentication.md)。
     let insert_user = auth::create_user(
         &mut *tx,
         &username,

@@ -5,6 +5,8 @@ use axum::extract::rejection::{FormRejection, QueryRejection};
 use axum::extract::{Form, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
 use tower_sessions::Session;
 use utoipa::{IntoParams, ToSchema};
@@ -269,7 +271,7 @@ pub struct AuthProvidersResponse {
     cloudflare_analytics_token: String,
 }
 
-/// 未認証で叩ける公開エンドポイント。ログイン画面はこれを見て「Googleでログイン」「LINEでログイン」の
+/// 未認証で叩ける公開エンドポイント。ログイン画面はこれを見て、Google・LINE・Apple のログインの
 /// 表示可否を判断する (`/auth/me` は未ログイン時に 401 を返すため、この判断には使えない)。
 #[utoipa::path(
     get,
@@ -294,7 +296,7 @@ async fn providers(State(state): State<AppState>) -> Json<AuthProvidersResponse>
 #[serde(rename_all = "camelCase")]
 pub struct PasswordPolicyResponse {
     /// 最小の文字数。
-    #[schema(example = 4)]
+    #[schema(example = 8)]
     min_length: usize,
     /// 少なくとも1文字ずつ含める必要がある文字種。空なら文字種は問わない。
     required_classes: Vec<CharClass>,
@@ -361,20 +363,16 @@ fn safe_next(next: &str) -> Option<&str> {
 /// `next` を state の Cookie に入れる形にする。Cookie の値は `.` で区切るので、base64url にする。
 /// 開いてよくないものと、無いときは空。
 fn pack_next(params: Result<Query<LoginStartParams>, QueryRejection>) -> String {
-    use base64::Engine as _;
     let next = params.ok().and_then(|Query(params)| params.next);
     next.as_deref()
         .and_then(safe_next)
-        .map(|next| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(next))
+        .map(|next| URL_SAFE_NO_PAD.encode(next))
         .unwrap_or_default()
 }
 
 /// [`pack_next`] で入れた値を戻す。
 fn unpack_next(packed: &str) -> Option<String> {
-    use base64::Engine as _;
-    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .decode(packed)
-        .ok()?;
+    let bytes = URL_SAFE_NO_PAD.decode(packed).ok()?;
     let next = String::from_utf8(bytes).ok()?;
     safe_next(&next).map(str::to_string)
 }

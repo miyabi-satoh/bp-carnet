@@ -39,12 +39,16 @@
 		if (loading) return;
 
 		loading = true;
-		const result = await unlinkIdentity(provider);
-		if (result.ok) {
-			// 一覧は `/auth/me` の値で描くので、閉じる前に読み直す (行が残ったまま閉じない)。
-			await refreshAll();
+		let result: Awaited<ReturnType<typeof unlinkIdentity>>;
+		try {
+			result = await unlinkIdentity(provider);
+			if (result.ok) {
+				// 一覧は `/auth/me` の値で描くので、閉じる前に読み直す (行が残ったまま閉じない)。
+				await refreshAll();
+			}
+		} finally {
+			loading = false;
 		}
-		loading = false;
 		if (!result.ok) {
 			errorDialog?.show(m.unlink_identity_dialog_error_title(), result.message);
 			return;

@@ -77,7 +77,7 @@ export class LoginPage {
 
 	/** 失敗のダイアログの、使い方の項目へのリンク。 */
 	get errorHelpLink(): Locator {
-		return this.errorDialog.getByRole('link', { name: ja.notice_help_link });
+		return this.errorDialog.getByRole('link', { name: ja.notice_dialog_help_link });
 	}
 
 	/** 「Appleでサインイン」(backend へのリンク)。 */

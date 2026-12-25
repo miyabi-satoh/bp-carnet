@@ -7,7 +7,8 @@ pub mod ocr_quota;
 pub mod stripe;
 
 use serde::Serialize;
-use sqlx::{Connection, Executor, Sqlite, SqlitePool};
+use serde::de::DeserializeOwned;
+use sqlx::{Connection, SqliteExecutor, SqlitePool};
 use utoipa::ToSchema;
 
 use crate::error::AppError;
@@ -176,8 +177,7 @@ async fn dispatch_stripe_event(
 ) -> Result<Option<String>, AppError> {
     match event.event_type.as_str() {
         "checkout.session.completed" | "checkout.session.async_payment_succeeded" => {
-            let session: CheckoutSession = serde_json::from_value(event.data.object.clone())
-                .map_err(|_| invalid_event_object())?;
+            let session: CheckoutSession = event_object(event)?;
             grant_ocr_topup(pool, stripe, grant_milli_yen, &session, event.created).await?;
             Ok(Some(session.id))
         }
@@ -185,13 +185,11 @@ async fn dispatch_stripe_event(
             // 枠は付与しないが、Session IDを記録して `/payments/ocr-topup/result` が
             // 失敗と判定できるようにする (コンビニ決済などの非同期手段は、失敗しても
             // Checkout Session がすぐには `expired` にならないことがある)。
-            let session: CheckoutSession = serde_json::from_value(event.data.object.clone())
-                .map_err(|_| invalid_event_object())?;
+            let session: CheckoutSession = event_object(event)?;
             Ok(Some(session.id))
         }
         "charge.refunded" | "charge.dispute.created" => {
-            let charge: Charge = serde_json::from_value(event.data.object.clone())
-                .map_err(|_| invalid_event_object())?;
+            let charge: Charge = event_object(event)?;
             revoke_by_payment_intent(pool, stripe, charge.payment_intent.as_deref(), &event.id)
                 .await
         }
@@ -200,6 +198,11 @@ async fn dispatch_stripe_event(
             Ok(None)
         }
     }
+}
+
+/// イベントの `data.object` を、イベントの種類に合う型として読む。
+fn event_object<T: DeserializeOwned>(event: &WebhookEvent) -> Result<T, AppError> {
+    serde_json::from_value(event.data.object.clone()).map_err(|_| invalid_event_object())
 }
 
 fn invalid_event_object() -> AppError {
@@ -371,8 +374,8 @@ async fn webhook_event_upsert_received(
     Ok(())
 }
 
-async fn webhook_event_mark_processed(
-    executor: impl Executor<'_, Database = Sqlite>,
+async fn webhook_event_mark_processed<'e, E: SqliteExecutor<'e>>(
+    executor: E,
     event_id: &str,
     checkout_session_id: Option<&str>,
 ) -> Result<(), AppError> {
@@ -412,8 +415,8 @@ async fn webhook_event_checkout_session_async_payment_failed(
 
 /// `charge.refunded`・`charge.dispute.created` が同じ Checkout Session に対して既に処理済みか
 /// (配送順序が `checkout.session.completed` より先だった場合の判定)。
-async fn webhook_event_checkout_session_was_revoked(
-    executor: impl Executor<'_, Database = Sqlite>,
+async fn webhook_event_checkout_session_was_revoked<'e, E: SqliteExecutor<'e>>(
+    executor: E,
     checkout_session_id: &str,
 ) -> Result<bool, AppError> {
     let found = sqlx::query_scalar!(

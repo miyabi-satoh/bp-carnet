@@ -125,7 +125,7 @@ git worktree の中でも、`just` のコマンドは元の clone の `data/` �
 ## テスト
 
 ```sh
-just test        # テスト実行 (cargo test + vitest)
+just test        # テスト実行 (cargo test + vitest + フックのスクリプト)
 just e2e <URL> <管理者パスワード> [管理者ID] # 起動済みの環境に E2E (Playwright) を実行する
 just e2e-local   # 使い捨ての backend (管理者1人) と、メールを受け取る SMTP の受け口を立てて E2E を実行する
 just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作成し、iOS のシミュレーターで UI テストを実行する
@@ -728,7 +728,7 @@ DB は `bp-carnet.db`。これがなく改名前の `bp-tracker.db` があれば
 - `[log]` `filter` (tracing EnvFilter 書式、`RUST_LOG` があれば優先) / `output` (`stdout` | `file`)
 - `[session]` `secret` (空なら自動生成して `session.key` に永続化) / `secure_cookie` / `expiry_days`
 - `[password]` `min_length` / `required_classes` (パスワードの最小強度。既定は8文字以上で文字種の指定なし)
-- `[server]` `public_url` (Google・LINE ログインのリダイレクトURIとメール内リンクの組み立てに使用。Client ID/Secret は
+- `[server]` `public_url` (Google・LINE・Apple ログインのリダイレクトURIとメール内リンクの組み立てに使用。Client ID/Secret は
   `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET`・`LINE_LOGIN_CHANNEL_ID` / `_SECRET` を環境変数 (`.env` 可) で渡す)
 - `[server]` `contact_url` (アカウントの衝突・凍結などで案内する問い合わせ先)
 - `[mail]` `host` / `port` / `tls` / `username` / `from` (SMTP。パスワードは環境変数 `SMTP_PASSWORD`)

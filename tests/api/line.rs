@@ -73,46 +73,30 @@ async fn line_callback_sends_the_pkce_verifier_and_the_nonce(pool: SqlitePool) {
     let mock = start_line_mock(line_id_token("U1", Some("user@example.com"))).await;
     let app = test_app_with_line_login(pool, &mock).await;
 
-    let login_response = send(&app, get("/api/v1/auth/line/login", None)).await;
-    let location = location_header(&login_response);
-    let state = query_param(&location, "state");
-    let state_cookie = cookie_pair(&login_response, "line_oauth_state");
-
-    let response = send(
-        &app,
-        get(
-            &format!("/api/v1/auth/line/callback?code=test-code&state={state}"),
-            Some(&state_cookie),
-        ),
-    )
-    .await;
+    let started = start_login_flow(&app, LoginProvider::Line, "").await;
+    let response = finish_login_flow(&app, LoginProvider::Line, &started).await;
     assert_eq!(location_header(&response), "/");
     let cookies = set_cookie_values(&response);
     let cleared = find_set_cookie(&cookies, "line_oauth_state")
         .expect("line_oauth_state cookie should be cleared");
     assert!(cleared.contains("Max-Age=0"));
 
-    let token_request = mock
-        .token_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")[0]
-        .clone();
+    let token_request = lock(&mock.token_requests)[0].clone();
     assert_eq!(token_request["grant_type"], "authorization_code");
     assert_eq!(token_request["code"], "test-code");
     assert_eq!(token_request["client_secret"], "test-channel-secret");
     assert_eq!(
         bp_carnet::external_login::code_challenge_s256(&token_request["code_verifier"]),
-        query_param(&location, "code_challenge")
+        query_param(&started.location, "code_challenge")
     );
 
-    let verify_request = mock
-        .verify_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")[0]
-        .clone();
+    let verify_request = lock(&mock.verify_requests)[0].clone();
     assert_eq!(verify_request["id_token"], "line-id-token");
     assert_eq!(verify_request["client_id"], "test-channel-id");
-    assert_eq!(verify_request["nonce"], query_param(&location, "nonce"));
+    assert_eq!(
+        verify_request["nonce"],
+        query_param(&started.location, "nonce")
+    );
 }
 
 #[sqlx::test]
@@ -120,24 +104,18 @@ async fn line_callback_rejects_a_state_mismatch(pool: SqlitePool) {
     let mock = start_line_mock(line_id_token("U1", Some("user@example.com"))).await;
     let app = test_app_with_line_login(pool.clone(), &mock).await;
 
-    let login_response = send(&app, get("/api/v1/auth/line/login", None)).await;
-    let state_cookie = cookie_pair(&login_response, "line_oauth_state");
+    let started = start_login_flow(&app, LoginProvider::Line, "").await;
 
     let response = send(
         &app,
         get(
             "/api/v1/auth/line/callback?code=test-code&state=wrongstate",
-            Some(&state_cookie),
+            Some(&started.state_cookie),
         ),
     )
     .await;
     assert_eq!(location_header(&response), "/login?oauthError=line_failed");
-    assert!(
-        mock.token_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .is_empty()
-    );
+    assert!(lock(&mock.token_requests).is_empty());
     assert_eq!(count_users(&pool).await, 0);
 }
 
@@ -267,11 +245,7 @@ async fn line_callback_does_not_link_an_account_linked_to_another_line_account(p
     let app = test_app_with_line_login(pool.clone(), &mock).await;
     run_login_flow(&app, LoginProvider::Line).await;
 
-    *mock
-        .id_token
-        .lock()
-        .expect("mutex lock should not be poisoned") =
-        line_id_token("U2", Some("shared@example.com"));
+    *lock(&mock.id_token) = line_id_token("U2", Some("shared@example.com"));
     let response = run_login_flow(&app, LoginProvider::Line).await;
 
     assert_eq!(
@@ -328,6 +302,13 @@ async fn line_callback_cancels_a_scheduled_deletion(pool: SqlitePool) {
     );
 }
 
+/// 猶予期間を過ぎたアカウントを消し、消した数を返す。LINE の連携の取り消しは `mock` に送る。
+async fn purge_with_line(pool: &SqlitePool, mock: &LineMock) -> u64 {
+    bp_carnet::account::purge_expired(pool, &line_client(mock), &AppleLoginClient::disabled())
+        .await
+        .expect("物理削除できるはず")
+}
+
 /// 猶予期間を過ぎたアカウントを消すとき、LINE との連携を取り消す。保存したリフレッシュトークンで
 /// アクセストークンを取り直し、ステートレスチャネルアクセストークンを添えて送る。
 #[sqlx::test]
@@ -340,27 +321,16 @@ async fn purge_revokes_the_line_link_before_deleting(pool: SqlitePool) {
 
     assert_eq!(deleted, 1);
     assert_eq!(count_users(&pool).await, 0);
-    let token_requests = mock
-        .token_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")
-        .clone();
+    let token_requests = lock(&mock.token_requests).clone();
     let refresh = token_requests.last().expect("refresh should be requested");
     assert_eq!(refresh["grant_type"], "refresh_token");
     assert_eq!(refresh["refresh_token"], LINE_REFRESH_TOKEN);
     assert_eq!(refresh["client_secret"], "test-channel-secret");
-    let channel_token = mock
-        .channel_token_requests
-        .lock()
-        .expect("mutex lock should not be poisoned")[0]
-        .clone();
+    let channel_token = lock(&mock.channel_token_requests)[0].clone();
     assert_eq!(channel_token["grant_type"], "client_credentials");
     assert_eq!(channel_token["client_id"], "test-channel-id");
     assert_eq!(
-        *mock
-            .deauthorize_requests
-            .lock()
-            .expect("mutex lock should not be poisoned"),
+        *lock(&mock.deauthorize_requests),
         [(
             "Bearer channel-access-token".to_string(),
             json!({ "userAccessToken": "refreshed-access-token" })
@@ -374,10 +344,7 @@ async fn purge_deletes_even_when_the_line_link_cannot_be_revoked(pool: SqlitePoo
     let (mock, _) =
         line_user_scheduled_for_deletion(&pool, "leaving@example.com", "2000-01-01T00:00:00.000Z")
             .await;
-    *mock
-        .deauthorize_status
-        .lock()
-        .expect("mutex lock should not be poisoned") = StatusCode::BAD_REQUEST;
+    *lock(&mock.deauthorize_status) = StatusCode::BAD_REQUEST;
 
     let deleted = purge_with_line(&pool, &mock).await;
 
@@ -395,10 +362,55 @@ async fn purge_leaves_the_line_link_of_an_account_in_the_grace_period(pool: Sqli
     let deleted = purge_with_line(&pool, &mock).await;
 
     assert_eq!(deleted, 0);
+    assert!(lock(&mock.deauthorize_requests).is_empty());
+}
+
+/// ウェブとアプリの両方でログインした人は、リフレッシュトークンで取り消せなければ (期限切れ等)、
+/// アプリで受け取ったアクセストークンで取り消す。ウェブでログインし直しても、アクセストークンは残る。
+#[sqlx::test]
+async fn purge_falls_back_to_the_app_access_token(pool: SqlitePool) {
+    let mock = start_line_mock(line_id_token("U1", Some("leaving@example.com"))).await;
+    let app = test_app_with_line_login(pool.clone(), &mock).await;
+    let nonce = app_login_nonce(&app).await;
+    assert_eq!(
+        app_line_login_response(&app, &nonce).await.status(),
+        StatusCode::OK
+    );
+    run_login_flow(&app, LoginProvider::Line).await;
     assert!(
-        mock.deauthorize_requests
-            .lock()
-            .expect("mutex lock should not be poisoned")
-            .is_empty()
+        identity_tokens(&pool, LoginProvider::Line, "U1")
+            .await
+            .refresh_token
+            .is_some()
+    );
+    assert!(
+        identity_tokens(&pool, LoginProvider::Line, "U1")
+            .await
+            .access_token
+            .is_some()
+    );
+    set_deletion_scheduled(
+        &pool,
+        "leaving@example.com",
+        "2000-01-01T00:00:00.000Z",
+        "user",
+    )
+    .await;
+    *lock(&mock.refresh_status) = StatusCode::BAD_REQUEST;
+
+    let deleted = purge_with_line(&pool, &mock).await;
+
+    assert_eq!(deleted, 1);
+    let token_requests = lock(&mock.token_requests).clone();
+    assert_eq!(
+        token_requests.last().expect("refresh should be tried")["grant_type"],
+        "refresh_token"
+    );
+    assert_eq!(
+        *lock(&mock.deauthorize_requests),
+        [(
+            "Bearer channel-access-token".to_string(),
+            json!({ "userAccessToken": LINE_APP_ACCESS_TOKEN })
+        )]
     );
 }

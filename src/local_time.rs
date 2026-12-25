@@ -108,8 +108,7 @@ mod tests {
     // 2026-03-04T15:30Z は東京では翌日の 0:30。月・日はゼロ埋めしない。
     #[test]
     fn date_label_is_the_date_in_the_user_timezone() {
-        let tokyo = UserTimeZone::get("Asia/Tokyo").expect("既知のタイムゾーンのはず");
-        let local = tokyo
+        let local = tz("Asia/Tokyo")
             .local_datetime("2026-03-04T15:30:00Z")
             .expect("解釈できるはず");
         assert_eq!(date_label(local.date()), "2026年3月5日");

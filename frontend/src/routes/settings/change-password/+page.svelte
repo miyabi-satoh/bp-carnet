@@ -3,16 +3,15 @@
 	import { resolve } from '$app/paths';
 	import { changePassword } from '#lib/auth.js';
 	import { cn } from '#lib/utils.js';
-	import { PAGE_CLASS } from '#lib/styles.js';
+	import { FORM_CARD_CLASS, PAGE_CLASS } from '#lib/styles.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import CurrentPasswordField from '#lib/components/current-password-field.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
-	import LoadingIndicator from '#lib/components/loading-indicator.svelte';
-	import LoadError from '#lib/components/load-error.svelte';
 	import NewPasswordFields from '#lib/components/new-password-fields.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import PageResult from '#lib/components/page-result.svelte';
+	import PasswordPolicyLoader from '#lib/components/password-policy-loader.svelte';
 	import { NewPasswordState } from '#lib/new-password.svelte.js';
 	import * as m from '#lib/paraglide/messages.js';
 
@@ -34,8 +33,12 @@
 		if (loading || !passwordForm.validate()) return;
 
 		loading = true;
-		const result = await changePassword(currentPassword, passwordForm.password);
-		loading = false;
+		let result: Awaited<ReturnType<typeof changePassword>>;
+		try {
+			result = await changePassword(currentPassword, passwordForm.password);
+		} finally {
+			loading = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(m.settings_change_password_error_title(), result.message);
 			return;
@@ -53,38 +56,38 @@
 
 	{#if changed}
 		<!-- カードの枠はこの画面のフォームに合わせる。 -->
-		<div class="rounded-lg raised bg-card p-6">
+		<div class={FORM_CARD_CLASS}>
 			<PageResult
 				title={m.settings_change_password_done_title()}
 				description={m.settings_change_password_done_description()}
 			/>
 		</div>
-	{:else if passwordForm.loadErrorMessage}
-		<LoadError message={passwordForm.loadErrorMessage} onretry={passwordForm.loadPolicy} />
-	{:else if passwordForm.policy === null}
-		<LoadingIndicator />
 	{:else}
-		<div class="rounded-lg raised bg-card p-6">
-			<form onsubmit={handleSubmit}>
-				<Field.FieldGroup class="gap-3.5">
-					<CurrentPasswordField bind:value={currentPassword} />
-					<NewPasswordFields
-						policy={passwordForm.policy}
-						passwordLabel={m.common_new_password_label()}
-						confirmLabel={m.common_new_password_confirm_label()}
-						idPrefix="password"
-						bind:password={passwordForm.password}
-						bind:confirmation={passwordForm.confirmation}
-						submitted={passwordForm.submitted}
-					/>
-					<Field.Field class="mt-1.5">
-						<LoadingButton type="submit" class="w-full text-base" {loading}>
-							{m.settings_change_password_submit_button()}
-						</LoadingButton>
-					</Field.Field>
-				</Field.FieldGroup>
-			</form>
-		</div>
+		<PasswordPolicyLoader {passwordForm}>
+			{#snippet children(policy)}
+				<div class={FORM_CARD_CLASS}>
+					<form onsubmit={handleSubmit}>
+						<Field.FieldGroup class="gap-3.5">
+							<CurrentPasswordField bind:value={currentPassword} />
+							<NewPasswordFields
+								{policy}
+								passwordLabel={m.common_new_password_label()}
+								confirmLabel={m.common_new_password_confirm_label()}
+								idPrefix="password"
+								bind:password={passwordForm.password}
+								bind:confirmation={passwordForm.confirmation}
+								submitted={passwordForm.submitted}
+							/>
+							<Field.Field class="mt-1.5">
+								<LoadingButton type="submit" class="w-full text-base" {loading}>
+									{m.settings_change_password_submit_button()}
+								</LoadingButton>
+							</Field.Field>
+						</Field.FieldGroup>
+					</form>
+				</div>
+			{/snippet}
+		</PasswordPolicyLoader>
 	{/if}
 </div>
 

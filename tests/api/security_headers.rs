@@ -3,13 +3,6 @@
 
 use super::*;
 
-fn header_value<'a>(response: &'a Response, name: &str) -> Option<&'a str> {
-    response
-        .headers()
-        .get(name)
-        .map(|value| value.to_str().expect("ASCII のはず"))
-}
-
 /// API の応答 (外側の層の断りを含む) には、何も読ませない CSP を付ける。
 #[sqlx::test]
 async fn api_responses_carry_the_api_policy(pool: SqlitePool) {

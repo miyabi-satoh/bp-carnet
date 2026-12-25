@@ -6,7 +6,7 @@ import { client } from '#lib/api/client.js';
 import { fetchAuthProviders, fetchContactUrl } from './auth';
 import { respond } from '#lib/api/client.test-helpers.js';
 
-const getMock = client.GET as unknown as ReturnType<typeof vi.fn>;
+const getMock = vi.mocked(client.GET);
 
 const providers = {
 	googleEnabled: true,

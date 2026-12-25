@@ -3,7 +3,7 @@ import { formatSeriesParam, parseSeriesParam, type ChartSeriesKey } from '#lib/b
 import { parseDateParam } from '#lib/period.js';
 
 /** 期間 (YYYY-MM-DD、空文字は指定なし) とグラフに描く系列。 */
-export type RecordsView = { from: string; to: string; series: ChartSeriesKey[] };
+type RecordsView = { from: string; to: string; series: ChartSeriesKey[] };
 
 function viewQuery(from: string, to: string, series: readonly ChartSeriesKey[]): URLSearchParams {
 	return new URLSearchParams({

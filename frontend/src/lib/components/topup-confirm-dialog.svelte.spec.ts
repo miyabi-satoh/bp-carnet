@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
@@ -16,7 +15,7 @@ import { navigateTo } from '#lib/external-navigation.js';
 import { startOcrTopupCheckout } from '#lib/payments.js';
 import { isTaxIncluded } from '#lib/tax.js';
 import TopupConfirmDialog from './topup-confirm-dialog.svelte';
-import DialogHarness from './dialog.test-harness.svelte';
+import { openDialog } from './dialog.test-helpers';
 
 beforeEach(() => {
 	vi.mocked(startOcrTopupCheckout).mockReset();
@@ -26,9 +25,8 @@ beforeEach(() => {
 
 describe('TopupConfirmDialog', () => {
 	it('インボイスの登録の日から、消費税なしを税込みに替えて出す', async () => {
-		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
+		const screen = await openDialog(TopupConfirmDialog);
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await expect
 			.element(page.getByText(m.topup_confirm_tax_exempt(), { exact: false }))
 			.toBeVisible();
@@ -45,9 +43,7 @@ describe('TopupConfirmDialog', () => {
 	});
 
 	it('価格・条件・規約類のリンクを出す', async () => {
-		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
-
-		await screen.getByRole('button', { name: 'open' }).click();
+		await openDialog(TopupConfirmDialog);
 
 		await expect.element(page.getByText('300')).toBeVisible();
 		await expect.element(page.getByText(m.topup_confirm_term_amount())).toBeVisible();
@@ -75,9 +71,8 @@ describe('TopupConfirmDialog', () => {
 			ok: true,
 			data: { checkoutUrl: 'https://checkout.stripe.test/session' }
 		});
-		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
+		await openDialog(TopupConfirmDialog);
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.topup_confirm_agree_button() }).click();
 
 		await vi.waitFor(() =>
@@ -90,10 +85,9 @@ describe('TopupConfirmDialog', () => {
 			ok: true,
 			data: { checkoutUrl: 'https://checkout.stripe.test/session' }
 		});
-		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
+		await openDialog(TopupConfirmDialog);
 		const agree = page.getByRole('button', { name: m.topup_confirm_agree_button() });
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await agree.click();
 		const cancel = page.getByRole('button', { name: m.common_cancel_button() });
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
@@ -112,9 +106,8 @@ describe('TopupConfirmDialog', () => {
 			ok: false,
 			message: '通信エラーが発生しました'
 		});
-		const screen = await render(DialogHarness, { component: TopupConfirmDialog });
+		await openDialog(TopupConfirmDialog);
 
-		await screen.getByRole('button', { name: 'open' }).click();
 		await page.getByRole('button', { name: m.topup_confirm_agree_button() }).click();
 
 		await expect.element(page.getByText('通信エラーが発生しました')).toBeVisible();

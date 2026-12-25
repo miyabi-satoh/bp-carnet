@@ -3,7 +3,7 @@
 	import type { LoadFailure } from '#lib/auth.js';
 	import AuthPageHeader from '#lib/components/auth-page-header.svelte';
 	import CenteredScreen from '#lib/components/centered-screen.svelte';
-	import LoadingButton from '#lib/components/loading-button.svelte';
+	import RetryButton from '#lib/components/retry-button.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import CloudOffIcon from '@lucide/svelte/icons/cloud-off';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
@@ -12,18 +12,6 @@
 	 * 代わりに出す画面 (docs/mobile-app.md)。`onretry` を渡さなければ、layout の load をやり直す。 */
 	let { failure, onretry = refreshAll }: { failure: LoadFailure; onretry?: () => Promise<void> } =
 		$props();
-
-	let retrying = $state(false);
-
-	/** 問い合わせをやり直す。つながれば、この画面が本文に替わる。 */
-	async function retry() {
-		retrying = true;
-		try {
-			await onretry();
-		} finally {
-			retrying = false;
-		}
-	}
 </script>
 
 <CenteredScreen>
@@ -40,7 +28,6 @@
 			subtitle={m.layout_server_error_description()}
 		/>
 	{/if}
-	<LoadingButton class="w-full max-w-80" loading={retrying} onclick={retry}>
-		{m.common_retry_button()}
-	</LoadingButton>
+	<!-- つながれば、この画面が本文に替わる。 -->
+	<RetryButton class="w-full max-w-80" {onretry} />
 </CenteredScreen>

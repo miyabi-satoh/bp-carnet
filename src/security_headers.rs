@@ -7,6 +7,8 @@ use axum::extract::{Request, State};
 use axum::http::{HeaderValue, header};
 use axum::middleware::Next;
 use axum::response::Response;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use sha2::{Digest, Sha256};
 
 /// HSTS の期間 (2年)。Mozilla の推奨。
@@ -114,10 +116,7 @@ fn has_src(attributes: &str) -> bool {
 }
 
 fn sha256_base64(value: &str) -> String {
-    base64::Engine::encode(
-        &base64::engine::general_purpose::STANDARD,
-        Sha256::digest(value.as_bytes()),
-    )
+    STANDARD.encode(Sha256::digest(value.as_bytes()))
 }
 
 #[cfg(test)]

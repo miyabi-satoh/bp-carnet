@@ -1,7 +1,6 @@
 // ダイアログの種類ごとの閉じ方。× を出すのはフォームだけで、確認のダイアログはキャンセル・Esc で閉じる。
 // 共有の管理者で流す。
-import { createRecordByApi, fetchTimeZone } from './api-helpers';
-import { todayIn } from './date-helpers';
+import { createRecordByApi, fetchToday } from './api-helpers';
 import { test, expect } from './fixtures';
 import { uniqueId } from './helpers';
 import { AdminUsersPage } from './pages/admin-users-page';
@@ -43,7 +42,7 @@ test('戻せない操作の確認は × を出さず、Esc とキャンセルで
 	const memo = uniqueId('e2e-dialog-kind');
 	adminRecordCleanup.add(memo);
 	await createRecordByApi(page.request, {
-		localMeasuredAt: `${todayIn(await fetchTimeZone(page.request))}T00:00`,
+		localMeasuredAt: `${await fetchToday(page.request)}T00:00`,
 		systolic: 120,
 		diastolic: 80,
 		memo

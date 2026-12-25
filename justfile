@@ -6,8 +6,10 @@ frontend_dir := "frontend"
 # git の無いフォルダ (zip で落とした場合) では、git を呼ばずにこのフォルダの data/ にする。代入は使わない
 # recipe でも評価されるので、git が失敗するとどのコマンドも動かなくなるため。
 data_dir := if path_exists(justfile_directory() / ".git") == "true" { join(parent_directory(`git rev-parse --path-format=absolute --git-common-dir`), "data") } else { justfile_directory() / "data" }
+# 開発用の BP_CARNET_HOME。
+dev_home := data_dir / "dev-runtime"
 # sqlx-cli に渡す開発用の DB。`sqlite://C:/...` は URL として読むとドライブのコロンが落ちるので、`//` を付けない。
-dev_database_url := "sqlite:" + data_dir / "dev-runtime" / "bp-carnet.db"
+dev_database_url := "sqlite:" + dev_home / "bp-carnet.db"
 
 [private]
 default:
@@ -92,7 +94,7 @@ ensure-frontend-build:
 [group('開発')]
 [unix]
 dev-backend *args: ensure-frontend-build
-    BP_CARNET_HOME="{{ data_dir }}/dev-runtime" cargo run -- {{ args }}
+    BP_CARNET_HOME="{{ dev_home }}" cargo run -- {{ args }}
 
 [doc('backend を起動する (引数は本体に渡す。例: --create-user)')]
 [group('開発')]
@@ -110,7 +112,7 @@ dev-frontend:
 [doc('開発サーバーが送るメールを data/dev-runtime/mail/ に受ける')]
 [group('開発')]
 dev-mail:
-    cd {{ frontend_dir }} && node scripts/mail-sink.ts "{{ data_dir }}/dev-runtime/mail" 1025
+    cd {{ frontend_dir }} && node scripts/mail-sink.ts "{{ dev_home }}/mail" 1025
 
 [doc('backend・frontend・メールの受け口をまとめて起動する')]
 [group('開発')]

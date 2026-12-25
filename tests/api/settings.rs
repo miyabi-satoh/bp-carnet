@@ -2,6 +2,18 @@
 
 use super::*;
 
+/// 設定の更新の本文。タイムゾーンは手動、夜は 18:00-24:00。
+fn settings_body(timezone: &str, morning_start_min: i64, morning_end_min: i64) -> Value {
+    json!({
+        "timezone": timezone,
+        "timezoneAuto": false,
+        "morningStartMin": morning_start_min,
+        "morningEndMin": morning_end_min,
+        "eveningStartMin": 1080,
+        "eveningEndMin": 1440
+    })
+}
+
 /// 個人設定の初期値が、マイグレーションの既定値 (Asia/Tokyo・朝4:00-10:00・夜18:00-24:00)
 /// として読めることを確認する。
 #[sqlx::test]
@@ -40,14 +52,7 @@ async fn updated_settings_are_persisted_and_applied_to_the_summary(pool: SqliteP
         put_json(
             "/api/v1/settings",
             Some(&cookie),
-            json!({
-                "timezone": "Asia/Tokyo",
-                "timezoneAuto": false,
-                "morningStartMin": 300,
-                "morningEndMin": 420,
-                "eveningStartMin": 1080,
-                "eveningEndMin": 1440
-            }),
+            settings_body("Asia/Tokyo", 300, 420),
         ),
     )
     .await;
@@ -87,14 +92,7 @@ async fn changing_the_timezone_changes_how_records_are_classified(pool: SqlitePo
         put_json(
             "/api/v1/settings",
             Some(&cookie),
-            json!({
-                "timezone": "America/New_York",
-                "timezoneAuto": false,
-                "morningStartMin": 240,
-                "morningEndMin": 600,
-                "eveningStartMin": 1080,
-                "eveningEndMin": 1440
-            }),
+            settings_body("America/New_York", 240, 600),
         ),
     )
     .await;
@@ -117,14 +115,7 @@ async fn records_are_read_and_written_in_the_user_timezone(pool: SqlitePool) {
         put_json(
             "/api/v1/settings",
             Some(&cookie),
-            json!({
-                "timezone": "America/New_York",
-                "timezoneAuto": false,
-                "morningStartMin": 240,
-                "morningEndMin": 600,
-                "eveningStartMin": 1080,
-                "eveningEndMin": 1440
-            }),
+            settings_body("America/New_York", 240, 600),
         ),
     )
     .await;
@@ -192,28 +183,18 @@ async fn records_are_read_and_written_in_the_user_timezone(pool: SqlitePool) {
 #[sqlx::test]
 async fn settings_apis_reject_invalid_values(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool).await;
-    let settings = |timezone: &str, morning_end_min: i64| {
-        json!({
-            "timezone": timezone,
-            "timezoneAuto": false,
-            "morningStartMin": 240,
-            "morningEndMin": morning_end_min,
-            "eveningStartMin": 1080,
-            "eveningEndMin": 1440
-        })
-    };
 
     for (name, uri, body) in [
         (
             "unknown timezone",
             "/api/v1/settings",
-            settings("Not/AZone", 600),
+            settings_body("Not/AZone", 240, 600),
         ),
         // 朝と夜が重なると、1つの記録が朝と夜の両方に数えられる。
         (
             "overlapping periods",
             "/api/v1/settings",
-            settings("Asia/Tokyo", 1140),
+            settings_body("Asia/Tokyo", 240, 1140),
         ),
         (
             "unknown detected timezone",
@@ -251,14 +232,7 @@ async fn update_settings_does_not_affect_other_users(pool: SqlitePool) {
         put_json(
             "/api/v1/settings",
             Some(&admin_cookie),
-            json!({
-                "timezone": "America/New_York",
-                "timezoneAuto": false,
-                "morningStartMin": 300,
-                "morningEndMin": 420,
-                "eveningStartMin": 1080,
-                "eveningEndMin": 1440
-            }),
+            settings_body("America/New_York", 300, 420),
         ),
     )
     .await;
@@ -311,14 +285,7 @@ async fn detected_timezone_is_applied_only_while_automatic(pool: SqlitePool) {
         put_json(
             "/api/v1/settings",
             Some(&cookie),
-            json!({
-                "timezone": "Asia/Tokyo",
-                "timezoneAuto": false,
-                "morningStartMin": 240,
-                "morningEndMin": 600,
-                "eveningStartMin": 1080,
-                "eveningEndMin": 1440
-            }),
+            settings_body("Asia/Tokyo", 240, 600),
         ),
     )
     .await;

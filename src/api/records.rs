@@ -972,12 +972,9 @@ async fn latest_record_date(
 }
 
 pub fn router() -> OpenApiRouter<AppState> {
-    // create_record (POST) と list_records (GET) は同一パス "/records" なので、
-    // auth::router() と同様に1回の routes!() にまとめる。update_record (PUT) と
-    // get_record・update_record・delete_record はパスが "/records/{id}" と異なるため別の .routes() に分ける。
-    // import_records / export_records も "/records/import" · "/records/export" という
-    // 別パスなので同様に分ける (axum は静的セグメント "import"/"export"/"summary" を
-    // "{id}" より優先してマッチするため、"/records/{id}" 側とは衝突しない)。
+    // 同じパスのハンドラを1回の routes!() にまとめ、パスごとに .routes() を分ける。
+    // axum は静的セグメント ("import"・"export"・"summary"・"latest-date") を "{id}" より優先して
+    // マッチするため、"/records/{id}" とは衝突しない。
     OpenApiRouter::new()
         .routes(routes!(create_record, list_records))
         .routes(routes!(import_records))

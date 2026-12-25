@@ -18,7 +18,7 @@ const TAG_OFFSET_TIME_DIGITIZED = 0x9012;
 const TYPE_ASCII = 2;
 const TYPE_LONG = 4;
 
-export type ExifDateTime = {
+type ExifDateTime = {
 	/** 撮影した端末の時計での日時 (`YYYY-MM-DDTHH:MM`)。 */
 	local: string;
 	/** UTC からの時差 (`+09:00` など)。Exif に無ければ `null`。 */

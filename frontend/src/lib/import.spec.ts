@@ -28,9 +28,10 @@ vi.mock('#lib/api/client.js', () => ({
 	client: { POST: vi.fn(), GET: vi.fn() }
 }));
 import { client } from '#lib/api/client.js';
+import { respond } from '#lib/api/client.test-helpers.js';
 
-const postMock = client.POST as unknown as ReturnType<typeof vi.fn>;
-const getMock = client.GET as unknown as ReturnType<typeof vi.fn>;
+const postMock = vi.mocked(client.POST);
+const getMock = vi.mocked(client.GET);
 
 // エクスポート (`GET /records/export`) が実際に生成する形式そのもの
 // (BOM・ヘッダー行・CRLF改行・`memo` のカンマ/ダブルクォート/改行エスケープ)。
@@ -42,31 +43,36 @@ const EXPORTER_CSV =
 
 const TIME_ZONE = 'Asia/Tokyo';
 
+/** 読めるはずの CSV の行。読めなければ、テストを失敗させる。 */
+function parseRows(csv: string): ImportRow[] {
+	const result = parseCsvImport(csv, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
+	if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
+	return result.rows;
+}
+
 describe('parseCsvImport', () => {
 	it('parses the exporter output (BOM, CRLF, quoted memo)', () => {
-		const result = parseCsvImport(EXPORTER_CSV, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
+		const rows = parseRows(EXPORTER_CSV);
 
-		expect(result.rows).toHaveLength(2);
-		expect(result.rows[0].rowError).toBeUndefined();
-		expect(result.rows[0].systolic).toBe('120');
-		expect(result.rows[0].diastolic).toBe('80');
-		expect(result.rows[0].pulse).toBe('65');
-		expect(result.rows[0].memo).toBe('朝,晩"服薬"\n異常なし');
+		expect(rows).toHaveLength(2);
+		expect(rows[0].rowError).toBeUndefined();
+		expect(rows[0].systolic).toBe('120');
+		expect(rows[0].diastolic).toBe('80');
+		expect(rows[0].pulse).toBe('65');
+		expect(rows[0].memo).toBe('朝,晩"服薬"\n異常なし');
 
-		expect(result.rows[1].rowError).toBeUndefined();
-		expect(result.rows[1].pulse).toBe('');
-		expect(result.rows[1].memo).toBe('');
+		expect(rows[1].rowError).toBeUndefined();
+		expect(rows[1].pulse).toBe('');
+		expect(rows[1].memo).toBe('');
 	});
 
 	it('ignores unknown columns (e.g. id/createdAt from older exports)', () => {
 		const csv =
 			'id,measuredAt,systolic,diastolic,pulse,memo,createdAt\n' +
 			'1,2026-09-01T08:30:00Z,120,80,65,朝,2026-09-01T08:30:01.000Z\n';
-		const result = parseCsvImport(csv, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows[0].rowError).toBeUndefined();
-		expect(result.rows[0].memo).toBe('朝');
+		const rows = parseRows(csv);
+		expect(rows[0].rowError).toBeUndefined();
+		expect(rows[0].memo).toBe('朝');
 	});
 
 	it('errors when a required header is missing', () => {
@@ -80,10 +86,9 @@ describe('parseCsvImport', () => {
 
 	it('maps columns by name regardless of order', () => {
 		const csv = 'diastolic,measuredAt,systolic\n80,2026-09-01T08:30:00Z,120\n';
-		const result = parseCsvImport(csv, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows[0].systolic).toBe('120');
-		expect(result.rows[0].diastolic).toBe('80');
+		const rows = parseRows(csv);
+		expect(rows[0].systolic).toBe('120');
+		expect(rows[0].diastolic).toBe('80');
 	});
 
 	it('flags only the row with a non-numeric value, others stay unaffected', () => {
@@ -91,20 +96,14 @@ describe('parseCsvImport', () => {
 			'measuredAt,systolic,diastolic\n' +
 			'2026-09-01T08:30:00Z,not-a-number,80\n' +
 			'2026-09-02T08:30:00Z,120,80\n';
-		const result = parseCsvImport(csv, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows[0].rowError).toContain(m.record_systolic_label());
-		expect(result.rows[1].rowError).toBeUndefined();
+		const rows = parseRows(csv);
+		expect(rows[0].rowError).toContain(m.record_systolic_label());
+		expect(rows[1].rowError).toBeUndefined();
 	});
 
 	it('returns no rows for a header-only CSV', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
-		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows).toHaveLength(0);
+		const rows = parseRows('measuredAt,systolic,diastolic\n');
+		expect(rows).toHaveLength(0);
 	});
 });
 
@@ -216,13 +215,10 @@ describe('revalidateRow', () => {
 	}
 
 	it('reads the initial check state from the row status', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n2026-09-01T07:00,120,80\n2026-09-01T08:00,300,80\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
+		const rows = parseRows(
+			'measuredAt,systolic,diastolic\n2026-09-01T07:00,120,80\n2026-09-01T08:00,300,80\n'
 		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows.map((row) => row.keep)).toEqual([true, false]);
+		expect(rows.map((row) => row.keep)).toEqual([true, false]);
 	});
 
 	it('sets rowError for out-of-range values', () => {
@@ -249,106 +245,76 @@ describe('revalidateRow', () => {
 
 describe('parseCsvImport measuredAt', () => {
 	it('reads the exporter output back as the user timezone', () => {
-		const result = parseCsvImport(EXPORTER_CSV, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(measuredAt(result.rows[0])).toBe('2026-09-01T08:30');
-		expect(rowToRequest(result.rows[0]).localMeasuredAt).toBe('2026-09-01T08:30');
+		const rows = parseRows(EXPORTER_CSV);
+		expect(measuredAt(rows[0])).toBe('2026-09-01T08:30');
+		expect(rowToRequest(rows[0]).localMeasuredAt).toBe('2026-09-01T08:30');
 	});
 
 	// 以前の書き出しは UTC (`2026-09-01T08:30:00Z`) だったので、その CSV も読めるようにしておく。
 	it('converts an offset datetime into the user timezone', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n2026-09-01T08:30:00Z,120,80\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
-		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
+		const rows = parseRows('measuredAt,systolic,diastolic\n2026-09-01T08:30:00Z,120,80\n');
 		// 08:30 UTC = 17:30 JST。
-		expect(measuredAt(result.rows[0])).toBe('2026-09-01T17:30');
-		expect(rowToRequest(result.rows[0]).localMeasuredAt).toBe('2026-09-01T17:30');
+		expect(measuredAt(rows[0])).toBe('2026-09-01T17:30');
+		expect(rowToRequest(rows[0]).localMeasuredAt).toBe('2026-09-01T17:30');
 	});
 
 	it('treats a datetime without an offset as the user timezone', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n2026-09-01 07:15,120,80\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
-		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(measuredAt(result.rows[0])).toBe('2026-09-01T07:15');
+		const rows = parseRows('measuredAt,systolic,diastolic\n2026-09-01 07:15,120,80\n');
+		expect(measuredAt(rows[0])).toBe('2026-09-01T07:15');
 	});
 
 	// 日本語の Excel で保存し直した CSV の形 (docs/import-export.md)。
 	it('reads the Excel style datetime and date with slashes and unpadded numbers', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n2026/9/1 7:10,120,80\n2026/9/2,118,78\n2026/9-3 7:10,119,79\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
+		const rows = parseRows(
+			'measuredAt,systolic,diastolic\n2026/9/1 7:10,120,80\n2026/9/2,118,78\n2026/9-3 7:10,119,79\n'
 		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(measuredAt(result.rows[0])).toBe('2026-09-01T07:10');
-		expect(result.rows[1].measuredOnDate).toBe('2026-09-02');
-		expect(result.rows[1].timeIsPlaceholder).toBe(true);
+		expect(measuredAt(rows[0])).toBe('2026-09-01T07:10');
+		expect(rows[1].measuredOnDate).toBe('2026-09-02');
+		expect(rows[1].timeIsPlaceholder).toBe(true);
 		// 区切りが混ざっていれば読まない。
-		expect(result.rows[2].rowError).toContain(m.record_measured_at_label());
+		expect(rows[2].rowError).toContain(m.record_measured_at_label());
 	});
 
 	it('flags a datetime that does not exist', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n2026-02-30T07:15,120,80\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
-		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows[0].rowError).toContain(m.record_measured_at_label());
+		const rows = parseRows('measuredAt,systolic,diastolic\n2026-02-30T07:15,120,80\n');
+		expect(rows[0].rowError).toContain(m.record_measured_at_label());
 	});
 
 	// 時刻を書かない使い方も普通なので受け付け、手書きメモの読み取りと同じ規則で仮時刻を振る (docs/import-export.md)。
 	it('accepts a date without a time and gives it a placeholder time in the morning/evening periods', () => {
-		const result = parseCsvImport(
+		const rows = parseRows(
 			'measuredAt,systolic,diastolic\n' +
 				'2026-09-01,120,80\n' +
 				'2026-09-01,124,82\n' +
 				'2026-09-02,118,78\n' +
-				'2026-09-02T07:15,119,79\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
+				'2026-09-02T07:15,119,79\n'
 		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows.map((row) => [measuredAt(row), row.timeIsPlaceholder, row.keep])).toEqual([
+		expect(rows.map((row) => [measuredAt(row), row.timeIsPlaceholder, row.keep])).toEqual([
 			['2026-09-01T07:00', true, true],
 			['2026-09-01T21:00', true, true],
 			['2026-09-02T07:00', true, true],
 			['2026-09-02T07:15', false, true]
 		]);
-		expect(result.rows.every((row) => row.rowError === undefined)).toBe(true);
+		expect(rows.every((row) => row.rowError === undefined)).toBe(true);
 	});
 
 	it('flags a date without a time that does not exist', () => {
-		const result = parseCsvImport(
-			'measuredAt,systolic,diastolic\n2026-02-30,120,80\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
-		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows[0].rowError).toContain(m.record_measured_at_label());
-		expect(result.rows[0].timeIsPlaceholder).toBe(false);
-		expect(result.rows[0].keep).toBe(false);
+		const rows = parseRows('measuredAt,systolic,diastolic\n2026-02-30,120,80\n');
+		expect(rows[0].rowError).toContain(m.record_measured_at_label());
+		expect(rows[0].timeIsPlaceholder).toBe(false);
+		expect(rows[0].keep).toBe(false);
 	});
 
 	it('flags a datetime with non-zero seconds instead of silently dropping them', () => {
-		const result = parseCsvImport(
+		const rows = parseRows(
 			'measuredAt,systolic,diastolic\n' +
 				'2026-09-01T08:30:45Z,120,80\n' +
 				'2026-09-01 07:15:99,120,80\n' +
-				'2026-09-01 07:15:00,120,80\n',
-			TIME_ZONE,
-			DEFAULT_PERIOD_THRESHOLDS
+				'2026-09-01 07:15:00,120,80\n'
 		);
-		if ('error' in result) throw new Error(`unexpected error: ${result.error}`);
-		expect(result.rows[0].rowError).toContain(m.record_measured_at_label());
-		expect(result.rows[1].rowError).toContain(m.record_measured_at_label());
-		expect(measuredAt(result.rows[2])).toBe('2026-09-01T07:15');
+		expect(rows[0].rowError).toContain(m.record_measured_at_label());
+		expect(rows[1].rowError).toContain(m.record_measured_at_label());
+		expect(measuredAt(rows[2])).toBe('2026-09-01T07:15');
 	});
 });
 
@@ -658,8 +624,8 @@ describe('fetchExistingEntries', () => {
 	});
 
 	it('maps RecordResponse rows to diff entries', async () => {
-		getMock.mockResolvedValueOnce({
-			data: [
+		getMock.mockReturnValueOnce(
+			respond(200, [
 				{
 					id: 1,
 					version: 3,
@@ -669,10 +635,8 @@ describe('fetchExistingEntries', () => {
 					pulse: 70,
 					memo: 'x'
 				}
-			],
-			error: undefined,
-			response: { ok: true }
-		});
+			])
+		);
 
 		const result = await fetchExistingEntries({ from: '2026-09-01', to: '2026-09-07' });
 		if (!result.ok) throw new Error('expected success');
@@ -686,11 +650,7 @@ describe('fetchExistingEntries', () => {
 	});
 
 	it('returns a display message on failure', async () => {
-		getMock.mockResolvedValueOnce({
-			data: undefined,
-			error: { error: { code: 'internal_error', message: 'x' } },
-			response: { ok: false }
-		});
+		getMock.mockReturnValueOnce(respond(500, { error: { code: 'internal_error', message: 'x' } }));
 
 		const result = await fetchExistingEntries({ from: '2026-09-01', to: '2026-09-07' });
 		expect(result).toEqual({
@@ -707,11 +667,7 @@ describe('importRows', () => {
 	});
 
 	it('sends one request covering the full min/max date range of included rows, excluding error rows', async () => {
-		postMock.mockResolvedValueOnce({
-			data: { deleted: 2, created: [{}, {}] },
-			error: undefined,
-			response: { ok: true }
-		});
+		postMock.mockReturnValueOnce(respond(200, { deleted: 2, created: [{}, {}] }));
 
 		const included1 = validRow({
 			measuredAtLocal: '2026-09-01T07:00',
@@ -729,23 +685,23 @@ describe('importRows', () => {
 		const outcome = await importRows(rows, []);
 
 		expect(outcome).toEqual({ ok: true, deleted: 2, created: 2 });
-		expect(postMock).toHaveBeenCalledTimes(1);
-		const body = postMock.mock.calls[0][1].body;
 		// 対象範囲は対象行 (rowError 無し) の最小〜最大日付のみ。エラー行の日付 (9/10) は
 		// 範囲にも送信内容にも影響しない。
-		expect(body.from).toBe('2026-09-01');
-		expect(body.to).toBe('2026-09-05');
-		expect(body.records).toEqual([rowToRequest(included1), rowToRequest(included2)]);
+		expect(postMock).toHaveBeenCalledExactlyOnceWith('/api/v1/records/import', {
+			body: expect.objectContaining({
+				from: '2026-09-01',
+				to: '2026-09-05',
+				records: [rowToRequest(included1), rowToRequest(included2)]
+			})
+		});
 	});
 
 	it('reports a generic failure message without partial state (the request is atomic)', async () => {
-		postMock.mockResolvedValueOnce({
-			data: undefined,
-			error: {
+		postMock.mockReturnValueOnce(
+			respond(422, {
 				error: { code: 'batch_validation_error', message: 'x', rows: [{ index: 0, message: 'x' }] }
-			},
-			response: { ok: false }
-		});
+			})
+		);
 
 		const outcome = await importRows([validRow()], []);
 		expect(outcome).toEqual({
@@ -756,11 +712,7 @@ describe('importRows', () => {
 	});
 
 	it('sends the shown versions of existing records only for the days being replaced', async () => {
-		postMock.mockResolvedValueOnce({
-			data: { deleted: 1, created: [{}] },
-			error: undefined,
-			response: { ok: true }
-		});
+		postMock.mockReturnValueOnce(respond(200, { deleted: 1, created: [{}] }));
 		const existing = (id: number, measuredAtLocal: string) => ({
 			id,
 			version: id * 10,
@@ -784,10 +736,14 @@ describe('importRows', () => {
 			]
 		);
 
-		expect(postMock.mock.calls[0][1].body.expected).toEqual([
-			{ id: 1, version: 10 },
-			{ id: 3, version: 30 }
-		]);
+		expect(postMock).toHaveBeenCalledExactlyOnceWith('/api/v1/records/import', {
+			body: expect.objectContaining({
+				expected: [
+					{ id: 1, version: 10 },
+					{ id: 3, version: 30 }
+				]
+			})
+		});
 	});
 
 	it('throws if called with no included rows (callers must disable the button instead)', async () => {

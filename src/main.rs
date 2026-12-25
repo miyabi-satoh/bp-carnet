@@ -40,7 +40,7 @@ fn main() {
     // ログが書き出されてから消えるため、終了するまで保持し、終了の直前に drop する
     // (`exit_with_log`)。drop しないまま `process::exit` すると、最後のログが残らない。
     let log_guard = logging::init(&config.log, &dirs.log_dir()).unwrap_or_else(|err| {
-        eprintln!("ログ初期化に失敗しました: {err}");
+        eprintln!("ログ初期化に失敗しました: {}", error_chain(&err));
         std::process::exit(1);
     });
 
@@ -239,8 +239,7 @@ impl Server {
             );
         }
 
-        let pool = db::connect(&db_path).await?;
-        db::migrate(&pool).await?;
+        let pool = db::open(&db_path).await?;
         tracing::info!(db_path = %db_path.display(), "データベースに接続しました");
 
         let app = bp_carnet::build_app(

@@ -140,7 +140,7 @@ export function autoTimezoneLabel(zone: string): string {
 	return m.settings_timezone_auto_option({ zone: name ? `${zone} ${name}` : zone });
 }
 
-export type TimezoneOption = { zone: string; label: string };
+type TimezoneOption = { zone: string; label: string };
 
 /** 手動の選択肢を、今の時差の順に「(UTC+09:00) 日本標準時」の形で並べる。同じ表示名が並ぶゾーン
  * (例: パリとベルリンの「中央ヨーロッパ時間」) には都市名を添えて見分けられるようにする。 */

@@ -14,7 +14,7 @@ interface NativeLoginPlugin {
 }
 
 /** Sign in with Apple の結果。名前は最初の承認のときだけ入る。 */
-export interface AppleAuthorization {
+interface AppleAuthorization {
 	authorizationCode: string;
 	givenName?: string;
 	familyName?: string;

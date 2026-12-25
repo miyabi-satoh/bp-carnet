@@ -372,7 +372,7 @@ pub struct AppPath<T>(pub T);
 impl<S, T> FromRequestParts<S> for AppPath<T>
 where
     S: Send + Sync,
-    T: serde::de::DeserializeOwned + Send,
+    T: DeserializeOwned + Send,
 {
     type Rejection = AppError;
 
@@ -398,7 +398,7 @@ pub struct AppQuery<T>(pub T);
 impl<S, T> FromRequestParts<S> for AppQuery<T>
 where
     S: Send + Sync,
-    T: serde::de::DeserializeOwned,
+    T: DeserializeOwned,
 {
     type Rejection = AppError;
 

@@ -1,6 +1,8 @@
 //! 推測されてはならない値 (セッション ID・OAuth の state・メール内リンクのトークン等) の生成と、
 //! その照合に使うハッシュ。
 
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::{Rng, RngExt};
 use sha2::{Digest, Sha256};
 
@@ -8,7 +10,7 @@ use sha2::{Digest, Sha256};
 pub fn random_url_safe(n_bytes: usize) -> String {
     let mut bytes = vec![0u8; n_bytes];
     rand::rng().fill_bytes(&mut bytes);
-    base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, bytes)
+    URL_SAFE_NO_PAD.encode(bytes)
 }
 
 /// 英数字だけの乱数の文字列 (`len` 文字)。英数字しか受け付けない相手 (LINE の `state` 等) に使う。
@@ -39,10 +41,7 @@ pub fn random_uuid_v4() -> String {
 
 /// SHA-256 を URL-safe base64 (パディング無し) にする。
 pub fn sha256_url_safe(value: &str) -> String {
-    base64::Engine::encode(
-        &base64::engine::general_purpose::URL_SAFE_NO_PAD,
-        Sha256::digest(value.as_bytes()),
-    )
+    URL_SAFE_NO_PAD.encode(Sha256::digest(value.as_bytes()))
 }
 
 #[cfg(test)]

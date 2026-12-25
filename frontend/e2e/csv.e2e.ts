@@ -1,9 +1,9 @@
 // CSV の書き出しと取り込み。取り込みは日付の範囲を丸ごと置き換えるため、必ず使い捨てユーザーで流す。
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { createRecordByApi, createRecordsByApi, fetchTimeZone } from './api-helpers';
-import { todayIn } from './date-helpers';
+import { createRecordByApi, createRecordsByApi, fetchToday } from './api-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
+import { exportCsv } from './export-helpers';
 import { blockChunksAfterLoad, ja, waitForApiResponse } from './helpers';
 import { HomePage } from './pages/home-page';
 import { SettingsPage } from './pages/settings-page';
@@ -12,10 +12,8 @@ test.use({ storageState: NO_LOGIN });
 
 /** 設定画面の「ファイルから読み込む...」で `csv` を選び、取り込みのページへ移るのを待つ。 */
 async function openImportPage(page: Page, csv: string | Buffer) {
-	const settings = new SettingsPage(page);
-	await settings.open();
 	const buffer = typeof csv === 'string' ? Buffer.from(csv) : csv;
-	return settings.pickImportFile({ name: 'records.csv', mimeType: 'text/csv', buffer });
+	return new SettingsPage(page).openImport({ name: 'records.csv', mimeType: 'text/csv', buffer });
 }
 
 test('記録を書き出すと、BOM 付き UTF-8・CRLF 改行で全件が書き出される', async ({ page }) => {
@@ -31,13 +29,9 @@ test('記録を書き出すと、BOM 付き UTF-8・CRLF 改行で全件が書�
 
 	const settings = new SettingsPage(page);
 	await settings.open();
-	const download = await settings.exportCsv();
-	await expect(settings.exportedNotice).toContainText(download.suggestedFilename());
-	await settings.closeExportedNotice();
+	const download = await exportCsv(settings);
 	// 書き出すたびに見分けられるよう、設定のタイムゾーンでの今日の日付が付く。
-	expect(download.suggestedFilename()).toBe(
-		`bp-records-${todayIn(await fetchTimeZone(page.request))}.csv`
-	);
+	expect(download.suggestedFilename()).toBe(`bp-records-${await fetchToday(page.request)}.csv`);
 	const file = await readFile(await download.path());
 
 	expect([...file.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);

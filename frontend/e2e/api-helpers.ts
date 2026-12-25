@@ -4,7 +4,7 @@
 // `request` はブラウザのコンテキストのもの (`page.request`・`context.request`) か、管理者の
 // `adminRequest` (→ fixtures.ts) を渡し、そのログイン状態で呼ぶ。
 import type { APIRequestContext } from '@playwright/test';
-import { addDays } from './date-helpers';
+import { addDays, todayIn } from './date-helpers';
 
 /** API を呼び、失敗したら例外にする。204 なら `null` を返す。 */
 export async function send(
@@ -63,6 +63,11 @@ export async function resetSettingsByApi(
 /** ログイン中ユーザーのタイムゾーン。「今週」などの日付は、このタイムゾーンで求める。 */
 export async function fetchTimeZone(request: APIRequestContext): Promise<string> {
 	return ((await send(request, 'get', '/auth/me')) as { timezone: string }).timezone;
+}
+
+/** ログイン中ユーザーのタイムゾーンでの今日。 */
+export async function fetchToday(request: APIRequestContext): Promise<string> {
+	return todayIn(await fetchTimeZone(request));
 }
 
 export type NewRecord = {

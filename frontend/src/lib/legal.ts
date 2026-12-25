@@ -1,4 +1,4 @@
-// 利用規約・プライバシーポリシー (docs/authentication.md)。
+// 利用規約・プライバシーポリシー・料金 (docs/authentication.md)。
 // 本文は言語ごとの Markdown (`./legal/<言語>/<文書>.md`) に書き、mdsvex でコンポーネントにする (→ vite.config.ts)。
 // 本文 (規約・ポリシーのどちらか) の表示される文言を変えたら、backend の規約の版 (`src/terms.rs` の `VERSION`) を上げる。
 // リンクの書き方だけのように、読む人から見て同じなら上げない。

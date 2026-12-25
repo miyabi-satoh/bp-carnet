@@ -36,6 +36,11 @@ export class HomePage {
 		return this.page.locator('[data-slot="tooltip-content"]:not([data-state="closed"])');
 	}
 
+	/** 閉じて消えていく途中のものも数えるツールチップ。撮る前に、写り込みが無いことを確かめるのに使う。 */
+	get anyTooltip(): Locator {
+		return this.page.locator('[data-slot="tooltip-content"]');
+	}
+
 	/** 記録一覧の見出し。出ていればホーム画面が出そろっている。 */
 	get heading(): Locator {
 		return this.page.getByRole('heading', { name: ja.home_history_title });

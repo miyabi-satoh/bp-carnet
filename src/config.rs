@@ -170,8 +170,9 @@ pub struct ServerConfig {
     pub trusted_proxies: Vec<TrustedProxy>,
     /// `trusted_proxies` から来たリクエストで読むヘッダー。既定は `X-Forwarded-*`、Fly.io に置くときは `"fly"`。
     pub proxy_headers: ProxyHeaders,
-    /// このサーバーの外部公開URL (例: `https://bp.example.com`)。必須。Google OAuth のリダイレクトURIと、
-    /// メール内リンクの組み立てに使う。
+    /// このサーバーの外部公開URL (例: `https://bp.example.com`)。必須。外部のログイン
+    /// (Google・LINE・Apple) のリダイレクト URI、メール内リンク、検索エンジン向けの canonical・sitemap の
+    /// 組み立てに使う。
     #[serde(deserialize_with = "deserialize_public_url")]
     pub public_url: String,
     /// 「オープンβテスト中」の表示 (ヘッダーのバッジ・ログイン/サインアップ画面の一文) を出すか。
@@ -893,6 +894,7 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempDir;
 
     #[test]
     fn ocr_pricing_computes_the_cost_in_milli_yen_and_rounds_up() {
@@ -1077,12 +1079,18 @@ mod tests {
         assert_eq!(config.check_required(), Err("[mail] host"));
     }
 
-    #[test]
-    fn config_without_required_settings_is_not_loaded() {
-        let tmp = crate::test_support::TempDir::new("config-missing-required");
+    /// `text` を書いた一時の config.toml。ディレクトリは戻り値の `TempDir` を捨てると消える。
+    fn config_file(name: &str, text: &str) -> (TempDir, PathBuf) {
+        let tmp = TempDir::new(&format!("config-{name}"));
         std::fs::create_dir_all(tmp.path()).expect("一時ディレクトリを作れるはず");
         let path = tmp.path().join("config.toml");
-        std::fs::write(&path, "[server]\nport = 3000\n").expect("書けるはず");
+        std::fs::write(&path, text).expect("書けるはず");
+        (tmp, path)
+    }
+
+    #[test]
+    fn config_without_required_settings_is_not_loaded() {
+        let (_tmp, path) = config_file("missing-required", "[server]\nport = 3000\n");
         assert!(matches!(
             Config::load_from(&path, |_| None),
             Err(Error::Missing("[server] public_url", _))
@@ -1309,11 +1317,7 @@ mod tests {
 
     #[test]
     fn parse_error_keeps_line_number_detail() {
-        let tmp = crate::test_support::TempDir::new("config-parse-error");
-        std::fs::create_dir_all(tmp.path()).expect("failed to create the temp dir");
-        let path = tmp.path().join("config.toml");
-        std::fs::write(&path, "[server]\nport = \"abc\"\n")
-            .expect("failed to write the temp config file");
+        let (_tmp, path) = config_file("parse-error", "[server]\nport = \"abc\"\n");
 
         let err =
             Config::load_from(&path, |_| None).expect_err("invalid port should fail to parse");
@@ -1340,7 +1344,7 @@ mod tests {
 
     #[test]
     fn db_path_falls_back_to_legacy_name_only_when_it_exists() {
-        let tmp = crate::test_support::TempDir::new("config-legacy-db");
+        let tmp = TempDir::new("config-legacy-db");
         let dir = tmp.path().to_path_buf();
         std::fs::create_dir_all(&dir).expect("テスト用ファイルの操作");
         let dirs = AppDirs {

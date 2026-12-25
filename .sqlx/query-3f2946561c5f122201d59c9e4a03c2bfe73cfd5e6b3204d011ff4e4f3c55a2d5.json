@@ -1,10 +1,10 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT frozen FROM users WHERE id = ?",
+  "query": "SELECT frozen AS \"frozen!: bool\" FROM users WHERE id = ?",
   "describe": {
     "columns": [
       {
-        "name": "frozen",
+        "name": "frozen!: bool",
         "ordinal": 0,
         "type_info": "Integer",
         "origin": {
@@ -22,5 +22,5 @@
       false
     ]
   },
-  "hash": "6be7fce3792f563f399fdedd3ccecea9cd3e46569834dd2a2e8e804728cca92d"
+  "hash": "3f2946561c5f122201d59c9e4a03c2bfe73cfd5e6b3204d011ff4e4f3c55a2d5"
 }

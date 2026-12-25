@@ -51,9 +51,9 @@ describe('OcrStatusState', () => {
 
 	it('先に始めた取り直しが遅れて返っても、新しい値を上書きせず false を返す', async () => {
 		const ocr = new OcrStatusState();
-		let finishFirst: (value: OcrStatus) => void = () => {};
+		const { promise, resolve: finishFirst } = Promise.withResolvers<OcrStatus>();
 		vi.mocked(fetchOcrStatus)
-			.mockImplementationOnce(() => new Promise((resolve) => (finishFirst = resolve)))
+			.mockReturnValueOnce(promise)
 			.mockResolvedValueOnce(status({ quotaLow: true }));
 
 		const first = ocr.refresh();

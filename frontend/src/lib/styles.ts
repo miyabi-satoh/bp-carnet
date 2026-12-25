@@ -12,6 +12,14 @@ export const LIST_ROW_CLASS =
 /** 一覧の行 (`LIST_ROW_CLASS` など) を区切り線を挟んで並べるカード。設定画面・使い方の目次・ライセンスで使う。 */
 export const LIST_CARD_CLASS = 'divide-y overflow-hidden rounded-lg raised bg-card';
 
+/** フォームや結果を1つ載せるカード。未ログインで開く画面 (`auth-card.svelte`)・メールアドレスとパスワードの変更・
+ * 買い足しの購入結果で使う。 */
+export const FORM_CARD_CLASS = 'rounded-lg raised bg-card p-6';
+
+/** 写真を拡大・縮小する動き。写真の枠と全画面表示で使う。 */
+export const ZOOM_TRANSITION_CLASS =
+	'transition-transform duration-300 ease-out motion-reduce:transition-none';
+
 /** 画面・シートの下端のボタンの帯で、主な操作のボタンに付ける影。 */
 export const FOOTER_PRIMARY_CLASS = 'shadow-soft dark:shadow-none';
 

@@ -101,7 +101,7 @@
 		const target = editing;
 		const result = await saveRecord(target, record);
 		if (result.ok) {
-			savedOn = record.localMeasuredAt.slice(0, 10);
+			savedOn = splitMeasuredAt(record.localMeasuredAt).measuredOnDate;
 			return true;
 		}
 		const errorTitle = target

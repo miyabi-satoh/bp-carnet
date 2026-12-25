@@ -24,6 +24,6 @@ post-commit:
 # GitHub の画面でのコミット・整形ツールの版の違い) を、CI より先に手元で止めるため。
 # 全部の検査 (`just ci`) は CI が PR ごとに流し、通ることをマージの条件にしている。
 pre-push:
-  commands:
-    fmt-check:
+  jobs:
+    - name: fmt-check
       run: just fmt-check

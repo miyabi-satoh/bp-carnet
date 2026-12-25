@@ -309,8 +309,12 @@
 	async function handleExport() {
 		if (exporting) return;
 		exporting = true;
-		const result = await exportRecords();
-		exporting = false;
+		let result: Awaited<ReturnType<typeof exportRecords>>;
+		try {
+			result = await exportRecords();
+		} finally {
+			exporting = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(m.settings_export_error_title(), result.message);
 		} else if (!isNativeApp) {
@@ -344,16 +348,24 @@
 	async function handleDebugRefund() {
 		if (requestingDebugRefund) return;
 		requestingDebugRefund = true;
-		const message = await requestDebugRefund();
-		requestingDebugRefund = false;
+		let message: Awaited<ReturnType<typeof requestDebugRefund>>;
+		try {
+			message = await requestDebugRefund();
+		} finally {
+			requestingDebugRefund = false;
+		}
 		if (message) errorDialog?.show(m.settings_debug_refund_error_title(), message);
 	}
 
 	async function withdrawConsent() {
 		if (withdrawingOcrConsent) return;
 		withdrawingOcrConsent = true;
-		const result = await withdrawOcrConsent();
-		withdrawingOcrConsent = false;
+		let result: Awaited<ReturnType<typeof withdrawOcrConsent>>;
+		try {
+			result = await withdrawOcrConsent();
+		} finally {
+			withdrawingOcrConsent = false;
+		}
 		if (!result.ok) {
 			errorDialog?.show(m.settings_ocr_consent_withdraw_error_title(), result.message);
 			return;

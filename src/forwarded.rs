@@ -332,7 +332,7 @@ pub async fn extract(
 }
 
 /// 記録や知らせに書く接続元。IPv4 射影 IPv6 は IPv4 の表記にする。
-pub(crate) fn canonical_ip_string(ip: std::net::IpAddr) -> String {
+pub(crate) fn canonical_ip_string(ip: IpAddr) -> String {
     ip.to_canonical().to_string()
 }
 
@@ -503,17 +503,26 @@ mod tests {
         );
     }
 
+    /// 信頼する `trusted` に含まれる `peer` から届いたヘッダーを読む。
+    fn parse_from_trusted(
+        trusted: &str,
+        kind: ProxyHeaders,
+        peer: &str,
+        headers: &HeaderMap,
+    ) -> Forwarded {
+        Forwarded::parse(&[proxy(trusted)], kind, Some(ip(peer)), headers)
+            .expect("信頼済みプロキシとして扱われるはず")
+    }
+
     #[test]
     fn parse_accepts_ipv4_mapped_peer() {
         let headers = headers(&[("x-forwarded-proto", "https")]);
-        let trusted = [proxy("127.0.0.1")];
-        let forwarded = Forwarded::parse(
-            &trusted,
+        let forwarded = parse_from_trusted(
+            "127.0.0.1",
             ProxyHeaders::XForwarded,
-            Some(ip("::ffff:127.0.0.1")),
+            "::ffff:127.0.0.1",
             &headers,
-        )
-        .expect("信頼済みプロキシとして扱われるはず");
+        );
         assert_eq!(forwarded.proto.as_deref(), Some("https"));
     }
 
@@ -524,14 +533,8 @@ mod tests {
             ("x-forwarded-host", "BP.example.com"),
             ("x-forwarded-for", "203.0.113.7"),
         ]);
-        let trusted = [proxy("127.0.0.1")];
-        let forwarded = Forwarded::parse(
-            &trusted,
-            ProxyHeaders::XForwarded,
-            Some(ip("127.0.0.1")),
-            &headers,
-        )
-        .expect("信頼済みプロキシとして扱われるはず");
+        let forwarded =
+            parse_from_trusted("127.0.0.1", ProxyHeaders::XForwarded, "127.0.0.1", &headers);
         assert_eq!(forwarded.proto.as_deref(), Some("https"));
         assert_eq!(forwarded.host.as_deref(), Some("bp.example.com"));
         assert_eq!(forwarded.client_ip, Some(ip("203.0.113.7")));
@@ -545,14 +548,8 @@ mod tests {
             ("x-forwarded-proto", "https"),
             ("x-forwarded-proto", "https"),
         ]);
-        let trusted = [proxy("127.0.0.1")];
-        let forwarded = Forwarded::parse(
-            &trusted,
-            ProxyHeaders::XForwarded,
-            Some(ip("127.0.0.1")),
-            &headers,
-        )
-        .expect("信頼済みプロキシとして扱われるはず");
+        let forwarded =
+            parse_from_trusted("127.0.0.1", ProxyHeaders::XForwarded, "127.0.0.1", &headers);
         assert_eq!(forwarded.host, None);
         assert_eq!(forwarded.proto, None);
     }
@@ -567,14 +564,8 @@ mod tests {
             ("fly-forwarded-proto", "https"),
             ("fly-client-ip", "203.0.113.7"),
         ]);
-        let trusted = [proxy("172.16.0.0/12")];
-        let forwarded = Forwarded::parse(
-            &trusted,
-            ProxyHeaders::Fly,
-            Some(ip("172.16.5.10")),
-            &headers,
-        )
-        .expect("信頼済みプロキシとして扱われるはず");
+        let forwarded =
+            parse_from_trusted("172.16.0.0/12", ProxyHeaders::Fly, "172.16.5.10", &headers);
         assert_eq!(
             forwarded,
             Forwarded {
@@ -598,28 +589,16 @@ mod tests {
     #[test]
     fn fly_discards_repeated_client_ip() {
         let headers = headers(&[("fly-client-ip", "198.51.100.1, 203.0.113.7")]);
-        let trusted = [proxy("172.16.0.0/12")];
-        let forwarded = Forwarded::parse(
-            &trusted,
-            ProxyHeaders::Fly,
-            Some(ip("172.16.5.10")),
-            &headers,
-        )
-        .expect("信頼済みプロキシとして扱われるはず");
+        let forwarded =
+            parse_from_trusted("172.16.0.0/12", ProxyHeaders::Fly, "172.16.5.10", &headers);
         assert_eq!(forwarded.client_ip, None);
     }
 
     #[test]
     fn parse_discards_unknown_proto() {
         let headers = headers(&[("x-forwarded-proto", "ftp")]);
-        let trusted = [proxy("127.0.0.1")];
-        let forwarded = Forwarded::parse(
-            &trusted,
-            ProxyHeaders::XForwarded,
-            Some(ip("127.0.0.1")),
-            &headers,
-        )
-        .expect("信頼済みプロキシとして扱われるはず");
+        let forwarded =
+            parse_from_trusted("127.0.0.1", ProxyHeaders::XForwarded, "127.0.0.1", &headers);
         assert_eq!(forwarded.proto, None);
     }
 

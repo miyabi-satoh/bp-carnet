@@ -14,8 +14,8 @@ describe('LoadError', () => {
 	});
 
 	it('retries the load and blocks a second press while it runs', async () => {
-		let finish: () => void = () => {};
-		const onretry = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+		const { promise, resolve: finish } = Promise.withResolvers<void>();
+		const onretry = vi.fn(() => promise);
 		const screen = await render(LoadError, { message: 'failed', onretry });
 		// 待っている間はスピナーの読み上げが名前に加わるので、名前ではなく役割で探す。
 		const button = screen.getByRole('button');

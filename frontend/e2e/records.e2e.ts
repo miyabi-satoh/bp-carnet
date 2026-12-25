@@ -4,11 +4,11 @@ import type { Locator, Page, Response } from '@playwright/test';
 import {
 	createRecordByApi,
 	deleteRecordByApi,
-	fetchTimeZone,
+	fetchToday,
 	updateRecordByApi,
 	type NewRecord
 } from './api-helpers';
-import { addDays, todayIn, weekLabel } from './date-helpers';
+import { addDays, weekLabel } from './date-helpers';
 import { test, expect } from './fixtures';
 import {
 	isApiResponse,
@@ -50,7 +50,7 @@ test('表示中の期間の外の日付で登録すると、その日を含む�
 }) => {
 	const memo = uniqueId('e2e-outside');
 	adminRecordCleanup.add(memo);
-	const pastDay = addDays(todayIn(await fetchTimeZone(page.request)), -60);
+	const pastDay = addDays(await fetchToday(page.request), -60);
 	const { home, sheet } = await openAddSheet(page);
 	await sheet.fields.date.fill(pastDay);
 	await sheet.fields.fill({ systolic: '121', diastolic: '81', memo });
@@ -82,7 +82,7 @@ test('記録を編集できる', async ({ page, adminRecordCleanup }) => {
  */
 async function createTodayRecordAndOpenHome(page: Page, memo: string) {
 	const record: NewRecord = {
-		localMeasuredAt: `${todayIn(await fetchTimeZone(page.request))}T00:00`,
+		localMeasuredAt: `${await fetchToday(page.request)}T00:00`,
 		systolic: 120,
 		diastolic: 80,
 		memo
@@ -296,7 +296,7 @@ test('値域外や、上の血圧が下以下の値は登録できず、理由�
 	).toBeVisible();
 
 	// 明日以降の日付は登録しない。
-	const tomorrow = addDays(todayIn(await fetchTimeZone(page.request)), 1);
+	const tomorrow = addDays(await fetchToday(page.request), 1);
 	await sheet.fields.fill({ systolic: '120', diastolic: '80' });
 	await sheet.fields.date.fill(tomorrow);
 	await sheet.createButton.click();
@@ -340,7 +340,7 @@ test('記録フォームに入力していなければ、端末の戻る操作�
 test('閉じた後の「進む」ではシートが開き直さず、開いた履歴にも留まらない', async ({ page }) => {
 	const home = new HomePage(page);
 	await home.open();
-	// 履歴のどこにいるか。ホームの画面は同じなので、URL ではなく履歴の位置で比べる (e2e は Chromium の Navigation API)。
+	// 履歴のどこにいるか。ホームの画面は同じなので、URL ではなく履歴の位置で比べる (Navigation API)。
 	const historyIndex = () =>
 		page.evaluate(
 			() =>

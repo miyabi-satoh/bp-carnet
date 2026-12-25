@@ -37,6 +37,14 @@ export async function mockAuthProviders(
 	await target.route('**/api/v1/auth/providers', (route) => route.fulfill({ json: body }));
 }
 
+/** メールのリンクが使えるかの問い合わせ (`POST /auth/{purpose}/check`) に「使える」(204) と答える。 */
+export async function mockEmailLinkUsable(
+	page: Page,
+	purpose: 'signup' | 'password-reset'
+): Promise<void> {
+	await page.route(`**/api/v1/auth/${purpose}/check`, (route) => route.fulfill({ status: 204 }));
+}
+
 type MeResponse = components['schemas']['MeResponse'];
 
 /**

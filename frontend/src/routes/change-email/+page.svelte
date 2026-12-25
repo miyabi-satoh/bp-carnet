@@ -21,14 +21,14 @@
 	/** 変更先。`undefined` は問い合わせ中、`null` はリンクが使えない。 */
 	let newEmail = $state<string | null | undefined>(undefined);
 	/** 問い合わせに失敗したときの文言。 */
-	let loadError = $state<string | null>(null);
+	let loadErrorMessage = $state('');
 	let loading = $state(false);
 	let done = $state(false);
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
 
 	async function load() {
 		if (token === null) return;
-		loadError = null;
+		loadErrorMessage = '';
 		newEmail = undefined;
 		const result = await emailChangeTarget(token);
 		if (result.ok) {
@@ -36,7 +36,7 @@
 		} else if (result.code === 'invalid_email_token') {
 			newEmail = null;
 		} else {
-			loadError = result.message;
+			loadErrorMessage = result.message;
 		}
 	}
 
@@ -48,8 +48,12 @@
 		event.preventDefault();
 		if (token === null || loading) return;
 		loading = true;
-		const result = await completeEmailChange(token);
-		loading = false;
+		let result: Awaited<ReturnType<typeof completeEmailChange>>;
+		try {
+			result = await completeEmailChange(token);
+		} finally {
+			loading = false;
+		}
 		if (result.ok) {
 			done = true;
 			return;
@@ -73,8 +77,8 @@
 		<AuthCard>
 			<p class="text-sm">{m.change_email_missing_token_description()}</p>
 		</AuthCard>
-	{:else if loadError !== null}
-		<LoadError message={loadError} onretry={load} />
+	{:else if loadErrorMessage}
+		<LoadError message={loadErrorMessage} onretry={load} />
 	{:else if newEmail === undefined}
 		<LoadingIndicator />
 	{:else if newEmail === null}

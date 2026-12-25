@@ -80,7 +80,7 @@
 	let quotas = $derived(ocrStatus.status.quotas);
 	/** 全部の枠を足した残りが少ないか。少なければゲージを注意の色にする。 */
 	let quotaLow = $derived(ocrStatus.status.quotaLow);
-	/** 読み取りを買い足せるか (Stripe 有効で、無料の枠に上限がある)。「読み取りを購入...」は残りの量によらず出す
+	/** 読み取りを買い足せるか (`OcrStatus.topupAvailable`)。「読み取りを購入...」は残りの量によらず出す
 	 * (量で出し消しすると、買った直後に消えて不具合に見えるため)。 */
 	let topupAvailable = $derived(ocrStatus.status.topupAvailable);
 	/** 読み取りが無効と分かっている (`enabled: false`)。取得できないときは無効とみなさない (サーバーが読み取りの段階で断る)。 */
@@ -414,7 +414,7 @@
 			errorDialog?.show(m.record_create_error_title(), result.message);
 			return false;
 		}
-		const savedOn = record.localMeasuredAt.slice(0, 10);
+		const savedOn = splitMeasuredAt(record.localMeasuredAt).measuredOnDate;
 		setImportResult({ from: savedOn, to: savedOn, created: 1 });
 		return true;
 	}

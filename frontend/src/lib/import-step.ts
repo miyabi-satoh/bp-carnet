@@ -35,7 +35,7 @@ export function backFromPreview(previewing: boolean, leave: () => void): void {
 }
 
 /** 取り込み・登録を終えて元の画面へ戻るときに渡す結果。登録した記録の日付の範囲と件数。 */
-export type ImportResult = { from: string; to: string; created: number };
+type ImportResult = { from: string; to: string; created: number };
 
 /** 元の画面へ渡す結果。モジュールの変数で持つ (`#lib/file-handoff.js` と同じ)。 */
 let pendingResult: ImportResult | null = null;

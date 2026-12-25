@@ -2,7 +2,7 @@
 
 use axum::{
     extract::State,
-    http::{HeaderName, StatusCode, Uri, header},
+    http::{HeaderName, HeaderValue, StatusCode, Uri, header},
     response::{IntoResponse, Response},
 };
 use rust_embed::RustEmbed;
@@ -103,7 +103,7 @@ fn serve_index(
     if seo::is_noindex(request_path) {
         response
             .headers_mut()
-            .insert(X_ROBOTS_TAG, "noindex".parse().expect("固定の値"));
+            .insert(X_ROBOTS_TAG, HeaderValue::from_static("noindex"));
     }
     response
 }

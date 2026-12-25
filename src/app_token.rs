@@ -150,6 +150,17 @@ mod tests {
         headers
     }
 
+    /// 最終利用を2000年にして、期限切れにする。
+    async fn make_unused_since_2000(pool: &SqlitePool, id: i64) {
+        sqlx::query!(
+            "UPDATE app_tokens SET last_used_at = '2000-01-01T00:00:00.000Z' WHERE id = ?",
+            id
+        )
+        .execute(pool)
+        .await
+        .expect("テストの DB 操作は成功するはず");
+    }
+
     #[test]
     fn bearer_reads_only_the_bearer_scheme() {
         assert_eq!(bearer(&headers("Bearer abc")), Some("abc"));
@@ -179,13 +190,7 @@ mod tests {
             None
         );
 
-        sqlx::query!(
-            "UPDATE app_tokens SET last_used_at = '2000-01-01T00:00:00.000Z' WHERE id = ?",
-            found.id
-        )
-        .execute(&pool)
-        .await
-        .expect("テストの DB 操作は成功するはず");
+        make_unused_since_2000(&pool, found.id).await;
         assert_eq!(
             find(&pool, &token, 30)
                 .await
@@ -250,13 +255,7 @@ mod tests {
             .expect("テストの DB 操作は成功するはず")
             .expect("テストの DB 操作は成功するはず")
             .id;
-        sqlx::query!(
-            "UPDATE app_tokens SET last_used_at = '2000-01-01T00:00:00.000Z' WHERE id = ?",
-            old_id
-        )
-        .execute(&pool)
-        .await
-        .expect("テストの DB 操作は成功するはず");
+        make_unused_since_2000(&pool, old_id).await;
 
         let other = insert_user(&pool, "bob").await;
         issue(&pool, other)

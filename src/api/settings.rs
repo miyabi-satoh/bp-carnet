@@ -17,7 +17,7 @@ use crate::validation::{
 };
 
 /// 個人設定。時刻は「その日の 0:00 からの経過分数」で表す (24:00 を表せるよう上限は 1440)。
-#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsResponse {
     /// IANA タイムゾーン名。自動設定のときは、最後にアプリを開いたブラウザのタイムゾーン。

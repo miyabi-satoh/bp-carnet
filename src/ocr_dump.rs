@@ -5,6 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 
 use crate::config::create_owner_only_dir;
@@ -21,16 +23,21 @@ pub struct Exchange {
 
 /// `root` の下に1回分のディレクトリを作って書き出す。残せなくても読み取りは続けられるので、失敗はログに出すだけにする。
 pub async fn save(root: PathBuf, exchange: Exchange) {
-    let saved = tokio::task::spawn_blocking(move || write(&root, exchange))
-        .await
-        .map_err(std::io::Error::other)
-        .and_then(|result| result);
-    match saved {
+    match run_blocking(move || write(&root, exchange)).await {
         Ok(dir) => tracing::debug!(dir = %dir.display(), "Gemini とのやりとりを保存しました"),
         Err(err) => {
             tracing::warn!(error = %crate::error_chain_line(&err), "Gemini とのやりとりを保存できませんでした")
         }
     }
+}
+
+/// ファイルの読み書きを別スレッドで行う。途中で panic したときも `Err` にする。
+async fn run_blocking<T: Send + 'static>(
+    f: impl FnOnce() -> std::io::Result<T> + Send + 'static,
+) -> std::io::Result<T> {
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(std::io::Error::other)?
 }
 
 fn write(root: &Path, exchange: Exchange) -> std::io::Result<PathBuf> {
@@ -104,9 +111,9 @@ fn split_images(mut request: Value) -> std::io::Result<(Value, Images)> {
         let Some(Value::String(data)) = inline.get_mut("data") else {
             continue;
         };
-        let bytes =
-            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, data.as_bytes())
-                .map_err(std::io::Error::other)?;
+        let bytes = STANDARD
+            .decode(data.as_bytes())
+            .map_err(std::io::Error::other)?;
         *data = file_name.clone();
         images.push((file_name, bytes));
     }
@@ -116,11 +123,7 @@ fn split_images(mut request: Value) -> std::io::Result<(Value, Images)> {
 /// `root` の下から、`model` に `request` を送って成功したやりとりを新しい順に探し、その応答の本文を返す。
 /// 探せなくても Gemini を呼べば済むので、失敗はログに出して `None` にする。
 pub async fn find_response(root: PathBuf, model: String, request: Value) -> Option<String> {
-    let found = tokio::task::spawn_blocking(move || find(&root, &model, request))
-        .await
-        .map_err(std::io::Error::other)
-        .and_then(|result| result);
-    match found {
+    match run_blocking(move || find(&root, &model, request)).await {
         Ok(found) => found,
         Err(err) => {
             tracing::warn!(error = %crate::error_chain_line(&err), "残したやりとりを探せませんでした");
@@ -204,11 +207,6 @@ mod tests {
         }
     }
 
-    fn read_json(path: &Path) -> Value {
-        serde_json::from_slice(&std::fs::read(path).expect("the file should exist"))
-            .expect("the file should be JSON")
-    }
-
     #[test]
     fn writes_the_image_apart_from_the_request_and_keeps_the_raw_response() {
         let tmp = TempDir::new("ok");
@@ -222,7 +220,7 @@ mod tests {
             std::fs::read(dir.join("image-0.jpg")).expect("the image should be written"),
             [1, 2, 3]
         );
-        let request = read_json(&dir.join("request.json"));
+        let request = read_json(&dir.join("request.json")).expect("the file should be JSON");
         assert_eq!(
             request["contents"][0]["parts"][0]["inline_data"]["data"],
             "image-0.jpg"
@@ -233,7 +231,7 @@ mod tests {
                 .expect("the response should be written"),
             r#"{"candidates":[]}"#
         );
-        let meta = read_json(&dir.join("meta.json"));
+        let meta = read_json(&dir.join("meta.json")).expect("the file should be JSON");
         assert_eq!(meta["status"], 200);
         assert_eq!(meta["elapsedMs"], 1500);
     }
@@ -245,7 +243,7 @@ mod tests {
             .expect("write should succeed");
 
         assert!(!dir.join("response.json").exists());
-        let meta = read_json(&dir.join("meta.json"));
+        let meta = read_json(&dir.join("meta.json")).expect("the file should be JSON");
         assert_eq!(meta["error"], "timed out");
         assert_eq!(meta["status"], Value::Null);
     }

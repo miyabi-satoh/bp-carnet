@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id AS \"id!: i64\", username, role AS \"role: Role\", frozen,\n                      session_generation AS \"session_generation!: i64\",\n                      (COALESCE(last_seen_at, created_at)\n                           < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')\n                       OR deletion_origin = 'inactive') AS \"needs_touch!: bool\"\n               FROM users WHERE id = ?",
+  "query": "SELECT id AS \"id!: i64\", username, role AS \"role: Role\", frozen AS \"frozen!: bool\",\n                      session_generation AS \"session_generation!: i64\",\n                      (COALESCE(last_seen_at, created_at)\n                           < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')\n                       OR deletion_origin = 'inactive') AS \"needs_touch!: bool\"\n               FROM users WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -37,7 +37,7 @@
         }
       },
       {
-        "name": "frozen",
+        "name": "frozen!: bool",
         "ordinal": 3,
         "type_info": "Integer",
         "origin": {
@@ -77,5 +77,5 @@
       false
     ]
   },
-  "hash": "98ad5cc42f51e24a2ff8cbd791524c7203d3dc6cef94b41da846beeb146462f8"
+  "hash": "c9282ebc142abdd3e6ddf3df73169e06c8ea1e0f66fd451efd2053b00066d558"
 }

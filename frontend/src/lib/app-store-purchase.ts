@@ -50,7 +50,7 @@ export async function topupDisplayPrice(): Promise<string | null> {
  * - `pending`: 承認待ち (ファミリーの承認と購入のリクエストなど)。
  * - `cancelled`: 利用者が購入シートを閉じた。
  * - `failed`: 購入シートを出せなかった (`message` は表示用)。 */
-export type TopupPurchaseOutcome =
+type TopupPurchaseOutcome =
 	| { kind: 'granted' | 'deferred' | 'rejected' | 'pending' | 'cancelled' }
 	| { kind: 'failed'; message: string };
 

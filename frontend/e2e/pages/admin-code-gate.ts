@@ -1,12 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
-import { ja } from '../helpers';
+import { ja, requiredLabel } from '../helpers';
 
 /** 管理画面に入るときの確認コードの入力 (`admin-code-gate.svelte`)。管理画面のどのページにも出る。 */
 export class AdminCodeGate {
 	constructor(private readonly page: Page) {}
 
 	get code(): Locator {
-		return this.page.getByLabel(ja.admin_code_label);
+		return this.page.getByLabel(requiredLabel(ja.admin_code_label), { exact: true });
 	}
 
 	get submitButton(): Locator {

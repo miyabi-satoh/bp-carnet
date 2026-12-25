@@ -187,7 +187,7 @@ fn scheduled_body(date: &str, login_link: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::insert_user;
+    use crate::test_support::{insert_ocr_quota_grant, insert_user};
 
     const DELETE_AFTER: u32 = 365;
 
@@ -206,6 +206,13 @@ mod tests {
         .execute(pool)
         .await
         .expect("最終アクセスを書き換えられるはず");
+    }
+
+    /// 自動退会の判定を1回行う。
+    async fn run(pool: &SqlitePool, mailer: &Mailer) {
+        run_once(pool, mailer, DELETE_AFTER)
+            .await
+            .expect("回せるはず");
     }
 
     async fn state(
@@ -268,27 +275,19 @@ mod tests {
 
         // 退会日まで31日: まだ送らない。
         set_last_seen(&pool, id, 334).await;
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
         assert!(sent.lock().expect("ロックできるはず").is_empty());
 
         // 29日前: 30日前の予告。2回回しても1通。
         set_last_seen(&pool, id, 336).await;
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
+        run(&pool, &mailer).await;
         assert_eq!(sent.lock().expect("ロックできるはず").len(), 1);
         assert_eq!(state(&pool, id).await.2, Some(30));
 
         // 6日前: 7日前の予告。
         set_last_seen(&pool, id, 359).await;
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
         assert_eq!(sent.lock().expect("ロックできるはず").len(), 2);
         assert_eq!(state(&pool, id).await.2, Some(7));
         assert_eq!(
@@ -304,18 +303,14 @@ mod tests {
         let id = insert_user(&pool, "alice@example.com").await;
         set_last_seen(&pool, id, 366).await;
 
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
 
         let (scheduled_at, origin, _) = state(&pool, id).await;
         assert!(scheduled_at.is_some());
         assert_eq!(origin, Some(DeletionOrigin::Inactive));
         assert_eq!(sent.lock().expect("ロックできるはず").len(), 1);
         // 重ねて回しても、予約も通知も増えない。
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
         assert_eq!(sent.lock().expect("ロックできるはず").len(), 1);
 
         account::touch_last_seen(&pool, id)
@@ -331,9 +326,7 @@ mod tests {
         let id = insert_user(&pool, "alice").await;
         set_last_seen(&pool, id, 400).await;
 
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
 
         assert_eq!(state(&pool, id).await.1, Some(DeletionOrigin::Inactive));
         assert!(sent.lock().expect("ロックできるはず").is_empty());
@@ -343,12 +336,10 @@ mod tests {
     async fn users_with_a_remaining_topup_are_left_alone(pool: SqlitePool) {
         let (mailer, sent) = Mailer::recording("http://localhost:3010");
         let buyer = insert_user(&pool, "buyer@example.com").await;
-        crate::test_support::insert_ocr_quota_grant(&pool, buyer, "cs_left", 1).await;
+        insert_ocr_quota_grant(&pool, buyer, "cs_left", 1).await;
         set_last_seen(&pool, buyer, 1000).await;
 
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
 
         assert_eq!(state(&pool, buyer).await, (None, None, None));
         assert!(sent.lock().expect("ロックできるはず").is_empty());
@@ -370,9 +361,7 @@ mod tests {
         set_last_seen(&pool, admin, 1000).await;
         set_last_seen(&pool, frozen, 1000).await;
 
-        run_once(&pool, &mailer, DELETE_AFTER)
-            .await
-            .expect("回せるはず");
+        run(&pool, &mailer).await;
 
         assert_eq!(state(&pool, admin).await, (None, None, None));
         assert_eq!(state(&pool, frozen).await, (None, None, None));

@@ -37,8 +37,12 @@
 	async function handleDelete() {
 		if (!target || deleting) return;
 		deleting = true;
-		const result = await deleteRecord(target);
-		deleting = false;
+		let result: Awaited<ReturnType<typeof deleteRecord>>;
+		try {
+			result = await deleteRecord(target);
+		} finally {
+			deleting = false;
+		}
 		if (result.ok) {
 			deleted = true;
 			open = false;

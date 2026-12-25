@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import {
 	createRecordsByApi,
-	fetchTimeZone,
+	fetchToday,
 	threeDaysOfMorningAndEvening,
 	type NewRecord
 } from './api-helpers';
@@ -13,7 +13,6 @@ import {
 	rangeLabel,
 	startOfPreviousMonth,
 	startOfWeek,
-	todayIn,
 	weekLabel
 } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
@@ -27,7 +26,7 @@ test.use({ storageState: NO_LOGIN });
  * ので、何日分もの記録は前の週に置く。今週の日で今日より前とは限らないため。
  */
 async function thisWeek(page: Page) {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	const weekStart = startOfWeek(today);
 	return { today, weekStart, previousWeekStart: addDays(weekStart, -7) };
 }

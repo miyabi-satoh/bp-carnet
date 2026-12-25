@@ -39,7 +39,7 @@ export class ResetPasswordPage {
 		});
 	}
 
-	get completeButton(): Locator {
+	private get completeButton(): Locator {
 		return this.page.getByRole('button', { name: ja.reset_password_submit_button, exact: true });
 	}
 

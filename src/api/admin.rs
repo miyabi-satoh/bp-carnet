@@ -88,8 +88,8 @@ async fn list_users(
     let mut tx = state.pool.begin().await?;
     let rows = sqlx::query!(
         r#"SELECT id AS "id!: i64", username, display_name, role AS "role: Role",
-                  frozen, ocr_budget_yen, ocr_spent_milli_yen,
-                  password_usable, deletion_scheduled_at,
+                  frozen AS "frozen!: bool", ocr_budget_yen, ocr_spent_milli_yen,
+                  password_usable AS "password_usable!: bool", deletion_scheduled_at,
                   deletion_origin AS "deletion_origin: DeletionOrigin",
                   COALESCE(last_seen_at, created_at) AS "last_seen_at!: String"
            FROM users WHERE email_verified = 1 ORDER BY id"#
@@ -109,11 +109,11 @@ async fn list_users(
                     username: row.username,
                     display_name: row.display_name,
                     role: row.role,
-                    frozen: row.frozen != 0,
+                    frozen: row.frozen,
                     ocr_budget_yen: row.ocr_budget_yen,
                     ocr_spent_yen: milli_yen_to_yen(row.ocr_spent_milli_yen),
                     ocr_paid_remaining_yen: paid.map_or(0, milli_yen_to_yen),
-                    password_usable: row.password_usable != 0,
+                    password_usable: row.password_usable,
                     deletion_scheduled_at: row.deletion_scheduled_at,
                     deletion_origin: row.deletion_origin,
                     last_seen_at: row.last_seen_at,
@@ -175,8 +175,10 @@ async fn get_user(
     AppPath(target_id): AppPath<i64>,
 ) -> Result<Json<AdminUserDetailResponse>, AppError> {
     let row = sqlx::query!(
-        r#"SELECT id AS "id!: i64", username, display_name, role AS "role: Role", frozen,
-                  deletion_scheduled_at, created_at, password_usable,
+        r#"SELECT id AS "id!: i64", username, display_name, role AS "role: Role",
+                  frozen AS "frozen!: bool",
+                  deletion_scheduled_at, created_at,
+                  password_usable AS "password_usable!: bool",
                   EXISTS (SELECT 1 FROM oauth_identities
                           WHERE user_id = users.id AND provider = 'google') AS "google_linked!: bool",
                   EXISTS (SELECT 1 FROM oauth_identities
@@ -199,10 +201,10 @@ async fn get_user(
         username: row.username,
         display_name: row.display_name,
         role: row.role,
-        frozen: row.frozen != 0,
+        frozen: row.frozen,
         deletion_scheduled_at: row.deletion_scheduled_at,
         created_at: row.created_at,
-        password_usable: row.password_usable != 0,
+        password_usable: row.password_usable,
         google_linked: row.google_linked,
         line_linked: row.line_linked,
         apple_linked: row.apple_linked,

@@ -16,7 +16,7 @@ describe('ImportRows', () => {
 	// チェックの通知は親の行を読むため、書き戻しより先に呼ばれると古い値を見てしまう。
 	it('onkeepchange を呼ぶ時点で、チェックが親の行に書き戻されている', async () => {
 		const screen = await render(Harness);
-		const keeps = screen.getByLabelText(m.record_row_keep_label());
+		const keeps = screen.getByLabelText(m.import_rows_keep_label());
 
 		await keeps.first().click();
 		await expect.element(screen.getByTestId('seen-on-keep-change')).toHaveTextContent('000');
@@ -28,7 +28,7 @@ describe('ImportRows', () => {
 	// チェックしても取り込まれないため、直すまでチェックさせない (docs/import-export.md)。
 	it('エラーのある行は、チェックできない', async () => {
 		const screen = await render(Harness);
-		const keep = screen.getByLabelText(m.record_row_keep_label()).nth(1);
+		const keep = screen.getByLabelText(m.import_rows_keep_label()).nth(1);
 		await expect.element(keep).toBeDisabled();
 		await expect.element(keep).not.toBeChecked();
 	});
@@ -36,7 +36,7 @@ describe('ImportRows', () => {
 	// 値を確かめようと触れただけで、取り込む記録から外れないように。
 	it('行の文字を押しても、チェックは切り替わらない', async () => {
 		const screen = await render(Harness);
-		const keep = screen.getByLabelText(m.record_row_keep_label()).first();
+		const keep = screen.getByLabelText(m.import_rows_keep_label()).first();
 		await expect.element(keep).toBeChecked();
 
 		await screen.getByRole('listitem').first().getByText(/120/).first().click();
@@ -74,7 +74,7 @@ describe('ImportRows', () => {
 			memo: ''
 		}));
 		const screen = await render(Harness, { initialRows: rows });
-		const keeps = screen.getByLabelText(m.record_row_keep_label());
+		const keeps = screen.getByLabelText(m.import_rows_keep_label());
 		await expect.poll(() => keeps.elements().length).toBe(100);
 
 		await screen

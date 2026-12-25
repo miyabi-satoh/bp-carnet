@@ -48,10 +48,11 @@ describe('memoSuggestions', () => {
 	});
 
 	it('leaves out phrases already in the memo', () => {
-		expect(memoSuggestions(ranked, '起床後、頭痛', 3)).toEqual([
+		expect(memoSuggestions(ranked, '起床後、頭痛')).toEqual([
 			'薬を飲む前',
 			'薬を飲んだ後',
-			'寝る前'
+			'寝る前',
+			'運動の後'
 		]);
 	});
 

@@ -7,7 +7,7 @@ const DIASTOLIC_RANGE = [30, 180] as const;
 const PULSE_RANGE = [30, 220] as const;
 
 /** 上下の血圧と脈拍。`undefined` は未入力。 */
-export type BpValues = {
+type BpValues = {
 	systolic: number | undefined;
 	diastolic: number | undefined;
 	pulse: number | undefined;
@@ -17,7 +17,7 @@ export type BpValues = {
 export type BpField = keyof BpValues;
 
 /** 値域エラー1件。`fields` は、記録フォームがエラーの欄だけを強調するために使う。 */
-export type BpValueIssue = { fields: BpField[]; message: string };
+type BpValueIssue = { fields: BpField[]; message: string };
 
 /** 値域チェック。未入力の値は見ない (必須かどうかは呼び出し元が判断する)。上下の大小関係は、
  * 両方が値域内のときだけ見る。 */

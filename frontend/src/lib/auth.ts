@@ -106,7 +106,7 @@ async function withTimeout<T>(
 /** 画面を出すのに要る問い合わせの結果。届かなかった・エラーだったときは、画面を出さずに
  * 「再試行」を出す (docs/mobile-app.md)。どれも使えない扱いで出すと、LINE・Google のボタンが
  * 黙って消え、通信のせいだと分からないため。 */
-export type LoadResult<T> = { ok: true; data: T } | { ok: false; failure: LoadFailure };
+type LoadResult<T> = { ok: true; data: T } | { ok: false; failure: LoadFailure };
 
 /** `GET /api/v1/auth/providers` — 未ログインで叩ける公開エンドポイント。画面はこれを見て
  * 各社のログインのボタンの表示可否を判断する。 */

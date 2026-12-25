@@ -30,19 +30,13 @@ async fn export_records_returns_csv_attachment(pool: SqlitePool) {
     let response = send(&app, get("/api/v1/records/export", Some(&cookie))).await;
 
     assert_eq!(response.status(), StatusCode::OK);
-    let header_value = |name: header::HeaderName| {
-        response
-            .headers()
-            .get(&name)
-            .unwrap_or_else(|| panic!("should set {name}"))
-            .to_str()
-            .expect("header value should be valid utf-8")
-            .to_string()
-    };
-    assert!(header_value(header::CONTENT_TYPE).starts_with("text/csv"));
-    let content_disposition = header_value(header::CONTENT_DISPOSITION);
+    let content_type =
+        header_value(&response, header::CONTENT_TYPE).expect("should set Content-Type");
+    assert!(content_type.starts_with("text/csv"));
+    let content_disposition = header_value(&response, header::CONTENT_DISPOSITION)
+        .expect("should set Content-Disposition");
     assert!(content_disposition.contains("attachment"));
-    assert_export_filename(&content_disposition);
+    assert_export_filename(content_disposition);
     let records = export_csv_rows(response).await;
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["memo"], "朝食前");
@@ -80,12 +74,7 @@ async fn export_records_are_ordered_chronologically(pool: SqlitePool) {
 /// 含まれないこと) を確認する。
 #[sqlx::test]
 async fn export_records_only_returns_own_users_records(pool: SqlitePool) {
-    insert_user(&pool, "alice", "password-a").await;
-    insert_user(&pool, "bob", "password-b").await;
-    let app = test_app(pool).await;
-
-    let alice_cookie = login_and_get_cookie(&app, "alice", "password-a").await;
-    let bob_cookie = login_and_get_cookie(&app, "bob", "password-b").await;
+    let (app, alice_cookie, bob_cookie) = alice_and_bob(pool).await;
     create_record(&app, &alice_cookie, valid_record_body()).await;
 
     let response = send(&app, get("/api/v1/records/export", Some(&bob_cookie))).await;

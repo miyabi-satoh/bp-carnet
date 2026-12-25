@@ -27,8 +27,12 @@
 	async function confirm() {
 		if (loading) return;
 		loading = true;
-		const ok = await logout();
-		loading = false;
+		let ok: Awaited<ReturnType<typeof logout>>;
+		try {
+			ok = await logout();
+		} finally {
+			loading = false;
+		}
 		if (!ok) {
 			errorDialog?.show(m.common_logout_error_title(), GENERIC_ERROR_MESSAGE());
 			return;

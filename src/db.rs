@@ -17,6 +17,13 @@ pub enum Error {
     Sqlx(#[from] sqlx::Error),
 }
 
+/// `path` の DB に接続し、未適用のマイグレーションを実行する。ファイルが無ければ作成する。
+pub async fn open(path: &Path) -> Result<SqlitePool, Error> {
+    let pool = connect(path).await?;
+    migrate(&pool).await?;
+    Ok(pool)
+}
+
 /// `path` の SQLite ファイルに接続する。ファイルが無ければ作成する。
 ///
 /// SQLite はファイル自体は自動作成するが親ディレクトリは作らないため、接続前に作成しておく。
@@ -24,7 +31,7 @@ pub enum Error {
 /// 所有者のみ読み書き可能にする。
 /// WAL (Write-Ahead Logging) にしているのは、複数のブラウザタブなど複数の接続が同時に
 /// 読み書きし得るため (デフォルトの DELETE モードだと書き込み中に読み取りがブロックされやすい)。
-pub async fn connect(path: &Path) -> Result<SqlitePool, Error> {
+async fn connect(path: &Path) -> Result<SqlitePool, Error> {
     config::create_owner_only_parent_dir(path)
         .map_err(|err| Error::Connect(sqlx::Error::Io(err)))?;
 
@@ -60,7 +67,7 @@ pub async fn connect(path: &Path) -> Result<SqlitePool, Error> {
 }
 
 /// 未適用のマイグレーション (`migrations/`) を実行する。
-pub async fn migrate(pool: &SqlitePool) -> Result<(), Error> {
+async fn migrate(pool: &SqlitePool) -> Result<(), Error> {
     sqlx::migrate!("./migrations").run(pool).await?;
     Ok(())
 }

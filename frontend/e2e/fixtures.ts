@@ -38,7 +38,7 @@ export const test = base.extend<{
 	/** 管理者のログイン状態の API。`page` のログイン状態とは別に持つ。 */
 	adminRequest: APIRequestContext;
 	/**
-	 * 未ログインの API のコンテキストを作る。使い終えたら呼び出し側で `dispose` する。
+	 * 未ログインの API のコンテキストを作る。作ったものは、テストの後に fixture が閉じる。
 	 * FIX: テストの中の `playwright.request.newContext` は設定の `storageState` を引き継ぐ。管理者の
 	 * Cookie を持ったままログインすると、セッション ID が更新されて共有の管理者のセッションが切れるため、空を明示する。
 	 */
@@ -99,9 +99,17 @@ export const test = base.extend<{
 		await request.dispose();
 	},
 	newLoggedOutRequest: async ({ playwright, baseURL, ignoreHTTPSErrors }, use) => {
-		await use(() =>
-			playwright.request.newContext({ baseURL, ignoreHTTPSErrors, storageState: NO_LOGIN })
-		);
+		const requests: APIRequestContext[] = [];
+		await use(async () => {
+			const request = await playwright.request.newContext({
+				baseURL,
+				ignoreHTTPSErrors,
+				storageState: NO_LOGIN
+			});
+			requests.push(request);
+			return request;
+		});
+		for (const request of requests) await request.dispose();
 	},
 	adminRecordCleanup: async ({ adminRequest }, use, testInfo) => {
 		const memos = new Set<string>();
@@ -136,16 +144,12 @@ export const test = base.extend<{
 	},
 	managedUser: async ({ adminRequest, newLoggedOutRequest }, use, testInfo) => {
 		const request = await newLoggedOutRequest();
-		try {
-			const user = {
-				...(await createThrowawayUser(adminRequest, request, testInfo.titlePath.join(' '))),
-				request
-			};
-			await use(user);
-			await keepOrRemoveThrowawayUser(adminRequest, user, newLoggedOutRequest, testInfo);
-		} finally {
-			await request.dispose();
-		}
+		const user = {
+			...(await createThrowawayUser(adminRequest, request, testInfo.titlePath.join(' '))),
+			request
+		};
+		await use(user);
+		await keepOrRemoveThrowawayUser(adminRequest, user, newLoggedOutRequest, testInfo);
 	},
 	throwawayUser: async ({ page, adminRequest, newLoggedOutRequest }, use, testInfo) => {
 		const user = await createThrowawayUser(

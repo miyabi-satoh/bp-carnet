@@ -1,4 +1,4 @@
-// `just e2e-local` と `just ci` から呼ばれる。使い捨ての backend を立てて e2e を流し、片付ける。
+// `just e2e-local`・`just ci`・`just help-shots` から呼ばれる。使い捨ての backend を立てて e2e を流し、片付ける。
 //
 // 起動済みのサーバーに当てる `just e2e` と違い、開発用 DB を使わない。e2e が作ったものは
 // 後片付けするが、途中で落ちたときに開発用 DB を汚さないで済む。
@@ -14,17 +14,16 @@ import { KEEP_DATA } from '../e2e/kept-data.ts';
 import {
 	EMPTY_LOGIN_PROVIDER_ENV,
 	EMPTY_OCR_ENV,
+	INTERRUPT_SIGNALS,
+	INTERRUPTED_EXIT_CODE,
 	ocrConfig,
 	SEED_PASSWORD,
 	seedUser,
-	startBackend,
-	INTERRUPT_SIGNALS
+	startBackend
 } from './backend-process.ts';
 
 const ADMIN_USERNAME = 'admin';
 
-/** 中断されたときの終了コード (SIGINT で終わったプロセスの慣習)。 */
-const INTERRUPTED_EXIT_CODE = 130;
 /** 止める合図を送ってから、強制的に止めて片付けへ進むまで待つ時間。Playwright が後始末を終えるのに足りる長さ。 */
 const PLAYWRIGHT_STOP_TIMEOUT_MS = 10_000;
 

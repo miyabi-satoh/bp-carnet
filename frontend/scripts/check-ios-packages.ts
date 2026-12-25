@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { REPO_ROOT } from './repo-paths.ts';
-import { CAP_APP_SPM, RESOLVED, LOCAL_PACKAGE_RE, type Pin } from './ios-packages.ts';
+import { CAP_APP_SPM, localPackagePaths, readPins } from './ios-packages.ts';
 
 const RESOLVE_HINT =
 	'mac で xcodebuild -resolvePackageDependencies -project mobile/ios/App/App.xcodeproj -scheme App を流し、Package.resolved をコミットする';
@@ -32,17 +32,10 @@ if (changed !== '') {
 }
 
 const pins = new Map(
-	(JSON.parse(readFileSync(RESOLVED, 'utf8')) as { pins: Pin[] }).pins.map((pin) => [
-		normalizeUrl(pin.location),
-		pin.state.version
-	])
+	readPins().map((pin) => [normalizeUrl(pin.location), pin.state.version] as const)
 );
 
-const capAppManifest = readFileSync(join(CAP_APP_SPM, 'Package.swift'), 'utf8');
-const manifests = [
-	CAP_APP_SPM,
-	...[...capAppManifest.matchAll(LOCAL_PACKAGE_RE)].map((m) => resolve(CAP_APP_SPM, m[1]))
-];
+const manifests = [CAP_APP_SPM, ...localPackagePaths().map((path) => resolve(CAP_APP_SPM, path))];
 for (const dir of manifests) {
 	const manifest = readFileSync(join(dir, 'Package.swift'), 'utf8');
 	const file = `${dir.slice(REPO_ROOT.length + 1)}/Package.swift`;

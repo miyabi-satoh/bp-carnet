@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
-import { requiredLabel } from '#lib/required-label.js';
+import { requiredLabel } from '#lib/required-label.test-helpers.js';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
@@ -33,15 +33,18 @@ beforeEach(() => {
 	vi.mocked(isEmailLinkUsable).mockResolvedValue(true);
 });
 
+async function submitPassword(screen: Awaited<ReturnType<typeof render>>) {
+	await screen
+		.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })
+		.fill('12345678');
+	await screen.getByLabelText(requiredLabel(m.common_password_confirm_label())).fill('12345678');
+	await screen.getByRole('button', { name: m.verify_email_submit_button() }).click();
+}
+
 describe('サインアップの仕上げ', () => {
 	it('パスワードを決めたら、この画面を履歴に残さずホームへ進む', async () => {
 		const screen = await render(TooltipHost, { component: VerifyEmailPage });
-
-		await screen
-			.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })
-			.fill('12345678');
-		await screen.getByLabelText(requiredLabel(m.common_password_confirm_label())).fill('12345678');
-		await screen.getByRole('button', { name: m.verify_email_submit_button() }).click();
+		await submitPassword(screen);
 
 		await vi.waitFor(() => expect(completeSignup).toHaveBeenCalledWith('signup-token', '12345678'));
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/', { replace: true }));
@@ -52,12 +55,7 @@ describe('サインアップの仕上げ', () => {
 			'http://localhost:3000/verify-email?token=signup-token&app=1'
 		) as typeof page.url;
 		const screen = await render(TooltipHost, { component: VerifyEmailPage });
-
-		await screen
-			.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })
-			.fill('12345678');
-		await screen.getByLabelText(requiredLabel(m.common_password_confirm_label())).fill('12345678');
-		await screen.getByRole('button', { name: m.verify_email_submit_button() }).click();
+		await submitPassword(screen);
 
 		await expect.element(screen.getByText(m.verify_email_done_title())).toBeVisible();
 		await expect.element(screen.getByText(m.email_link_return_to_app_description())).toBeVisible();
@@ -89,12 +87,7 @@ describe('サインアップの仕上げ', () => {
 			code: 'invalid_email_token'
 		});
 		const screen = await render(TooltipHost, { component: VerifyEmailPage });
-
-		await screen
-			.getByLabelText(requiredLabel(m.common_password_label()), { exact: true })
-			.fill('12345678');
-		await screen.getByLabelText(requiredLabel(m.common_password_confirm_label())).fill('12345678');
-		await screen.getByRole('button', { name: m.verify_email_submit_button() }).click();
+		await submitPassword(screen);
 
 		await expect.element(screen.getByText(m.email_link_expired_title())).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();

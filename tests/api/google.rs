@@ -93,10 +93,7 @@ async fn google_login_pkce_challenge_matches_verifier_sent_at_callback(pool: Sql
     assert_eq!(callback_response.status(), StatusCode::SEE_OTHER);
     assert_eq!(location_header(&callback_response), "/");
 
-    let captured = mock
-        .captured_token_request
-        .lock()
-        .expect("mutex lock should not be poisoned")
+    let captured = lock(&mock.captured_token_request)
         .clone()
         .expect("token endpoint should have been called");
     let code_verifier = captured
@@ -113,14 +110,13 @@ async fn google_callback_rejects_state_mismatch(pool: SqlitePool) {
     let mock = start_google_mock(google_claims("sub-1", "user@example.com", true)).await;
     let app = test_app_with_google_login(pool, &mock).await;
 
-    let login_response = send(&app, get("/api/v1/auth/google/login", None)).await;
-    let state_cookie = cookie_pair(&login_response, "oauth_state");
+    let started = start_login_flow(&app, LoginProvider::Google, "").await;
 
     let response = send(
         &app,
         get(
             "/api/v1/auth/google/callback?code=test-code&state=wrong-state",
-            Some(&state_cookie),
+            Some(&started.state_cookie),
         ),
     )
     .await;
@@ -214,13 +210,7 @@ async fn google_callback_creates_new_user_and_session_on_first_login(pool: Sqlit
 
     let session_cookie_value = session_cookie(&response);
 
-    let user = sqlx::query!(
-        r#"SELECT id AS "id!: i64", username FROM users WHERE username = ?"#,
-        "newuser@example.com"
-    )
-    .fetch_one(&pool)
-    .await
-    .expect("user should have been created");
+    let user_id = user_id_of(&pool, "newuser@example.com").await;
 
     let identity = sqlx::query!(
         r#"SELECT user_id AS "user_id!: i64" FROM oauth_identities WHERE provider = 'google' AND subject = ?"#,
@@ -229,7 +219,7 @@ async fn google_callback_creates_new_user_and_session_on_first_login(pool: Sqlit
     .fetch_one(&pool)
     .await
     .expect("oauth identity should have been created");
-    assert_eq!(identity.user_id, user.id);
+    assert_eq!(identity.user_id, user_id);
 
     // セッションが確立され、/auth/me がそのユーザーを返すことを確認する。
     let me_response = send(&app, get("/api/v1/auth/me", Some(&session_cookie_value))).await;

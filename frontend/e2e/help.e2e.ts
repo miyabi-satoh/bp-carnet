@@ -7,13 +7,15 @@ import {
 	createRecordByApi,
 	createRecordsByApi,
 	fetchTimeZone,
+	fetchToday,
 	resetSettingsByApi,
 	threeDaysOfMorningAndEvening,
 	type NewRecord
 } from './api-helpers';
-import { ALL_AUTH_PROVIDERS, mockAuthProviders } from './auth-mocks';
+import { ALL_AUTH_PROVIDERS, mockAuthProviders, mockEmailLinkUsable } from './auth-mocks';
 import { addDays, hourIn, startOfWeek, todayIn } from './date-helpers';
 import { test, userTest, expect, NO_LOGIN } from './fixtures';
+import { exportCsv } from './export-helpers';
 import { clearLogin, countPrints, errorResponse, ja, waitForApiResponse } from './helpers';
 import { HelpIndexPage } from './pages/help-index-page';
 import { HelpTopicPage } from './pages/help-topic-page';
@@ -28,6 +30,7 @@ import {
 	mockOcrStatus,
 	mockOcrExtract,
 	mockTableColumns,
+	mockTopupSucceeded,
 	monitorResult,
 	notebookResult,
 	noValuesResult,
@@ -206,7 +209,7 @@ function weekOfMorningAndEvening(firstDay: string): NewRecord[] {
  * 先週にするのは、撮った日によってグラフに先の日の記録が写らないようにするため。
  */
 async function openWeekWithPastRecords(page: Page): Promise<HomePage> {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	await createRecordsByApi(page.request, weekOfMorningAndEvening(addDays(startOfWeek(today), -7)));
 	const home = new HomePage(page);
 	await home.open();
@@ -290,7 +293,7 @@ userTest.describe('手順', () => {
 		await expect(signup.submitButton).toBeEnabled();
 		await takeHelpShot(page, 'signup-2', [signup.email, signup.submitButton]);
 
-		await page.route('**/api/v1/auth/signup/check', (route) => route.fulfill({ status: 204 }));
+		await mockEmailLinkUsable(page, 'signup');
 		await page.goto('/verify-email?token=sample');
 		const verify = new VerifyEmailPage(page);
 		await verify.password.fill('password1234');
@@ -364,7 +367,7 @@ userTest.describe('手順', () => {
 
 	userTest('手帳の記録をまとめて取り込む', async ({ page }) => {
 		// 読み取った行は、いつ撮っても先の日時にならないよう、一昨日と昨日の朝・夜にする。
-		const today = todayIn(await fetchTimeZone(page.request));
+		const today = await fetchToday(page.request);
 		const rows = [-2, -1].flatMap((offset, i): NotebookRow[] => [
 			{
 				date: addDays(today, offset),
@@ -478,7 +481,7 @@ userTest.describe('手順', () => {
 
 		// 押したボタンのツールチップが写らないよう、マウスを退ける。
 		await page.mouse.move(0, 0);
-		await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
+		await expect(home.anyTooltip).toHaveCount(0);
 		await takeHelpShot(page, 'view-records-3', [chart.legend, chart.area]);
 		await chart.seriesToggle(ja.bp_chart_morning_systolic_label).click();
 		await expect(chart.lines).toHaveCount(3);
@@ -577,23 +580,17 @@ userTest.describe('手順', () => {
 			[settings.username(user.username)]
 		);
 		// 手順3のファイル名の説明どおりに書き出せること。
-		const file = await settings.exportCsv();
-		await expect(settings.exportedNotice).toContainText(file.suggestedFilename());
-		await settings.closeExportedNotice();
-		expect(file.suggestedFilename()).toBe(
-			`bp-records-${todayIn(await fetchTimeZone(page.request))}.csv`
-		);
+		const file = await exportCsv(settings);
+		expect(file.suggestedFilename()).toBe(`bp-records-${await fetchToday(page.request)}.csv`);
 	});
 
 	userTest('CSV ファイルから記録を取り込む', async ({ page, throwawayUser: user }) => {
-		const today = todayIn(await fetchTimeZone(page.request));
+		const today = await fetchToday(page.request);
 		const firstDay = addDays(today, -3);
 		await createRecordsByApi(page.request, threeDaysOfMorningAndEvening(firstDay));
 		const settings = await openSettings(page, 'import-csv-1');
 		const accountId = settings.username(user.username);
-		const file = await settings.exportCsv();
-		await expect(settings.exportedNotice).toContainText(file.suggestedFilename());
-		await settings.closeExportedNotice();
+		const file = await exportCsv(settings);
 		const csv = await readFile(await file.path());
 		// 書き出した後に入れた記録は、その日を取り込むと消える。確認画面で「削除」と出るところを見せる。
 		await createRecordByApi(page.request, {
@@ -631,7 +628,7 @@ userTest.describe('手順', () => {
 	});
 
 	userTest('他のアプリの記録を取り込む', async ({ page, throwawayUser: user }) => {
-		const today = todayIn(await fetchTimeZone(page.request));
+		const today = await fetchToday(page.request);
 		// 血圧計のアプリが書き出す形の CSV (1行が1回の測定)。列の意味は Gemini を呼ばずに答える。
 		const csv = [
 			OMRON_CSV_HEADER,
@@ -766,9 +763,7 @@ userTest.describe('手順', () => {
 		await expect(topup.agreeButton).toBeVisible();
 		await takeHelpShot(page, 'trouble-ocr-budget-2', [topup.agreeButton]);
 
-		await page.route('**/api/v1/payments/ocr-topup/result**', (route) =>
-			route.fulfill({ json: { status: 'succeeded' } })
-		);
+		await mockTopupSucceeded(page);
 		const result = new TopupResultPage(page);
 		await result.open('cs_help');
 		await expect(result.succeededTitle).toBeVisible();

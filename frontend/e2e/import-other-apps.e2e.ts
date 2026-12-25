@@ -25,11 +25,16 @@ function omronCsv(rows: number): string {
 	return [OMRON_CSV_HEADER, ...lines, ''].join('\n');
 }
 
-async function pickFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
-	const settings = new SettingsPage(page);
-	await settings.open();
-	return settings.pickImportFile(file);
+/** `rows` 件の記録の CSV のファイル。 */
+function omronFile(rows: number) {
+	return { name: 'omron.csv', mimeType: 'text/csv', buffer: Buffer.from(omronCsv(rows)) };
 }
+
+const PDF_FILE = {
+	name: 'report.pdf',
+	mimeType: 'application/pdf',
+	buffer: Buffer.from('%PDF-1.7 sample')
+};
 
 /** Gemini への読み取りの API に届いたリクエストを集める。 */
 function collectReadRequests(page: Page): Request[] {
@@ -45,11 +50,7 @@ test('他のアプリの CSV は、先頭の数行だけを送ることに同意
 }) => {
 	await mockOcrStatus(page);
 	await mockTableColumns(page, { json: OMRON_CSV_COLUMNS });
-	const importPage = await pickFile(page, {
-		name: 'omron.csv',
-		mimeType: 'text/csv',
-		buffer: Buffer.from(omronCsv(30))
-	});
+	const importPage = await new SettingsPage(page).openImport(omronFile(30));
 
 	// 同意するまで送らない。送るもの (先頭の行数) をダイアログに出す。
 	const consent = importPage.fileReadConsent;
@@ -81,11 +82,7 @@ test('送ることに同意しなければ、何も送らずにファイルを�
 	await mockOcrStatus(page);
 	await mockTableColumns(page, { json: OMRON_CSV_COLUMNS });
 	const requests = collectReadRequests(page);
-	const importPage = await pickFile(page, {
-		name: 'omron.csv',
-		mimeType: 'text/csv',
-		buffer: Buffer.from(omronCsv(3))
-	});
+	const importPage = await new SettingsPage(page).openImport(omronFile(3));
 
 	await importPage.fileReadConsent.declineButton.click();
 	await expect(importPage.pickFileButton).toBeVisible();
@@ -95,7 +92,7 @@ test('送ることに同意しなければ、何も送らずにファイルを�
 test('血圧の記録の表でないファイルは、読み取れなかったと伝える', async ({ page }) => {
 	await mockOcrStatus(page);
 	await mockTableColumns(page, { json: { ...OMRON_CSV_COLUMNS, readable: false, groups: [] } });
-	const importPage = await pickFile(page, {
+	const importPage = await new SettingsPage(page).openImport({
 		name: 'items.csv',
 		mimeType: 'text/csv',
 		buffer: Buffer.from('Item,Price\nCuff,49.99\n')
@@ -111,7 +108,7 @@ test('テキストでないファイル (Excel のブックなど) は、送ら�
 }) => {
 	await mockOcrStatus(page);
 	const requests = collectReadRequests(page);
-	const importPage = await pickFile(page, {
+	const importPage = await new SettingsPage(page).openImport({
 		name: 'book.xlsx',
 		mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 		buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00, 0x08, 0x00, 0x00, 0x00])
@@ -125,7 +122,7 @@ test('テキストでないファイル (Excel のブックなど) は、送ら�
 test('大きすぎる表の形のファイルは、読み込まずに選び直すよう伝える', async ({ page }) => {
 	await mockOcrStatus(page);
 	const requests = collectReadRequests(page);
-	const importPage = await pickFile(page, {
+	const importPage = await new SettingsPage(page).openImport({
 		name: 'huge.csv',
 		mimeType: 'text/csv',
 		// 上限 (`TABLE_MAX_BYTES`、20MB) を1バイト超える大きさ。
@@ -141,11 +138,7 @@ test('読み取りが使えないときは、このアプリの CSV でないこ
 	page
 }) => {
 	await mockOcrStatus(page, { enabled: false });
-	const importPage = await pickFile(page, {
-		name: 'omron.csv',
-		mimeType: 'text/csv',
-		buffer: Buffer.from(omronCsv(3))
-	});
+	const importPage = await new SettingsPage(page).openImport(omronFile(3));
 
 	await expect(
 		importPage.error(
@@ -158,11 +151,7 @@ test('読み取りが使えないときは、このアプリの CSV でないこ
 test('読み取りの枠を使い切っていれば、同意を求める前に伝える', async ({ page }) => {
 	await mockOcrStatus(page, { quotas: [freeQuota(0)], quotaLow: true });
 	const requests = collectReadRequests(page);
-	const importPage = await pickFile(page, {
-		name: 'report.pdf',
-		mimeType: 'application/pdf',
-		buffer: Buffer.from('%PDF-1.7 sample')
-	});
+	const importPage = await new SettingsPage(page).openImport(PDF_FILE);
 
 	await expect(importPage.error(ja.error_ocr_budget_exhausted)).toBeVisible();
 	await expect(importPage.fileReadConsent.root).toBeHidden();
@@ -206,11 +195,7 @@ test('PDF は、ファイルの全体を送ることに同意してから読み�
 			]
 		}
 	});
-	const importPage = await pickFile(page, {
-		name: 'report.pdf',
-		mimeType: 'application/pdf',
-		buffer: Buffer.from('%PDF-1.7 sample')
-	});
+	const importPage = await new SettingsPage(page).openImport(PDF_FILE);
 
 	const consent = importPage.fileReadConsent;
 	await expect(consent.root.getByText(ja.file_read_consent_document_item_data)).toBeVisible();
@@ -226,11 +211,7 @@ test('PDF は、ファイルの全体を送ることに同意してから読み�
 test('PDF の記録が多すぎて読み取れなければ、期間を分けるよう伝える', async ({ page }) => {
 	await mockOcrStatus(page);
 	await mockDocumentRead(page, errorResponse(422, 'ocr_document_too_long'));
-	const importPage = await pickFile(page, {
-		name: 'report.pdf',
-		mimeType: 'application/pdf',
-		buffer: Buffer.from('%PDF-1.7 sample')
-	});
+	const importPage = await new SettingsPage(page).openImport(PDF_FILE);
 
 	await importPage.fileReadConsent.agreeButton.click();
 	await expect(importPage.error(ja.error_ocr_document_too_long)).toBeVisible();
@@ -249,7 +230,7 @@ test('「ヘルスケア」の書き出し (zip) は、どこにも送らずに�
 			record('BloodPressureSystolic', evening, '132') +
 			record('BloodPressureDiastolic', evening, '98')
 	);
-	const importPage = await pickFile(page, {
+	const importPage = await new SettingsPage(page).openImport({
 		name: '書き出したデータ.zip',
 		mimeType: 'application/zip',
 		buffer: Buffer.from(
@@ -268,7 +249,7 @@ test('「ヘルスケア」の書き出し (zip) は、どこにも送らずに�
 });
 
 test('「ヘルスケア」の書き出しでない zip は、選び直すよう伝える', async ({ page }) => {
-	const importPage = await pickFile(page, {
+	const importPage = await new SettingsPage(page).openImport({
 		name: 'photos.zip',
 		mimeType: 'application/zip',
 		buffer: Buffer.from(zip([{ name: 'photos/a.txt', content: 'hello' }]))

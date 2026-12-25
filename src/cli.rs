@@ -171,8 +171,7 @@ fn create_user(args: &[String]) {
     let result = {
         let rt = tokio::runtime::Runtime::new().expect("failed to build tokio runtime");
         rt.block_on(async {
-            let pool = crate::db::connect(&db_path).await?;
-            crate::db::migrate(&pool).await?;
+            let pool = crate::db::open(&db_path).await?;
             // 管理画面からの作成 (`api::admin`) と同じく、未確認のアカウントの破棄と作成を
             // 1つのトランザクションで行う。
             let mut tx = pool.begin().await?;
@@ -263,7 +262,7 @@ fn reset_password(args: &[String]) {
     }
 }
 
-/// サーバーと同じ DB を開く。`db::connect` は DB が無ければ作るので、無ければ止める。データディレクトリの
+/// サーバーと同じ DB を開く。`db::open` は DB が無ければ作るので、無ければ止める。データディレクトリの
 /// 解決先がずれた状態で実行したときに、空の DB を残さないため (後でそこでサーバーを起動すると、元のデータの
 /// 無い空の DB で動いてしまう)。
 fn open_existing_db(db_path: &Path) -> (tokio::runtime::Runtime, sqlx::SqlitePool) {
@@ -275,11 +274,7 @@ fn open_existing_db(db_path: &Path) -> (tokio::runtime::Runtime, sqlx::SqlitePoo
     }
     let rt = tokio::runtime::Runtime::new().expect("failed to build tokio runtime");
     let pool = rt
-        .block_on(async {
-            let pool = crate::db::connect(db_path).await?;
-            crate::db::migrate(&pool).await?;
-            Ok::<_, crate::db::Error>(pool)
-        })
+        .block_on(crate::db::open(db_path))
         .unwrap_or_else(|err| exit_with(format!("DB を開けませんでした: {}", error_chain(&err))));
     (rt, pool)
 }
@@ -360,7 +355,7 @@ fn enroll_admin_code(args: &[String]) {
 /// メールの設定の誤りでは失敗にせず、知らせられなかったことだけを伝える。
 async fn notify_password_reset(
     pool: &sqlx::SqlitePool,
-    config: &crate::config::Config,
+    config: &Config,
     user_id: i64,
     changed_at: jiff::Timestamp,
 ) {

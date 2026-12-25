@@ -57,7 +57,7 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
                 guard let product = try await findProduct(productId, call: call) else { return }
                 call.resolve(["displayPrice": product.displayPrice])
             } catch {
-                call.reject(error.localizedDescription, nil, error)
+                call.reject(error)
             }
         }
     }
@@ -89,7 +89,7 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
                     call.resolve(["result": "cancelled"])
                 }
             } catch {
-                call.reject(error.localizedDescription, nil, error)
+                call.reject(error)
             }
         }
     }
@@ -147,7 +147,7 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
                     let status = try await Transaction.beginRefundRequest(for: id, in: scene)
                     call.resolve(["status": status == .success ? "success" : "cancelled"])
                 } catch {
-                    call.reject(error.localizedDescription, nil, error)
+                    call.reject(error)
                 }
             }
         #else
@@ -169,5 +169,12 @@ public class AppStorePurchasePlugin: CAPPlugin, CAPBridgedPlugin {
     private static func describe(_ transaction: Transaction) -> [String: Any] {
         // environment は `Production`・`Sandbox`・`Xcode` (StoreKit の設定ファイルでのテスト)。
         ["transactionId": String(transaction.id), "environment": transaction.environment.rawValue]
+    }
+}
+
+private extension CAPPluginCall {
+    /// StoreKit の失敗をそのまま返す。
+    func reject(_ error: Error) {
+        reject(error.localizedDescription, nil, error)
     }
 }

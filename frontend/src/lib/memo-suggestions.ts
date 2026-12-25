@@ -53,17 +53,13 @@ function typingPhrase(memo: string, ranked: readonly string[]): string | null {
 }
 
 /** 今のメモ欄に出す候補。メモに入っている言葉は出さない。打ちかけがあれば、その文字を含むものに絞る。 */
-export function memoSuggestions(
-	ranked: readonly string[],
-	memo: string,
-	limit = MEMO_SUGGESTION_LIMIT
-): string[] {
+export function memoSuggestions(ranked: readonly string[], memo: string): string[] {
 	const used = new Set(memoPhrases(memo));
 	const typing = typingPhrase(memo, ranked);
 	return ranked
 		.filter((phrase) => !used.has(phrase))
 		.filter((phrase) => typing === null || phrase.includes(typing))
-		.slice(0, limit);
+		.slice(0, MEMO_SUGGESTION_LIMIT);
 }
 
 /** 候補をメモ欄に入れた後の値。打ちかけがあれば置き換え、無ければ「、」を挟んで後ろに足す。 */

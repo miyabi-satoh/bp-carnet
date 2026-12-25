@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
-import { requiredLabel } from '#lib/required-label.js';
+import { requiredLabel } from '#lib/required-label.test-helpers.js';
 
 vi.mock('#lib/native-app.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/native-app.js')>()),

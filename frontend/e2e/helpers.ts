@@ -4,15 +4,16 @@ import {
 	type APIResponse,
 	type Locator,
 	type Page,
+	type Request,
 	type Response,
 	type Route
 } from '@playwright/test';
 import ja from '../messages/ja.json' with { type: 'json' };
 // `.ts` まで書くのは、ocr-mocks.ts 経由で scripts/shots.ts が Node で直接読むため。
-import { requiredLabel } from '../src/lib/required-label.ts';
+import { requiredLabel } from '../src/lib/required-label.test-helpers.ts';
 
 /** `ja` は画面の文言。文言の変更に追随するよう messages/ja.json から読む (scripts/shots.ts と同じ)。
- * `requiredLabel` は単体テストと共用 (→ src/lib/required-label.ts)。 */
+ * `requiredLabel` は単体テストと共用 (→ src/lib/required-label.test-helpers.ts)。 */
 export { ja, requiredLabel };
 
 /** API のエラーの応答 (→ src/error.rs の ErrorResponse)。 */
@@ -20,9 +21,14 @@ export function errorResponse(status: number, code: string) {
 	return { status, json: { error: { code, message: code } } };
 }
 
-/** `method` の API への応答か。`apiPath` は `/api/v1` を除いたパス (`send` と同じ、→ api-helpers.ts)。 */
+/** `method` の API への要求か。`apiPath` は `/api/v1` を除いたパス (`send` と同じ、→ api-helpers.ts)。 */
+function isApiRequest(request: Request, method: string, apiPath: string): boolean {
+	return request.method() === method && new URL(request.url()).pathname === `/api/v1${apiPath}`;
+}
+
+/** `method` の API への応答か。`apiPath` は {@link isApiRequest} と同じ。 */
 export function isApiResponse(res: Response, method: string, apiPath: string): boolean {
-	return res.request().method() === method && new URL(res.url()).pathname === `/api/v1${apiPath}`;
+	return isApiRequest(res.request(), method, apiPath);
 }
 
 /**
@@ -161,14 +167,27 @@ export async function blockChunksAfterLoad(page: Page): Promise<() => Promise<vo
 	};
 }
 
-/** `method` の API への要求の数を数え始める。返った関数で今の数を読む。`apiPath` は {@link isApiResponse} と同じ。 */
+/** `method` の API への要求の数を数え始める。返った関数で今の数を読む。`apiPath` は {@link isApiRequest} と同じ。 */
 export function countRequests(page: Page, method: string, apiPath: string): () => number {
 	let count = 0;
 	page.on('request', (request) => {
-		if (request.method() === method && new URL(request.url()).pathname === `/api/v1${apiPath}`)
-			count++;
+		if (isApiRequest(request, method, apiPath)) count++;
 	});
 	return () => count;
+}
+
+/** LINE の内蔵ブラウザの User-Agent。LINE のアプリの中で開くと、末尾に `Line/<版>` が付く。 */
+export const LINE_IN_APP_BROWSER_USER_AGENT =
+	'Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.0.0';
+
+/**
+ * iOS のホーム画面から開いた、全画面のウェブアプリに見せる。ページを開く前に呼ぶ。
+ * iOS の全画面のウェブアプリだけ `navigator.standalone` が true になる (docs/architecture.md)。
+ */
+export async function emulateIosWebApp(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+	});
 }
 
 /** `code` の無い 500 の応答。画面は汎用のエラーの文言を出す。 */

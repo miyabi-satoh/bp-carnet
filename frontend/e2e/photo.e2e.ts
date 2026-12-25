@@ -1,8 +1,8 @@
 // 写真で記録のページ (`/record/photo`) の段階の行き来と、離れる前の確認。読み取りはモックにする (→ ocr-mocks.ts)。
 // 取り込みは日付の範囲を丸ごと置き換えるため、使い捨てユーザーで流す。
 import type { Locator, Page } from '@playwright/test';
-import { createRecordByApi, fetchTimeZone } from './api-helpers';
-import { addDays, todayIn, weekLabel } from './date-helpers';
+import { createRecordByApi, fetchToday } from './api-helpers';
+import { addDays, weekLabel } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import {
 	errorResponse,
@@ -32,7 +32,7 @@ test.use({ storageState: NO_LOGIN });
 
 /** ユーザーのタイムゾーンでの昨日。 */
 async function yesterday(page: Page): Promise<string> {
-	return addDays(todayIn(await fetchTimeZone(page.request)), -1);
+	return addDays(await fetchToday(page.request), -1);
 }
 
 /** 血圧計の見本の写真に写る値。 */
@@ -70,7 +70,7 @@ async function openNotebookRows(page: Page): Promise<PhotoPage> {
 
 /** 2年前の同じ日にメモ付きの記録がある状態で、手帳の1行を読み取ったページを開く。`year` は読み取った行の年。 */
 async function openTwoYearsAgoNotebook(page: Page) {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	// 2年前にうるう日が無いと日付がずれるので、2月29日は避ける。
 	const date = addDays(today, today.endsWith('-03-01') ? -2 : -1);
 	const year = Number(date.slice(0, 4));
@@ -378,10 +378,7 @@ test('ホーム画面を開いた後にサーバーへ届かなくなっても�
 	page
 }) => {
 	await mockOcrStatus(page);
-	const photo = await samplePhoto(page, {
-		kind: 'monitor',
-		values: { systolic: 120, diastolic: 80, pulse: 70 }
-	});
+	const photo = await samplePhoto(page, { kind: 'monitor', values });
 	// 開いたときに読み込むコードが届き終わるまで待ち、その後のコードの取得をすべて断る
 	// (サーバーが止まった・起動中のときと同じく、移るときにコードを取れない)。届き終わったかは、
 	// ページごとのコード (`nodes/`) が4つ (ルートの layout・エラー画面・ホーム画面・先読みした写真で記録) 届いたかで見る。
@@ -610,15 +607,15 @@ test('血圧計の読み取りで信頼度が「低」なら、写真と見比�
 test('血圧計の写真の撮影日時 (Exif) を測定日時の既定値にし、読めなければ現在時刻にする', async ({
 	page
 }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
-	const yesterday = addDays(today, -1);
+	const today = await fetchToday(page.request);
+	const yesterdayDate = addDays(today, -1);
 	const photoPage = await openPhotoPageFromHome(
 		page,
 		monitorResult(values),
 		{ kind: 'monitor', values },
-		{ dateTimeOriginal: `${yesterday.replaceAll('-', ':')} 07:15:42` }
+		{ dateTimeOriginal: `${yesterdayDate.replaceAll('-', ':')} 07:15:42` }
 	);
-	await expect(photoPage.fields.date).toHaveValue(yesterday);
+	await expect(photoPage.fields.date).toHaveValue(yesterdayDate);
 	await expect(photoPage.fields.time).toHaveValue('07:15');
 
 	// Exif の無い写真に選び直すと、現在時刻に戻る。
@@ -629,7 +626,7 @@ test('血圧計の写真の撮影日時 (Exif) を測定日時の既定値にし
 test('血圧計の読み取り結果は、ページの中のフォームで直してそのまま登録でき、登録するとホーム画面へ戻って、その記録の週を出す', async ({
 	page
 }) => {
-	const today = todayIn(await fetchTimeZone(page.request));
+	const today = await fetchToday(page.request);
 	const pastDay = addDays(today, -60);
 	// 最新の記録を今日にして、ホーム画面の初期表示 (最新の週) と登録した週を分ける。
 	await createRecordByApi(page.request, {

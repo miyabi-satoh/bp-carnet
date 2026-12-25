@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT display_name, avatar_url, password_usable FROM users WHERE id = ?",
+  "query": "SELECT display_name, avatar_url, password_usable AS \"password_usable!: bool\"\n           FROM users WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -26,7 +26,7 @@
         }
       },
       {
-        "name": "password_usable",
+        "name": "password_usable!: bool",
         "ordinal": 2,
         "type_info": "Integer",
         "origin": {
@@ -46,5 +46,5 @@
       false
     ]
   },
-  "hash": "c0726b2caf6596e9eb63ccab3fc83364506a5d7c7570b2dce1c489ee088768f8"
+  "hash": "85adfe597218494cb87597da8b985f5b89bc6448020feb2f44a09ed0995c31c5"
 }

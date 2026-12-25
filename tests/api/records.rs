@@ -2,6 +2,23 @@
 
 use super::*;
 
+/// 一覧の記録 (絞り込みなし)。200 で返ることも確かめる。
+async fn list_records(app: &Router, cookie: &str) -> Vec<Value> {
+    let response = send(app, get("/api/v1/records", Some(cookie))).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let Value::Array(records) = json_body(response).await else {
+        panic!("response should be an array");
+    };
+    records
+}
+
+fn delete_record_request(cookie: &str, id: i64, version: i64) -> Request<Body> {
+    delete(
+        &format!("{}?version={version}", record_uri(id)),
+        Some(cookie),
+    )
+}
+
 /// 登録の値の検証が HTTP の入口につながり、共通の envelope で 422 を返すこと。
 /// 場合ごとの検証は `src/api/records.rs` の `validate_and_normalize` のテスト。
 #[sqlx::test]
@@ -55,10 +72,7 @@ async fn create_record_and_list_roundtrip(pool: SqlitePool) {
     let create_response = send(&app, create_record_request(&cookie, newer)).await;
     assert_eq!(create_response.status(), StatusCode::CREATED);
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    assert_eq!(list_response.status(), StatusCode::OK);
-    let records = json_body(list_response).await;
-    let records = records.as_array().expect("response should be an array");
+    let records = list_records(&app, &cookie).await;
     assert_eq!(records.len(), 2);
     // 測定日時の新しい順。
     assert_eq!(records[0]["memo"], "起床直後");
@@ -83,10 +97,7 @@ async fn list_records_includes_day_period_in_user_timezone(pool: SqlitePool) {
         .await;
     }
 
-    let response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    let records = json_body(response).await;
-    let records = records.as_array().expect("response should be an array");
+    let records = list_records(&app, &cookie).await;
     let periods: Vec<(&Value, &Value)> = records
         .iter()
         .map(|record| (&record["localMeasuredAt"], &record["dayPeriod"]))
@@ -114,11 +125,8 @@ async fn import_records_request(app: &Router, cookie: &str, mut body: Value) -> 
             .filter_map(|record| record["localMeasuredAt"].as_str())
             .map(|value| value.chars().take(10).collect())
             .collect();
-        let response = send(app, get("/api/v1/records", Some(cookie))).await;
-        let records = json_body(response).await;
-        let expected: Vec<Value> = records
-            .as_array()
-            .expect("response should be an array")
+        let expected: Vec<Value> = list_records(app, cookie)
+            .await
             .iter()
             .filter(|record| {
                 let date: String = record["localMeasuredAt"]
@@ -176,15 +184,12 @@ async fn import_records_rejects_an_empty_or_too_large_batch(pool: SqlitePool) {
 async fn import_records_reports_all_row_errors_without_partial_replace(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool).await;
 
-    let response = send(
+    create_record(
         &app,
-        create_record_request(
-            &cookie,
-            json!({"localMeasuredAt": "2026-09-03T07:00", "systolic": 130, "diastolic": 85}),
-        ),
+        &cookie,
+        json!({"localMeasuredAt": "2026-09-03T07:00", "systolic": 130, "diastolic": 85}),
     )
     .await;
-    assert_eq!(response.status(), StatusCode::CREATED);
 
     let response = send(
         &app,
@@ -219,10 +224,9 @@ async fn import_records_reports_all_row_errors_without_partial_replace(pool: Sql
         "only the invalid rows should be reported"
     );
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    let records = json_body(list_response).await;
+    let records = list_records(&app, &cookie).await;
     assert_eq!(
-        records.as_array().expect("array").len(),
+        records.len(),
         1,
         "既存の1件だけが残り、削除も新規登録も行われないこと"
     );
@@ -242,8 +246,7 @@ async fn import_records_replaces_only_days_that_have_rows(pool: SqlitePool) {
         json!({"localMeasuredAt": "2026-09-01T21:00", "systolic": 132, "diastolic": 86}),
         json!({"localMeasuredAt": "2026-09-03T07:00", "systolic": 130, "diastolic": 85}),
     ] {
-        let response = send(&app, create_record_request(&cookie, body)).await;
-        assert_eq!(response.status(), StatusCode::CREATED);
+        create_record(&app, &cookie, body).await;
     }
 
     let response = send(
@@ -268,9 +271,7 @@ async fn import_records_replaces_only_days_that_have_rows(pool: SqlitePool) {
     assert_eq!(result["deleted"], 1, "置き換えた 9/1 の既存1件だけ");
     assert_eq!(result["created"].as_array().expect("array").len(), 1);
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    let records = json_body(list_response).await;
-    let records = records.as_array().expect("array");
+    let records = list_records(&app, &cookie).await;
     let measured: Vec<&str> = records
         .iter()
         .map(|r| r["localMeasuredAt"].as_str().expect("string"))
@@ -317,13 +318,8 @@ async fn import_records_is_idempotent(pool: SqlitePool) {
         assert_eq!(response.status(), StatusCode::OK);
     }
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    let records = json_body(list_response).await;
-    assert_eq!(
-        records.as_array().expect("array").len(),
-        2,
-        "2回目の取り込みで重複登録されないこと"
-    );
+    let records = list_records(&app, &cookie).await;
+    assert_eq!(records.len(), 2, "2回目の取り込みで重複登録されないこと");
 }
 
 /// 対象日が複数あるとき、`deleted` が各日の削除件数の合計になることを確認する
@@ -338,8 +334,7 @@ async fn import_records_counts_deletions_across_days(pool: SqlitePool) {
         json!({"localMeasuredAt": "2026-09-03T07:00", "systolic": 130, "diastolic": 85}),
         json!({"localMeasuredAt": "2026-09-05T21:00", "systolic": 128, "diastolic": 80}),
     ] {
-        let response = send(&app, create_record_request(&cookie, body)).await;
-        assert_eq!(response.status(), StatusCode::CREATED);
+        create_record(&app, &cookie, body).await;
     }
 
     let response = send(
@@ -364,11 +359,8 @@ async fn import_records_counts_deletions_across_days(pool: SqlitePool) {
     let result = json_body(response).await;
     assert_eq!(result["deleted"], 2, "9/1 と 9/5 の既存1件ずつの合計");
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    let records = json_body(list_response).await;
+    let records = list_records(&app, &cookie).await;
     let measured: Vec<&str> = records
-        .as_array()
-        .expect("array")
         .iter()
         .map(|r| r["localMeasuredAt"].as_str().expect("string"))
         .collect();
@@ -384,22 +376,14 @@ async fn import_records_counts_deletions_across_days(pool: SqlitePool) {
 /// 効いていることを確かめる (別の日に置くと、対象日でないだけで消えず、検証にならない)。
 #[sqlx::test]
 async fn import_records_does_not_touch_other_users_records(pool: SqlitePool) {
-    insert_user(&pool, "alice", "password-a").await;
-    insert_user(&pool, "bob", "password-b").await;
-    let app = test_app(pool).await;
+    let (app, alice_cookie, bob_cookie) = alice_and_bob(pool).await;
 
-    let alice_cookie = login_and_get_cookie(&app, "alice", "password-a").await;
-    let bob_cookie = login_and_get_cookie(&app, "bob", "password-b").await;
-
-    let response = send(
+    create_record(
         &app,
-        create_record_request(
-            &bob_cookie,
-            json!({"localMeasuredAt": "2026-09-01T21:00", "systolic": 130, "diastolic": 85}),
-        ),
+        &bob_cookie,
+        json!({"localMeasuredAt": "2026-09-01T21:00", "systolic": 130, "diastolic": 85}),
     )
     .await;
-    assert_eq!(response.status(), StatusCode::CREATED);
 
     let response = send(
         &app,
@@ -419,10 +403,9 @@ async fn import_records_does_not_touch_other_users_records(pool: SqlitePool) {
     .await;
     assert_eq!(response.status(), StatusCode::OK);
 
-    let bob_records = send(&app, get("/api/v1/records", Some(&bob_cookie))).await;
-    let bob_records = json_body(bob_records).await;
+    let bob_records = list_records(&app, &bob_cookie).await;
     assert_eq!(
-        bob_records.as_array().expect("array").len(),
+        bob_records.len(),
         1,
         "bob の記録は、alice が同じ日を置き換えても削除されない"
     );
@@ -432,28 +415,12 @@ async fn import_records_does_not_touch_other_users_records(pool: SqlitePool) {
 /// 確認する。
 #[sqlx::test]
 async fn list_records_only_returns_own_users_records(pool: SqlitePool) {
-    insert_user(&pool, "alice", "password-a").await;
-    insert_user(&pool, "bob", "password-b").await;
-    let app = test_app(pool).await;
+    let (app, alice_cookie, bob_cookie) = alice_and_bob(pool).await;
 
-    let alice_cookie = login_and_get_cookie(&app, "alice", "password-a").await;
-    let bob_cookie = login_and_get_cookie(&app, "bob", "password-b").await;
+    create_record(&app, &alice_cookie, valid_record_body()).await;
 
-    let alice_create = send(
-        &app,
-        create_record_request(&alice_cookie, valid_record_body()),
-    )
-    .await;
-    assert_eq!(alice_create.status(), StatusCode::CREATED);
-
-    let bob_list = send(&app, get("/api/v1/records", Some(&bob_cookie))).await;
-    assert_eq!(bob_list.status(), StatusCode::OK);
-    let bob_records = json_body(bob_list).await;
-    assert_eq!(
-        bob_records.as_array().expect("should be an array").len(),
-        0,
-        "bob should not see alice's records"
-    );
+    let bob_records = list_records(&app, &bob_cookie).await;
+    assert_eq!(bob_records.len(), 0, "bob should not see alice's records");
 }
 
 /// `valid_record_body()` に、直すときの版番号を足したもの。
@@ -510,11 +477,7 @@ async fn record_apis_return_json_envelope_for_non_numeric_id(pool: SqlitePool) {
 /// 他ユーザーの記録は変わらず残ること (データ分離) も確かめる。
 #[sqlx::test]
 async fn record_apis_return_404_for_missing_or_other_users_records(pool: SqlitePool) {
-    insert_user(&pool, "alice", "password-a").await;
-    insert_user(&pool, "bob", "password-b").await;
-    let app = test_app(pool).await;
-    let alice_cookie = login_and_get_cookie(&app, "alice", "password-a").await;
-    let bob_cookie = login_and_get_cookie(&app, "bob", "password-b").await;
+    let (app, alice_cookie, bob_cookie) = alice_and_bob(pool).await;
     let alice_record_id = create_record(&app, &alice_cookie, valid_record_body()).await;
 
     for (name, request) in [
@@ -528,7 +491,7 @@ async fn record_apis_return_404_for_missing_or_other_users_records(pool: SqliteP
         ),
         (
             "DELETE a missing record",
-            delete(&format!("{}?version=1", record_uri(999)), Some(&bob_cookie)),
+            delete_record_request(&bob_cookie, 999, 1),
         ),
         (
             "PUT another user's record",
@@ -540,10 +503,7 @@ async fn record_apis_return_404_for_missing_or_other_users_records(pool: SqliteP
         ),
         (
             "DELETE another user's record",
-            delete(
-                &format!("{}?version=1", record_uri(alice_record_id)),
-                Some(&bob_cookie),
-            ),
+            delete_record_request(&bob_cookie, alice_record_id, 1),
         ),
     ] {
         let response = send(&app, request).await;
@@ -581,9 +541,7 @@ async fn update_record_and_list_roundtrip(pool: SqlitePool) {
     assert_eq!(body["memo"], "夕食後");
     assert_eq!(body["version"], 2, "直すたびに版番号が増える");
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    let records = json_body(list_response).await;
-    let records = records.as_array().expect("response should be an array");
+    let records = list_records(&app, &cookie).await;
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["systolic"], 130);
     assert_eq!(records[0]["memo"], "夕食後");
@@ -627,25 +585,13 @@ async fn delete_record_with_stale_version_returns_409(pool: SqlitePool) {
     .await;
     assert_eq!(response.status(), StatusCode::OK);
 
-    let response = send(
-        &app,
-        delete(&format!("{}?version=1", record_uri(id)), Some(&cookie)),
-    )
-    .await;
+    let response = send(&app, delete_record_request(&cookie, id, 1)).await;
     assert_error(response, StatusCode::CONFLICT, "record_conflict").await;
 
-    let response = send(
-        &app,
-        delete(&format!("{}?version=2", record_uri(id)), Some(&cookie)),
-    )
-    .await;
+    let response = send(&app, delete_record_request(&cookie, id, 2)).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
 
-    let response = send(
-        &app,
-        delete(&format!("{}?version=2", record_uri(id)), Some(&cookie)),
-    )
-    .await;
+    let response = send(&app, delete_record_request(&cookie, id, 2)).await;
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
 
@@ -678,12 +624,7 @@ async fn import_records_returns_409_when_target_day_changed(pool: SqlitePool) {
     let response = send(&app, request).await;
     assert_error(response, StatusCode::CONFLICT, "record_conflict").await;
 
-    let response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    assert_eq!(
-        json_body(response).await.as_array().expect("array").len(),
-        2,
-        "何も変えない"
-    );
+    assert_eq!(list_records(&app, &cookie).await.len(), 2, "何も変えない");
 }
 
 /// 削除した記録が一覧から消えることを確認する
@@ -693,16 +634,11 @@ async fn delete_record_removes_from_list(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool).await;
     let id = create_record(&app, &cookie, valid_record_body()).await;
 
-    let delete_response = send(
-        &app,
-        delete(&format!("{}?version=1", record_uri(id)), Some(&cookie)),
-    )
-    .await;
+    let delete_response = send(&app, delete_record_request(&cookie, id, 1)).await;
     assert_eq!(delete_response.status(), StatusCode::NO_CONTENT);
 
-    let list_response = send(&app, get("/api/v1/records", Some(&cookie))).await;
-    let records = json_body(list_response).await;
-    assert_eq!(records.as_array().expect("should be an array").len(), 0);
+    let records = list_records(&app, &cookie).await;
+    assert_eq!(records.len(), 0);
 }
 
 /// `from`/`to` の日は丸1日含み、前日 23:59・翌日 0:00 の記録は含まないことを確認する。

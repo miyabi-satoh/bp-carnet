@@ -24,10 +24,10 @@ import {
 	type ExtractedPackage,
 	type LicenseDisplay
 } from './license-display.ts';
-import { dataDir, REPO_ROOT } from './repo-paths.ts';
-import { CAP_APP_SPM, RESOLVED, LOCAL_PACKAGE_RE, type Pin } from './ios-packages.ts';
+import { dataDir, FRONTEND_DIR } from './repo-paths.ts';
+import { CAP_APP_SPM, localPackagePaths, readPins, type Pin } from './ios-packages.ts';
 
-const OUTPUT = join(REPO_ROOT, 'frontend/static/third-party-licenses/ios.json');
+const OUTPUT = join(FRONTEND_DIR, 'static/third-party-licenses/ios.json');
 const CACHE = join(dataDir(), 'license-cache');
 
 // 本文から見分けるライセンス。Swift のパッケージには npm の `license` の欄に当たるものが無いため。
@@ -46,8 +46,7 @@ interface Source {
 }
 
 function swiftPackages(): Source[] {
-	const { pins } = JSON.parse(readFileSync(RESOLVED, 'utf8')) as { pins: Pin[] };
-	return pins.map((pin) => {
+	return readPins().map((pin) => {
 		if (pin.kind !== 'remoteSourceControl' || !pin.state.version) {
 			throw new Error(`${pin.identity}: 版で固定した上流のリポジトリではない (${pin.kind})`);
 		}
@@ -72,12 +71,11 @@ function swiftPackages(): Source[] {
 }
 
 function capacitorPlugins(): Source[] {
-	const manifest = readFileSync(join(CAP_APP_SPM, 'Package.swift'), 'utf8');
 	return (
-		[...manifest.matchAll(LOCAL_PACKAGE_RE)]
+		localPackagePaths()
 			// Package.swift に書いてある `/` 区切りの形で見る。解決した後のパスは Windows では `\` 区切りになる。
-			.filter((match) => match[1].includes('/node_modules/'))
-			.map((match) => resolve(CAP_APP_SPM, match[1]))
+			.filter((path) => path.includes('/node_modules/'))
+			.map((path) => resolve(CAP_APP_SPM, path))
 			.map((dir) => {
 				const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 				return {

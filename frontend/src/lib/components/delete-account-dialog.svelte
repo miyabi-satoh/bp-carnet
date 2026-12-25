@@ -4,8 +4,7 @@
 	import TypedConfirmDeleteDialog from '#lib/components/typed-confirm-delete-dialog.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 
-	/** アカウント削除の確認モーダル。ヘッダーのユーザーメニューと設定画面の両方から開くため、
-	 * `logout-dialog.svelte` と同じ `bind:this` + `show()` のパターンにする。 */
+	/** アカウント削除の確認モーダル。設定画面から `bind:this` + `show()` で開く。 */
 	let dialog = $state<ReturnType<typeof TypedConfirmDeleteDialog<object>> | null>(null);
 
 	export function show() {

@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// ログアウトの要求。
+fn logout_request(cookie: &str) -> Request<Body> {
+    request(Method::POST, "/api/v1/auth/logout", Some(cookie), &[], None)
+}
+
 /// https で公開する設定 (`secure_cookie`) では、セッション Cookie を `__Host-` の条件どおりに発行し、
 /// その Cookie でログイン中として扱う。同じ登録ドメインの別のサブドメインから差し替えられないようにするため。
 #[sqlx::test]
@@ -186,6 +191,13 @@ async fn login_rate_limit_ignores_spaces_and_case_of_the_username(pool: SqlitePo
     assert_eq!(limited.status(), StatusCode::TOO_MANY_REQUESTS);
 }
 
+/// 接続元 `peer` からログインを試みた応答のステータス。
+async fn login_status_from(app: &Router, username: &str, password: &str, peer: &str) -> StatusCode {
+    send(app, from_peer(login_request(username, password), peer))
+        .await
+        .status()
+}
+
 /// 接続元ごとに数えるため、第三者が本人の名前で試し続けても、別の接続元の本人はログインできる
 /// (docs/authentication.md)。IPv6 は /64 ごとに数えるため、同じ /64 の中で送信元を変えながら
 /// 試しても止まる。/64 にまとめる場合ごとの確かめは `src/forwarded.rs` の `rate_limit_key` のテスト。
@@ -195,38 +207,23 @@ async fn login_rate_limit_counts_per_client(pool: SqlitePool) {
     let app = test_app(pool).await;
 
     for i in 1..=5 {
-        let response = send(
+        let status = login_status_from(
             &app,
-            from_peer(
-                login_request("admin", "wrong-password"),
-                &format!("[2001:db8:1:2::{i}]:50000"),
-            ),
+            "admin",
+            "wrong-password",
+            &format!("[2001:db8:1:2::{i}]:50000"),
         )
         .await;
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 
     // 試し続けた接続元は、同じ /64 の別のアドレスから正しいパスワードを送っても止まる。
-    let attacker = send(
-        &app,
-        from_peer(
-            login_request("admin", "password"),
-            "[2001:db8:1:2::ffff]:50000",
-        ),
-    )
-    .await;
-    assert_eq!(attacker.status(), StatusCode::TOO_MANY_REQUESTS);
+    let attacker = login_status_from(&app, "admin", "password", "[2001:db8:1:2::ffff]:50000").await;
+    assert_eq!(attacker, StatusCode::TOO_MANY_REQUESTS);
 
     // 別の接続元の本人は巻き込まれない。
-    let owner = send(
-        &app,
-        from_peer(
-            login_request("admin", "password"),
-            "[2001:db8:1:3::1]:50000",
-        ),
-    )
-    .await;
-    assert_eq!(owner.status(), StatusCode::OK);
+    let owner = login_status_from(&app, "admin", "password", "[2001:db8:1:3::1]:50000").await;
+    assert_eq!(owner, StatusCode::OK);
 }
 
 /// 名前を変えながら試しても、同じ接続元からは1分に30回で止まる。他の接続元は巻き込まない。
@@ -236,30 +233,21 @@ async fn login_rate_limit_stops_a_client_trying_many_usernames(pool: SqlitePool)
     let app = test_app(pool).await;
 
     for i in 0..30 {
-        let response = send(
+        let status = login_status_from(
             &app,
-            from_peer(
-                login_request(&format!("nobody{i}"), "wrong-password"),
-                "192.0.2.10:50000",
-            ),
+            &format!("nobody{i}"),
+            "wrong-password",
+            "192.0.2.10:50000",
         )
         .await;
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 
-    let limited = send(
-        &app,
-        from_peer(login_request("admin", "password"), "192.0.2.10:50000"),
-    )
-    .await;
-    assert_eq!(limited.status(), StatusCode::TOO_MANY_REQUESTS);
+    let limited = login_status_from(&app, "admin", "password", "192.0.2.10:50000").await;
+    assert_eq!(limited, StatusCode::TOO_MANY_REQUESTS);
 
-    let other = send(
-        &app,
-        from_peer(login_request("admin", "password"), "198.51.100.20:50000"),
-    )
-    .await;
-    assert_eq!(other.status(), StatusCode::OK);
+    let other = login_status_from(&app, "admin", "password", "198.51.100.20:50000").await;
+    assert_eq!(other, StatusCode::OK);
 }
 
 /// 認証成功時はレート制限の消費が解放されるため、ユーザー単位の上限 (既定5回/分) を

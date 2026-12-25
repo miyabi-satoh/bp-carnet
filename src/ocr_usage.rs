@@ -9,6 +9,7 @@ use sqlx::{Connection, SqliteExecutor, SqlitePool};
 
 use crate::error::AppError;
 use crate::payments::ocr_quota;
+
 /// 読み取り中のユーザー。同じユーザーの読み取りを1件ずつにする。
 ///
 /// ADR: 枠の残りは呼ぶ前に「残りがあるか」だけを見て、呼んだ後で引く。同時に呼ばれると、その数だけ
@@ -185,15 +186,12 @@ async fn budget_for<'e, E: SqliteExecutor<'e>>(
 }
 
 /// 無料の枠の累計 (1/1000円)。
-async fn spent_milli_yen<'e, E: SqliteExecutor<'e>>(
-    executor: E,
-    user_id: i64,
-) -> Result<i64, AppError> {
+async fn spent_milli_yen(pool: &SqlitePool, user_id: i64) -> Result<i64, AppError> {
     let spent = sqlx::query_scalar!(
         "SELECT ocr_spent_milli_yen FROM users WHERE id = ?",
         user_id
     )
-    .fetch_one(executor)
+    .fetch_one(pool)
     .await?;
     Ok(spent)
 }
