@@ -133,7 +133,7 @@
 
 	<ul class="flex flex-col gap-3">
 		{#each listed as { row, index, status } (index)}
-			{@const note = noteOf(row)}
+			{const note = $derived(noteOf(row))}
 			<li
 				class={[
 					'flex items-start justify-between gap-3 rounded-md raised bg-card p-3 sm:p-4',

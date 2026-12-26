@@ -43,10 +43,10 @@
 			{#if section.list === null}
 				<p class="text-sm text-muted-foreground">{m.licenses_unavailable()}</p>
 			{:else}
-				{@const list = section.list}
+				{const list = $derived(section.list)}
 				<ul class={LIST_CARD_CLASS}>
 					{#each list.packages as pkg (pkg.name)}
-						{@const key = `${section.key}:${pkg.name}`}
+						{const key = $derived(`${section.key}:${pkg.name}`)}
 						<li>
 							<details class="group" ontoggle={(event) => onToggle(event, key)}>
 								<!-- 開閉の印は自前で置く。summary を flex にすると既定の三角が消えるため。 -->

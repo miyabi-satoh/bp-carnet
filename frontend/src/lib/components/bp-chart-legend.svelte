@@ -39,7 +39,7 @@
 	class="mb-2 flex flex-wrap items-center gap-2 text-xs print:hidden"
 >
 	{#each series as s (s.key)}
-		{@const visible = visibleKeys.includes(s.key)}
+		{const visible = $derived(visibleKeys.includes(s.key))}
 		<button
 			type="button"
 			aria-pressed={visible}

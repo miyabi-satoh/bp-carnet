@@ -164,8 +164,8 @@
 		{/if}
 		<ul class="flex flex-col gap-2.5">
 			{#each shownUsers as user (user.id)}
-				{@const name = adminUserName(user)}
-				{@const blocked = selfFreezeBlocked(user)}
+				{const name = $derived(adminUserName(user))}
+				{const blocked = $derived(selfFreezeBlocked(user))}
 				<li class="rounded-lg raised bg-card px-4 py-3.5">
 					<!-- 見出しの行を、アカウント情報と記録の閲覧ページへの入口にする (OCR上限の行と同じく、
 					     カードに行を増やさないため)。 -->

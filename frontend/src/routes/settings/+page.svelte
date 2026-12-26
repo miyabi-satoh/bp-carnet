@@ -432,10 +432,12 @@
 				{@render autoSaveTitle('period', 'period-heading', m.settings_period_section_title())}
 				<div class="flex flex-col gap-3.5 rounded-lg raised bg-card p-4">
 					{#each periodRows as row, i (row.period)}
-						{@const error = periodErrors[row.period]}
-						{@const errorId = `${row.period}-period-error`}
+						{const error = $derived(periodErrors[row.period])}
+						{const errorId = $derived(`${row.period}-period-error`)}
 						<!-- 欄の下の説明 (平均とグラフに使う時間帯) を、時刻の欄から読み上げる。 -->
-						{@const describedby = error ? `${errorId} period-description` : 'period-description'}
+						{const describedby = $derived(
+							error ? `${errorId} period-description` : 'period-description'
+						)}
 						{#if i > 0}
 							<Separator />
 						{/if}
