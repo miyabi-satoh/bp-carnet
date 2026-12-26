@@ -180,7 +180,7 @@
 			</thead>
 			<tbody>
 				{#each recordsView.records as record (record.id)}
-					{@const measuredAt = formatLocalDateTimeWithWeekday(record.localMeasuredAt)}
+					{const measuredAt = $derived(formatLocalDateTimeWithWeekday(record.localMeasuredAt))}
 					<tr class="border-b print:break-inside-avoid">
 						<!-- スマホ幅では日付と時刻を2段にし、メモの幅を空ける。 -->
 						<td class={[cellClass, 'whitespace-nowrap']}>

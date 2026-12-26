@@ -203,7 +203,7 @@
 	<!-- 前後ボタンの見た目はデザイン (浮かせる)。置き場所は、デザインの期間の左右から週/月の切り替えの左右へ移した。
 	     期間に1行を全部使わせ、年をまたぐ指定の期間でも狭い画面で折り返さないようにするため。 -->
 	{#snippet shiftButton(direction: -1 | 1)}
-		{@const label = shiftLabel(direction)}
+		{const label = $derived(shiftLabel(direction))}
 		<WithTooltip
 			{label}
 			aria-label={label}
@@ -229,7 +229,7 @@
 		     ぶつかるため素の button で組む。 -->
 		<div class="grid flex-1 grid-cols-2 gap-1 rounded-md border border-border p-1">
 			{#each periodTabs as tab (tab.mode)}
-				{@const selected = periodMode === tab.mode}
+				{const selected = $derived(periodMode === tab.mode)}
 				<button
 					type="button"
 					class={[

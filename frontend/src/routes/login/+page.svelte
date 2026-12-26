@@ -225,8 +225,8 @@
 			<LoadingIndicator />
 		{:else}
 			<AuthCard>
-				{@const anyEnabled = enabledProviders.length > 0}
-				{@const anyShown = shownProviders.length > 0}
+				{const anyEnabled = $derived(enabledProviders.length > 0)}
+				{const anyShown = $derived(shownProviders.length > 0)}
 				{#if inAppBrowser && anyEnabled}
 					<div class="mb-5 flex flex-col gap-3 text-sm text-muted-foreground">
 						<p>
@@ -266,7 +266,7 @@
 						</div>
 						<div class="flex flex-col gap-2.5">
 							{#each shownProviders as provider (provider)}
-								{@const nativeSignIn = isNativeApp ? NATIVE_SIGN_IN[provider] : undefined}
+								{const nativeSignIn = $derived(isNativeApp ? NATIVE_SIGN_IN[provider] : undefined)}
 								<SignInButton
 									{provider}
 									label={SIGN_IN_LABELS[provider]()}

@@ -90,7 +90,7 @@
 					motion={animate && !size ? 'tween' : 'none'}
 					strokeWidth={2}
 				/>
-				{@const latest = latestPointOf(data, s.key)}
+				{const latest = $derived(latestPointOf(data, s.key))}
 				{#if latest}
 					<Points seriesKey={s.key} data={[latest]} r={4.5} fill={s.color} />
 				{/if}
