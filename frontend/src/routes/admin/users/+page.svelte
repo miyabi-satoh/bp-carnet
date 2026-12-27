@@ -71,9 +71,13 @@
 	) {
 		if (pendingUserId !== null) return;
 		pendingUserId = user.id;
-		const result = await action();
-		if (result.ok || reloadOnError) await load();
-		pendingUserId = null;
+		let result: ApiResult;
+		try {
+			result = await action();
+			if (result.ok || reloadOnError) await load();
+		} finally {
+			pendingUserId = null;
+		}
 		if (!result.ok) errorDialog?.show(errorTitle, result.message);
 	}
 

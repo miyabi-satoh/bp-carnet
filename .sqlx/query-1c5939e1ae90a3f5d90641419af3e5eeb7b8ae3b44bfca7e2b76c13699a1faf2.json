@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n             SELECT 1 FROM stripe_webhook_events\n             WHERE checkout_session_id = ? AND status = 'processed'\n               AND event_type = 'checkout.session.async_payment_failed'\n           ) AS \"failed!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "failed!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1c5939e1ae90a3f5d90641419af3e5eeb7b8ae3b44bfca7e2b76c13699a1faf2"
+}

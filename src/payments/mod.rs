@@ -12,6 +12,7 @@ use sqlx::{Connection, SqliteExecutor, SqlitePool};
 use utoipa::ToSchema;
 
 use crate::error::AppError;
+use crate::local_time::{format_sql, now_sql};
 use crate::payments::app_store::{AppStoreClient, AppStoreError, Notification};
 use crate::payments::ocr_quota::AppStorePurchaseChange;
 use crate::payments::stripe::{Charge, CheckoutSession, StripeClient, StripeError, WebhookEvent};
@@ -37,16 +38,6 @@ impl From<StripeError> for AppError {
             },
         }
     }
-}
-
-pub(crate) fn now_sql() -> String {
-    format_sql(jiff::Timestamp::now())
-}
-
-/// DB に書く日時の書式 (UTC、ミリ秒まで)。文字列のまま大小を比べるので、SQL 側で作る日時
-/// (`strftime('%Y-%m-%dT%H:%M:%fZ', ...)`) と同じ書式にする。
-pub(crate) fn format_sql(timestamp: jiff::Timestamp) -> String {
-    timestamp.strftime("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
 }
 
 /// `POST /payments/ocr-topup/checkout` の結果。
@@ -401,16 +392,17 @@ async fn webhook_event_checkout_session_async_payment_failed(
     pool: &SqlitePool,
     checkout_session_id: &str,
 ) -> Result<bool, AppError> {
-    let found = sqlx::query_scalar!(
-        r#"SELECT 1 AS "value!: i64" FROM stripe_webhook_events
-         WHERE checkout_session_id = ? AND status = 'processed'
-           AND event_type = 'checkout.session.async_payment_failed'
-         LIMIT 1"#,
+    let failed = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+             SELECT 1 FROM stripe_webhook_events
+             WHERE checkout_session_id = ? AND status = 'processed'
+               AND event_type = 'checkout.session.async_payment_failed'
+           ) AS "failed!: bool""#,
         checkout_session_id
     )
-    .fetch_optional(pool)
+    .fetch_one(pool)
     .await?;
-    Ok(found.is_some())
+    Ok(failed)
 }
 
 /// `charge.refunded`・`charge.dispute.created` が同じ Checkout Session に対して既に処理済みか
@@ -419,16 +411,17 @@ async fn webhook_event_checkout_session_was_revoked<'e, E: SqliteExecutor<'e>>(
     executor: E,
     checkout_session_id: &str,
 ) -> Result<bool, AppError> {
-    let found = sqlx::query_scalar!(
-        r#"SELECT 1 AS "value!: i64" FROM stripe_webhook_events
-         WHERE checkout_session_id = ? AND status = 'processed'
-           AND event_type IN ('charge.refunded', 'charge.dispute.created')
-         LIMIT 1"#,
+    let revoked = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+             SELECT 1 FROM stripe_webhook_events
+             WHERE checkout_session_id = ? AND status = 'processed'
+               AND event_type IN ('charge.refunded', 'charge.dispute.created')
+           ) AS "revoked!: bool""#,
         checkout_session_id
     )
-    .fetch_optional(executor)
+    .fetch_one(executor)
     .await?;
-    Ok(found.is_some())
+    Ok(revoked)
 }
 
 async fn webhook_event_mark_failed(

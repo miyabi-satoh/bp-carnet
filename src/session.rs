@@ -9,9 +9,9 @@ use axum::middleware::Next;
 use axum::response::Response;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use tower_sessions::cookie::Cookie;
+use tower_sessions::cookie::{Cookie, Key};
 use tower_sessions::service::SignedCookie;
-use tower_sessions::{Expiry, SessionManagerLayer, cookie::Key};
+use tower_sessions::{Expiry, SessionManagerLayer};
 use tower_sessions_sqlx_store::SqliteStore;
 
 use crate::config::{self, SessionConfig};

@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT password_hash, password_usable, session_generation AS \"session_generation!: i64\"\n               FROM users WHERE id = ?",
+  "query": "SELECT password_hash, password_usable AS \"password_usable!: bool\",\n                      session_generation AS \"session_generation!: i64\"\n               FROM users WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -15,7 +15,7 @@
         }
       },
       {
-        "name": "password_usable",
+        "name": "password_usable!: bool",
         "ordinal": 1,
         "type_info": "Integer",
         "origin": {
@@ -46,5 +46,5 @@
       false
     ]
   },
-  "hash": "2c902fb833fbee81cd1472fe4a3ced08119ffa4249fbbda6c60b716b794b4cef"
+  "hash": "2ebb7188d4ee90d3d5807467e571fc3fc4206a3c8ac00a9f9911f63d58f2a770"
 }

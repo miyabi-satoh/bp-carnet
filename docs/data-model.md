@@ -9,7 +9,7 @@ DB は SQLite 1ファイル。スキーマの正は `migrations/` (sqlx のマ�
   - 外部キーの `ON DELETE CASCADE` / `SET NULL` は、この `foreign_keys = ON` を前提にしている。
 - 日時は TEXT に UTC の RFC3339 文字列で持つ。期限・期間の判定は文字列の大小で比べる。
   - `bp_records.measured_at` は秒精度 (`2026-09-06T22:15:00Z`)。書き込みは `src/local_time.rs` を通す。
-  - ほかの日時はミリ秒精度 (`2026-09-06T22:15:00.000Z`)。SQL では `strftime('%Y-%m-%dT%H:%M:%fZ', ...)`、Rust では `payments::format_sql` で作成する。
+  - ほかの日時はミリ秒精度 (`2026-09-06T22:15:00.000Z`)。SQL では `strftime('%Y-%m-%dT%H:%M:%fZ', ...)`、Rust では `local_time::format_sql` で作成する。
   - 大小で比べるので、同じ列に秒とミリ秒の形を混ぜない。
 - 真偽値は INTEGER の 0 / 1。
 - 金額は INTEGER の円 (`*_yen`) か、1/1000 円 (`*_milli_yen`)。読み取りの費用は1回が数円未満なので、累計や残りは milli-yen で持つ。

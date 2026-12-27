@@ -407,9 +407,7 @@ userTest.describe('手順', () => {
 
 		await review.click();
 		await expect(preview.heading).toBeVisible();
-		await expect(page.getByText(ja.import_preview_status_added, { exact: true })).toHaveCount(
-			rows.length
-		);
+		await expect(preview.status(ja.import_preview_status_added)).toHaveCount(rows.length);
 		const confirm = preview.confirmButton;
 		await expect(confirm).toBeEnabled();
 		await takeHelpShot(page, 'import-notebook-5', [confirm]);
@@ -562,7 +560,7 @@ userTest.describe('手順', () => {
 		const { modeToggle } = home.header;
 		await takeHelpShot(page, 'theme-1', [modeToggle.button]);
 
-		await modeToggle.button.click();
+		await modeToggle.openMenu();
 		const choice = (label: string) => modeToggle.option(label);
 		await expect(choice(ja.theme_system)).toBeVisible();
 		await takeHelpShot(page, 'theme-2', [choice(ja.theme_light), choice(ja.theme_dark)]);
@@ -613,10 +611,8 @@ userTest.describe('手順', () => {
 		await importPage.reviewButton.click();
 		// 書き出した記録は変更なし、後から入れた記録だけ削除。
 		await expect(importPage.preview.heading).toBeVisible();
-		await expect(page.getByText(ja.import_preview_status_unchanged, { exact: true })).toHaveCount(
-			6
-		);
-		const removed = page.getByText(ja.import_preview_status_removed, { exact: true });
+		await expect(importPage.preview.status(ja.import_preview_status_unchanged)).toHaveCount(6);
+		const removed = importPage.preview.status(ja.import_preview_status_removed);
 		await expect(removed).toHaveCount(1);
 		const confirm = importPage.preview.confirmButton;
 		await expect(confirm).toBeEnabled();
@@ -685,7 +681,7 @@ userTest.describe('手順', () => {
 		await expect(dialog.submitButton).toBeEnabled();
 		await takeHelpShot(page, 'delete-account-4', [dialog.submitButton], [accountId]);
 		await dialog.submitButton.click();
-		await expect(dialog.scheduledResult.root).toBeVisible();
+		await expect(dialog.scheduled.root).toBeVisible();
 		await takeHelpShot(page, 'delete-account-5', [], [accountId]);
 	});
 

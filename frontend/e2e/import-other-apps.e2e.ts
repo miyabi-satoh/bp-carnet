@@ -70,7 +70,7 @@ test('他のアプリの CSV は、先頭の数行だけを送ることに同意
 	// 送らなかった行も含めて、全部の行を端末の中で記録にする。
 	await expect(importPage.rows.count(30, 30)).toBeVisible();
 	await importPage.reviewButton.click();
-	await expect(page.getByText(ja.import_preview_status_added, { exact: true })).toHaveCount(30);
+	await expect(importPage.preview.status(ja.import_preview_status_added)).toHaveCount(30);
 
 	const imported = waitForApiResponse(page, 'POST', '/records/import');
 	await importPage.preview.confirmButton.click();
