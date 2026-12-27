@@ -250,10 +250,10 @@ importers:
         version: 3.5.13
       '@unplugin-pwa/core':
         specifier: ^0.0.13
-        version: 0.0.13(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+        version: 0.0.13(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@vite-pwa/sveltekit':
         specifier: ^2.0.6
-        version: 2.0.6(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+        version: 2.0.6(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@vite-pwa/workbox-swkit':
         specifier: ^8.0.15
         version: 8.0.15
@@ -294,8 +294,8 @@ importers:
         specifier: ^2.17.1
         version: 2.17.1(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       magicast:
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.5.5
+        version: 0.5.5
       mailparser:
         specifier: ^3.15.9
         version: 3.15.9
@@ -2483,8 +2483,8 @@ packages:
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
-  magicast@0.6.0:
-    resolution: {integrity: sha512-jykLBkw+79zeD5u2RZX4lNm8JYQ+yiNl9iHd4BYkFLwZp1LQWBebmi9ET4r+O5zxi5ryNorTIjDbLC0oyFw8EQ==}
+  magicast@0.5.5:
+    resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
   mailparser@3.15.9:
     resolution: {integrity: sha512-XbzTSwignX8vTfWoRLMxpTAwyMzM8Sr+cwhfYnXyvCcj6Qi6Snbm7Qu7OA74qE7CksxFLkT/5e9GjoDlXzu14Q==}
@@ -4381,9 +4381,9 @@ snapshots:
       '@typescript-eslint/types': 8.77.0
       eslint-visitor-keys: 5.0.1
 
-  '@unplugin-pwa/core@0.0.10(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
+  '@unplugin-pwa/core@0.0.10(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
     dependencies:
-      '@vite-pwa/workbox-build': 8.0.15(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@vite-pwa/workbox-build': 8.0.15(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@vite-pwa/workbox-window': 8.0.15
       hookable: 6.1.2
     optionalDependencies:
@@ -4395,10 +4395,10 @@ snapshots:
       - typescript
       - webpack
 
-  '@unplugin-pwa/core@0.0.13(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
+  '@unplugin-pwa/core@0.0.13(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
     dependencies:
       '@types/trusted-types': 2.0.7
-      '@vite-pwa/workbox-build': 8.0.15(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@vite-pwa/workbox-build': 8.0.15(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@vite-pwa/workbox-window': 8.0.15
       hookable: 6.1.2
     optionalDependencies:
@@ -4412,16 +4412,16 @@ snapshots:
 
   '@unplugin-pwa/inspector@0.0.10': {}
 
-  '@unplugin-pwa/vite@0.0.10(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
+  '@unplugin-pwa/vite@0.0.10(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      '@unplugin-pwa/core': 0.0.10(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@unplugin-pwa/core': 0.0.10(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@unplugin-pwa/inspector': 0.0.10
-      '@vite-pwa/workbox-build': 8.0.15(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@vite-pwa/workbox-build': 8.0.15(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@vite-pwa/workbox-swkit': 8.0.15
       '@vite-pwa/workbox-window': 8.0.15
     optionalDependencies:
-      magicast: 0.6.0
+      magicast: 0.5.5
       rolldown: 1.5.1
       vite: 8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)
     transitivePeerDependencies:
@@ -4429,18 +4429,18 @@ snapshots:
       - typescript
       - webpack
 
-  '@vite-pwa/sveltekit@2.0.6(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
+  '@vite-pwa/sveltekit@2.0.6(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
     dependencies:
       '@sveltejs/kit': 3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
-      '@unplugin-pwa/core': 0.0.10(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@unplugin-pwa/core': 0.0.10(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@unplugin-pwa/inspector': 0.0.10
-      '@unplugin-pwa/vite': 0.0.10(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
-      '@vite-pwa/workbox-build': 8.0.15(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@unplugin-pwa/vite': 0.0.10(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
+      '@vite-pwa/workbox-build': 8.0.15(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))
       '@vite-pwa/workbox-swkit': 8.0.15
       '@vite-pwa/workbox-window': 8.0.15
       verkit: 0.5.0
     optionalDependencies:
-      magicast: 0.6.0
+      magicast: 0.5.5
       rolldown: 1.5.1
     transitivePeerDependencies:
       - '@rspack/core'
@@ -4448,7 +4448,7 @@ snapshots:
       - vite
       - webpack
 
-  '@vite-pwa/workbox-build@8.0.15(magicast@0.6.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
+  '@vite-pwa/workbox-build@8.0.15(magicast@0.5.5)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2))':
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@vite-pwa/workbox-swkit': 8.0.15
@@ -4460,7 +4460,7 @@ snapshots:
       valibot: 1.5.0(typescript@6.0.3)
       verkit: 0.5.0
     optionalDependencies:
-      magicast: 0.6.0
+      magicast: 0.5.5
       rolldown: 1.5.1
       vite: 8.4.5(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.2)
     transitivePeerDependencies:
@@ -5303,7 +5303,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  magicast@0.6.0:
+  magicast@0.5.5:
     dependencies:
       '@babel/parser': 7.29.21
       '@babel/types': 7.29.20

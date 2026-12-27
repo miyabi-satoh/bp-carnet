@@ -56,3 +56,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@capgo/capacitor-printer"
         update-types: ["version-update:semver-major"]
+      # magicast は、Service Worker を作成する @vite-pwa/sveltekit などが peer dependency で ^0.5.0 を求める。
+      # 0.x系は minor の繰り上がりも破壊的変更を意味しうるため、semver-minor も無視する。
+      # @vite-pwa/sveltekit が 0.6 以上に対応したら、この ignore ごと削除して手動で上げること。
+      - dependency-name: "magicast"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
