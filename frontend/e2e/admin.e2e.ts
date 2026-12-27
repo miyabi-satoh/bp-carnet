@@ -3,7 +3,15 @@
 import { createRecordByApi, fetchToday, loginStatus } from './api-helpers';
 import { mockAdminVerification } from './auth-mocks';
 import { test, expect, NO_LOGIN } from './fixtures';
-import { errorResponse, ja, uniqueId, waitForApiResponse } from './helpers';
+import {
+	errorResponse,
+	expectNoHorizontalOverflow,
+	expectNoHorizontalScroll,
+	ja,
+	longUsername,
+	uniqueId,
+	waitForApiResponse
+} from './helpers';
 import { AdminUsersPage } from './pages/admin-users-page';
 import type { DialogResult } from './pages/dialog-result';
 import { HomePage } from './pages/home-page';
@@ -193,6 +201,44 @@ test('パスワードを再設定すると、新しいパスワードでだけ�
 
 	expect(await loginStatus(user.request, user.username, oldPassword)).toBe(401);
 	expect(await loginStatus(user.request, user.username, newPassword)).toBe(200);
+});
+
+test('切れ目のない長いユーザー ID でも、一覧とダイアログが横にはみ出さない', async ({
+	page,
+	adminUserCleanup
+}) => {
+	const username = longUsername();
+	const password = uniquePassword();
+	adminUserCleanup.add(username, password);
+
+	const adminUsers = new AdminUsersPage(page);
+	await adminUsers.open();
+	const addUser = await adminUsers.openAddUser();
+	await addUser.fill(username, password);
+	await addUser.submitButton.click();
+	await expect(addUser.done.root).toContainText(username);
+	await expectNoHorizontalOverflow(addUser.done.root);
+	await closeResult(addUser.done);
+
+	await expect(adminUsers.userCard(username)).toBeVisible();
+	await expectNoHorizontalScroll(page);
+
+	const ocrLimit = await adminUsers.openOcrLimit(username);
+	await expect(ocrLimit.root).toBeVisible();
+	await expectNoHorizontalOverflow(ocrLimit.root);
+	await page.keyboard.press('Escape');
+	await expect(ocrLimit.root).toBeHidden();
+
+	const resetPassword = await adminUsers.openResetPassword(username);
+	await expect(resetPassword.root).toBeVisible();
+	await expectNoHorizontalOverflow(resetPassword.root);
+	await page.keyboard.press('Escape');
+	await expect(resetPassword.root).toBeHidden();
+
+	await adminUsers.freezeButton(username).click();
+	const deleteUser = await adminUsers.openDeleteUser(username);
+	await expect(deleteUser.root).toBeVisible();
+	await expectNoHorizontalOverflow(deleteUser.root);
 });
 
 test('一覧は、ユーザー ID か名前で打つそばから絞り込み、当てはまる人数を出す', async ({

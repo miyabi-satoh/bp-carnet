@@ -89,13 +89,16 @@
 		{:else}
 			<Dialog.Header>
 				<DialogAlertTitleRow>
-					<Dialog.Title>{title}</Dialog.Title>
+					<!-- 見出しとラベルには、ユーザー ID (長いメールアドレスなど) が入る。 -->
+					<Dialog.Title class="min-w-0 wrap-anywhere">{title}</Dialog.Title>
 				</DialogAlertTitleRow>
 				<Dialog.Description>{description}</Dialog.Description>
 			</Dialog.Header>
 			<form onsubmit={submit}>
 				<Field.Field>
-					<Field.FieldLabel for={inputId}>{confirmLabel}<RequiredMark /></Field.FieldLabel>
+					<Field.FieldLabel for={inputId} class="wrap-anywhere">
+						{confirmLabel}<RequiredMark />
+					</Field.FieldLabel>
 					<Input
 						id={inputId}
 						class="border-destructive"

@@ -604,7 +604,9 @@
 			<h2 id="account-heading" class={SECTION_TITLE_CLASS}>{m.settings_account_section_title()}</h2>
 
 			<div class={LIST_CARD_CLASS}>
-				<p class="px-4 py-3.5 text-base text-subtle-foreground">{page.data.user?.username}</p>
+				<p class="px-4 py-3.5 text-base break-all text-subtle-foreground">
+					{page.data.user?.username}
+				</p>
 
 				<a href={resolve('settings/change-email')} class={LIST_ROW_CLASS}>
 					{m.settings_change_email_button()}

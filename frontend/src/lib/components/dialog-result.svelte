@@ -7,6 +7,7 @@
 <!-- 操作が済んだあとに、ダイアログの中身を差し替えて出す結果 (見出し・説明と閉じるボタン)。 -->
 <Dialog.Header>
 	<Dialog.Title>{title}</Dialog.Title>
-	<Dialog.Description>{description}</Dialog.Description>
+	<!-- 説明には、ユーザー ID (長いメールアドレスなど) が入ることがある。 -->
+	<Dialog.Description class="wrap-anywhere">{description}</Dialog.Description>
 </Dialog.Header>
 <Dialog.Footer showCloseButton />
