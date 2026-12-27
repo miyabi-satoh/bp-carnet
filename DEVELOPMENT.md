@@ -445,7 +445,7 @@ pnpm exec playwright test --project=e2e
 pnpm exec playwright test --project=e2e-firefox
 ```
 
-- 終わりに、削除の予約まで済んだ使い捨てユーザーを、検証用の DB から `fly ssh console` で消す (`frontend/e2e/purge-staging-users.ts`)。猶予の30日のあいだ残すと、当てるたびに100人以上たまり、管理画面の一覧の描画が遅くなってテストが時間切れになるため。`fly` にログインしていないなどで消せなければ、警告が出る。残った分は次に当てたときに消える。
+- 終わりに、削除の予約まで済んだ使い捨てユーザーを、検証用の DB から `fly ssh console` で消す (`frontend/e2e/purge-staging-users.ts`)。猶予の30日のあいだ残すと、当てるたびに100人以上たまり、管理画面の一覧の描画が遅くなってテストが時間切れになるため。`fly` にログインしていないなどで消せなければ、警告が出る。残った分は次に当てたときに消える。同時に当てているほかの実行のユーザーも消しうるので、検証用に当てる実行は、別のマシンからも含めて重ねない。
 - `pwa.e2e.ts`「Service Worker が有効になり…」は、起動直後の Machine (512MB) だと 5 秒以内に有効にならず失敗することがある。本番の Chrome の DevTools で Service Worker が有効なら、時間がかかっただけと見てよい。
 
 ##### 複製を確認する

@@ -14,7 +14,8 @@ const DIGITS_13 = '[0-9]'.repeat(13);
 
 /**
  * 消す使い捨てユーザーの条件。ユーザー ID がテストの作る形 (`uniqueId('e2e-…')`・`longUsername`、→ helpers.ts) で、
- * 管理者の削除の予約が済んだものだけにする。予約のないものは、`E2E_KEEP_DATA=1` で残したものか、テストの途中のもの。
+ * 管理者の削除の予約が済んだものだけにする。予約のないものは、`E2E_KEEP_DATA=1` で残したもののことがある。
+ * テストの途中で予約するユーザー (admin.e2e.ts) も当たるので、検証用に当てる実行は重ねない (DEVELOPMENT.md「E2E を当てる」)。
  * 外部ログインと連携したものは、提供元との連携の取り消しが要るので、アプリの定期の削除に任せる。
  */
 const PURGEABLE = `role = 'user' AND deletion_origin = 'admin' AND deletion_scheduled_at IS NOT NULL
