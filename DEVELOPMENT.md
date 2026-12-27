@@ -125,7 +125,7 @@ git worktree の中でも、`just` のコマンドは元の clone の `data/` �
 ## テスト
 
 ```sh
-just test        # テスト実行 (cargo test + vitest + フックのスクリプト)
+just test        # テスト実行 (cargo test + vitest + フックと E2E の後片付けのスクリプト)
 just e2e <URL> <管理者パスワード> [管理者ID] # 起動済みの環境に E2E (Playwright) を実行する
 just e2e-local   # 使い捨ての backend (管理者1人) と、メールを受け取る SMTP の受け口を立てて E2E を実行する
 just app-e2e     # (macOS) 使い捨ての backend につなぐアプリを作成し、iOS のシミュレーターで UI テストを実行する
@@ -445,6 +445,7 @@ pnpm exec playwright test --project=e2e
 pnpm exec playwright test --project=e2e-firefox
 ```
 
+- 終わりに、削除の予約まで済んだ使い捨てユーザーを、検証用の DB から `fly ssh console` で消す (`frontend/e2e/purge-staging-users.ts`)。猶予の30日のあいだ残すと、当てるたびに100人以上たまり、管理画面の一覧の描画が遅くなってテストが時間切れになるため。`fly` にログインしていないなどで消せなければ、警告が出る。残った分は次に当てたときに消える。
 - `pwa.e2e.ts`「Service Worker が有効になり…」は、起動直後の Machine (512MB) だと 5 秒以内に有効にならず失敗することがある。本番の Chrome の DevTools で Service Worker が有効なら、時間がかかっただけと見てよい。
 
 ##### 複製を確認する
