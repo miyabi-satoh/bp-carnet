@@ -128,6 +128,30 @@ export function uniqueId(prefix: string): string {
 	return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** 語の切れ目のない長いユーザー ID。ログインに使うメールアドレスは、折り返せる所がないまま画面の幅を超えうる。
+ * 残ったときに管理画面で見分けられるよう、ほかの使い捨てユーザーと同じく `e2e-` で始める。 */
+export function longUsername(): string {
+	return `e2e-${uniqueId('long').replaceAll('-', '')}${'a'.repeat(80)}@example.com`;
+}
+
+/** ページが横にスクロールしない。 */
+export async function expectNoHorizontalScroll(page: Page): Promise<void> {
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			)
+		)
+		.toBeLessThanOrEqual(0);
+}
+
+/** 要素の中身が、横にはみ出していない。 */
+export async function expectNoHorizontalOverflow(element: Locator): Promise<void> {
+	await expect
+		.poll(() => element.evaluate((node) => node.scrollWidth - node.clientWidth))
+		.toBeLessThanOrEqual(0);
+}
+
 /** 利用規約への同意の文 (`terms_consent_*`) の、差し込み口にリンクの文言を入れた全文。
  * リンクは別のタブで開くので、読み上げ用の知らせ (画面には出ない) も続く。 */
 export function consentText(message: string): string {

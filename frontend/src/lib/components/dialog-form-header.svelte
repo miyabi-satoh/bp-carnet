@@ -25,6 +25,7 @@
 		<DialogRoundClose disabled={closeDisabled} class="-my-2 -mr-2 bg-background dark:bg-muted" />
 	</div>
 	{#if description}
-		<Dialog.Description>{description}</Dialog.Description>
+		<!-- 説明には、ユーザー ID (長いメールアドレスなど) が入ることがある。 -->
+		<Dialog.Description class="wrap-anywhere">{description}</Dialog.Description>
 	{/if}
 </Dialog.Header>

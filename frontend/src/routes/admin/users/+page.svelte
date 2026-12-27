@@ -173,7 +173,8 @@
 						href={resolve('/admin/users/[id]', { id: String(user.id) })}
 						class="-mx-2 mb-2 flex min-h-11 items-center justify-between gap-2 rounded-md px-2 transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
 					>
-						<span class="text-base font-bold">{name}</span>
+						<!-- 名前はメールアドレスのこともあり、長いと語の切れ目で折れず、一覧ごと横にはみ出す。 -->
+						<span class="min-w-0 text-base font-bold wrap-anywhere">{name}</span>
 						<span class="flex shrink-0 items-center gap-1">
 							<span
 								class={[

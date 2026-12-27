@@ -1,13 +1,25 @@
 // 主要な画面が、スマホの幅 (既定の Pixel 7) と PC の幅の両方で崩れないこと。
 // 横スクロールが出ず、主要な操作が見えて押せるかを見る。記録を作るため、ログイン後の画面は使い捨てユーザーで流す。
-import type { Page } from '@playwright/test';
-import { createRecordsByApi, fetchToday, threeDaysOfMorningAndEvening } from './api-helpers';
+import {
+	createRecordsByApi,
+	createUserByApi,
+	fetchToday,
+	logInByApi,
+	threeDaysOfMorningAndEvening
+} from './api-helpers';
 import { addDays, startOfWeek } from './date-helpers';
 import { test, expect, NO_LOGIN } from './fixtures';
-import { ja, settledBox } from './helpers';
+import {
+	expectNoHorizontalOverflow,
+	expectNoHorizontalScroll,
+	ja,
+	longUsername,
+	settledBox
+} from './helpers';
 import { HomePage } from './pages/home-page';
 import { LoginPage } from './pages/login-page';
 import { SettingsPage } from './pages/settings-page';
+import { uniquePassword } from './user-helpers';
 
 test.use({ storageState: NO_LOGIN });
 
@@ -29,17 +41,6 @@ const LAYOUTS = [
 	}
 ];
 
-/** ページが横にスクロールしない。 */
-async function expectNoHorizontalScroll(page: Page): Promise<void> {
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-			)
-		)
-		.toBeLessThanOrEqual(0);
-}
-
 for (const { name, wide, use } of LAYOUTS) {
 	test.describe(name, () => {
 		test.use(use);
@@ -50,6 +51,24 @@ for (const { name, wide, use } of LAYOUTS) {
 			await expect(login.username).toBeVisible();
 			await expect(login.submitButton).toBeInViewport();
 			await expectNoHorizontalScroll(page);
+		});
+
+		test('設定に、切れ目のない長いユーザー ID が折り返して出る', async ({
+			page,
+			adminRequest,
+			adminUserCleanup
+		}) => {
+			const username = longUsername();
+			const password = uniquePassword();
+			adminUserCleanup.add(username, password);
+			await createUserByApi(adminRequest, username, password);
+			await logInByApi(page.request, username, password);
+
+			const settings = new SettingsPage(page);
+			await settings.open();
+			await expect(settings.username(username)).toBeVisible();
+			// カードがはみ出した分を切り取るので、ページの横スクロールでは分からない。
+			await expectNoHorizontalOverflow(settings.username(username));
 		});
 
 		test('メイン画面・記録フォーム・印刷用レポート・設定', async ({
