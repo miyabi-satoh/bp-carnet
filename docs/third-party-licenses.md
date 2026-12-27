@@ -29,7 +29,7 @@
   - 開発サーバーにはないので、`just dev` では「画面」が読み込めない表示になる。
 - **iPhone アプリの分**は `just licenses` (`frontend/scripts/generate-ios-licenses.ts`) が作成し、`frontend/static/third-party-licenses/ios.json` としてリポジトリに入れる。
   - Swift Package Manager の部品は、`Package.resolved` の固定したコミットのライセンスのファイルを、上流のリポジトリから取る (取ったリポジトリは `data/license-cache/` に置く)。ライセンスの種類は本文から見分ける。
-  - Capacitor のプラグインは、`CapApp-SPM/Package.swift` が指す node_modules の中のパッケージから取る。
+  - Capacitor の本体とプラグインは、`CapApp-SPM/Package.swift` が指す node_modules の中のパッケージから取る。
   - 依存を変えたら `just licenses` で作成し直してコミットする。`just ci` の `licenses-check` が、一覧の部品とバージョンが現在の依存と合っているかを見る (ネットを見ないので、作成し直しまではしない)。
 - どちらも、配ってよいライセンスの一覧 (`license-display.ts` の `ACCEPTED`) にないものが入ると、作成するのを止める。内容を確認してから一覧に追加する。
 - サーバーの部品は表示しないが、`licenses-check` が AGPL・SSPL (ネットワーク越しに使わせるだけで条件が掛かるもの) が入っていないかを見る (`frontend/scripts/check-server-licenses.ts`)。

@@ -4,7 +4,8 @@
 //
 // - Swift Package Manager で取る部品: `Package.resolved` の固定 (版とコミット) ごとに、上流のリポジトリから
 //   そのコミットのライセンスのファイルを取る。取ったリポジトリは `data/license-cache/` に置き、次からは使い回す。
-// - Capacitor のプラグイン: `CapApp-SPM/Package.swift` が node_modules の中を指しているもの。
+// - Capacitor の本体とプラグイン: `CapApp-SPM/Package.swift` が node_modules の中を指しているもの。
+//   本体は、`cap sync` が作る `symlinks/capacitor-ios` を通して指す。
 //   このリポジトリの `mobile/plugins/` はこのアプリのコードなので数えない。
 //
 // `--check` を付けると取りに行かず、書き出してある一覧の部品と版が、上の2つの今の版と合っているかだけを見る
@@ -70,11 +71,11 @@ function swiftPackages(): Source[] {
 	});
 }
 
-function capacitorPlugins(): Source[] {
+function capacitorPackages(): Source[] {
 	return (
 		localPackagePaths()
 			// Package.swift に書いてある `/` 区切りの形で見る。解決した後のパスは Windows では `\` 区切りになる。
-			.filter((path) => path.includes('/node_modules/'))
+			.filter((path) => path.includes('/node_modules/') || path === 'symlinks/capacitor-ios')
 			.map((path) => resolve(CAP_APP_SPM, path))
 			.map((dir) => {
 				const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
@@ -130,7 +131,7 @@ function detect(where: string, text: string): string {
 	return found.join(' AND ');
 }
 
-const sources = [...swiftPackages(), ...capacitorPlugins()];
+const sources = [...swiftPackages(), ...capacitorPackages()];
 
 if (process.argv.includes('--check')) {
 	const want = sources.map((s) => `${s.name}@${s.version}`).sort();

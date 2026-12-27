@@ -19,7 +19,7 @@ const PLAIN_VERSION = /^\d+(\.\d+){0,2}$/;
 
 const problems: string[] = [];
 
-// `cap update ios` は、自前のプラグインの Package.swift の capacitor-swift-pm の版も Capacitor に合わせて書き換える。
+// `cap update ios` は、自前のプラグインの Package.swift の Capacitor の参照も書き換える。
 const changed = execFileSync(
 	'git',
 	['status', '--porcelain', '--', CAP_APP_SPM, 'mobile/plugins/*/Package.swift'],
@@ -79,6 +79,8 @@ function normalizeUrl(url: string): string {
 function parseRequirement(text: string): { min: string; below: string } | undefined {
 	const version = text.match(/"([^"]+)"/)?.[1];
 	if (version === undefined || !PLAIN_VERSION.test(version)) return undefined;
+	const range = text.match(/^"([^"]+)"\s*\.\.<\s*"([^"]+)"$/);
+	if (range) return PLAIN_VERSION.test(range[2]) ? { min: range[1], below: range[2] } : undefined;
 	const exact = text.match(/^exact:\s*"([^"]+)"$/);
 	if (exact) return { min: exact[1], below: bump(exact[1], 2) };
 	const major = text.match(/^(?:from:\s*"([^"]+)"|\.upToNextMajor\(from:\s*"([^"]+)"\))$/);

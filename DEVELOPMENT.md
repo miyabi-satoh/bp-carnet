@@ -58,7 +58,7 @@ just dev-mail      # backend が送るメールを 127.0.0.1:1025 で受け、da
 
 ### モバイルアプリ (iPhone・iPad)
 
-Xcode と iOS のシミュレータのランタイム (`xcodebuild -downloadPlatform iOS`) が必要。
+Xcode 27 以降と iOS のシミュレータのランタイム (`xcodebuild -downloadPlatform iOS`) が必要。
 
 ```sh
 just app-sync       # frontend をビルドして mobile/ios へコピーする (呼び先は公開 URL)
@@ -764,7 +764,7 @@ just api-types-check # 上記2ファイルの再生成漏れを検査 (書き換
 just sqlx-prepare # sqlx::query! 系マクロのオフラインキャッシュ (.sqlx/) を再生成
 just licenses    # iPhone アプリの部品のライセンス表示を作成し直す (要ネット。→ docs/third-party-licenses.md)
 just licenses-check # ライセンス表示が現在の依存と合っているかと、サーバーの依存に AGPL などがないかを検査 (書き換えない)
-just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift は書き換える)
+just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift と symlinks は書き換える)
 just spec <dir>  # 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する (要: mo。原稿はリポジトリの外)
 just fmt         # コード整形 (cargo fmt + oxfmt)
 just lint        # Lint (fmt-check + clippy + eslint + 自前の検査)
