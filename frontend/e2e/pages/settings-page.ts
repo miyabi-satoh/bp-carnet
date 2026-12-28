@@ -26,16 +26,22 @@ export class SettingsPage {
 	 * 出る前に押すと、押している間にボタンが下へ動き、クリックが空振りする。
 	 */
 	async open(): Promise<void> {
-		const lateParts = ['/ocr/status', '/auth/providers'].map((apiPath) =>
+		// 前の画面が送った分の応答は数えない。
+		const responseHere = (apiPath: string) =>
 			this.page.waitForResponse(
-				// 前の画面が送った分の応答は数えない。
 				(res) =>
 					isApiResponse(res, 'GET', apiPath) && new URL(this.page.url()).pathname === '/settings'
-			)
-		);
+			);
+		const ocrStatus = responseHere('/ocr/status');
+		const providers = responseHere('/auth/providers');
 		await this.page.goto('/settings');
-		await Promise.all(lateParts.map(async (response) => (await response).finished()));
 		await expect(this.timeZone).toBeVisible();
+		// レイアウトも同じ問い合わせをするので、応答の順には頼らず、行が出たかで見る。
+		const res = await providers;
+		if (res.ok() && (await res.json()).contactUrl) {
+			await expect(this.aboutLink(ja.settings_contact_link)).toBeVisible();
+		}
+		await (await ocrStatus).finished();
 		// 応答を受け取ってから描かれるまで待つ。
 		await this.page.evaluate(
 			() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
