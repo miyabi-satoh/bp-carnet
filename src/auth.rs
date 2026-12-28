@@ -514,35 +514,35 @@ pub async fn authenticate(
     Ok(user)
 }
 
-/// レートリミッタが Map のキーとして追跡するユーザー名長の上限 (バイト数)。
-/// 制限が無いと、巨大な username を大量に送るだけでメモリを圧迫できてしまう。
-/// この長さで打ち切って集計するため、冒頭がこの長さと一致する別々の username は同じ試行回数
+/// レートリミッタが Map のキーとして追跡するキーの長さの上限 (バイト数)。
+/// 制限が無いと、巨大なキー (ユーザー名など) を大量に送るだけでメモリを圧迫できてしまう。
+/// この長さで打ち切って集計するため、冒頭がこの長さと一致する別々のキーは同じ試行回数
 /// として扱われるが、レートリミット用途では許容できるトレードオフとする。
-const MAX_TRACKED_USERNAME_LEN: usize = 256;
+const MAX_TRACKED_KEY_LEN: usize = 256;
 
-/// UTF-8 の文字境界を壊さずに `MAX_TRACKED_USERNAME_LEN` 以内に切り詰める。
-fn truncate_username(username: &str) -> &str {
-    if username.len() <= MAX_TRACKED_USERNAME_LEN {
-        return username;
+/// UTF-8 の文字境界を壊さずに `MAX_TRACKED_KEY_LEN` 以内に切り詰める。
+fn truncate_key(key: &str) -> &str {
+    if key.len() <= MAX_TRACKED_KEY_LEN {
+        return key;
     }
-    let mut end = MAX_TRACKED_USERNAME_LEN;
-    while !username.is_char_boundary(end) {
+    let mut end = MAX_TRACKED_KEY_LEN;
+    while !key.is_char_boundary(end) {
         end -= 1;
     }
-    &username[..end]
+    &key[..end]
 }
 
 /// レートリミッタのキーを作る。[`normalize_username`] を通すことで、`Kyoko` と `kyoko` が
 /// 別バケットに分かれて制限を回避できてしまうのを防ぐ (照合側は正規化済みのため、
 /// 大文字小文字を変えただけの試行も同じアカウントへの試行になる)。
-fn user_key(username: &str) -> Key {
-    Key::User(truncate_username(&normalize_username(username)).to_string())
+fn tracked_key(key: &str) -> Key {
+    Key::Tracked(truncate_key(&normalize_username(key)).to_string())
 }
 
 /// キー (ユーザー名・接続元など、呼び出し側が決める) 単位で試行回数を制限する、プロセス内 in-memory なレートリミッタ。
 /// Argon2 の検証コストはリクエストごとに発生するため、制限が無いとパスワード総当たりだけでなく
-/// CPU 枯渇 DoS の余地もある。ログインとパスワード変更で別々の実体を持たせ、片方への試行が
-/// もう片方を巻き込んで止めないようにする。
+/// CPU 枯渇 DoS の余地もある。用途 (ログイン・パスワードの変更・メールの申し込みなど) ごとに別々の実体を
+/// 持たせ、ある用途への試行がほかの用途を巻き込んで止めないようにする (実体は `AppState` が持つ)。
 ///
 /// キー単位の制限だけでは、攻撃者が毎回異なるキー (ユーザー名・接続元) で送ることで際限なく
 /// Argon2 を実行させられる上、Map のキーも無制限に増え続けてしまう。これを防ぐため、以下の3つを
@@ -568,7 +568,7 @@ fn user_key(username: &str) -> Key {
 pub struct AttemptRateLimiter {
     max_attempts: u32,
     global_max_attempts: u32,
-    max_tracked_names: usize,
+    max_tracked_keys: usize,
     window: Duration,
     attempts: Mutex<HashMap<Key, Vec<(u64, Instant)>>>,
     /// [`Self::try_acquire`] が発行する予約 ID の採番用カウンタ。
@@ -579,7 +579,8 @@ pub struct AttemptRateLimiter {
 enum Key {
     /// 呼び出し側のキーに依存しない、全体の試行回数を数えるためのキー。
     Global,
-    User(String),
+    /// 呼び出し側のキーごとの試行回数を数えるためのキー。
+    Tracked(String),
 }
 
 /// [`AttemptRateLimiter::try_acquire`] が返す、記録した試行1件の識別子。
@@ -673,7 +674,7 @@ impl AttemptRateLimiter {
         Self {
             max_attempts,
             global_max_attempts,
-            max_tracked_names: 10_000,
+            max_tracked_keys: 10_000,
             window,
             attempts: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(0),
@@ -689,7 +690,7 @@ impl AttemptRateLimiter {
     /// ロックされ得る)。
     pub fn try_acquire(&self, key: &str) -> Option<Reservation> {
         let now = Instant::now();
-        let user_key = user_key(key);
+        let tracked_key = tracked_key(key);
 
         // 別リクエストのロック中に panic した場合でも制限機能自体は継続させたいので、
         // poison した場合は中身を引き継いで使う。
@@ -710,18 +711,18 @@ impl AttemptRateLimiter {
 
         // 追跡中の distinct なキーの数が上限に達しており、かつこのキーが未追跡なら、
         // Map をこれ以上増やさないため拒否する (直前で必ず作られる Key::Global の分を1件除いて数える)。
-        let tracked_user_count = attempts.len().saturating_sub(1);
-        if !attempts.contains_key(&user_key) && tracked_user_count >= self.max_tracked_names {
+        let tracked_key_count = attempts.len().saturating_sub(1);
+        if !attempts.contains_key(&tracked_key) && tracked_key_count >= self.max_tracked_keys {
             return None;
         }
 
-        if attempts.entry(user_key.clone()).or_default().len() as u32 >= self.max_attempts {
+        if attempts.entry(tracked_key.clone()).or_default().len() as u32 >= self.max_attempts {
             return None;
         }
 
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         attempts.entry(Key::Global).or_default().push((id, now));
-        attempts.entry(user_key).or_default().push((id, now));
+        attempts.entry(tracked_key).or_default().push((id, now));
         Some(Reservation(id))
     }
 
@@ -732,10 +733,10 @@ impl AttemptRateLimiter {
     /// 予約 ID で一致する要素だけを取り除くため、並行リクエストが同時に走っていても
     /// 他のリクエストの記録を誤って取り消すことはない。
     pub fn release(&self, key: &str, reservation: Reservation) {
-        let user_key = user_key(key);
+        let tracked_key = tracked_key(key);
         let mut attempts = self.attempts.lock().unwrap_or_else(|e| e.into_inner());
 
-        for key in [Key::Global, user_key] {
+        for key in [Key::Global, tracked_key] {
             if let Some(v) = attempts.get_mut(&key) {
                 v.retain(|(id, _)| *id != reservation.0);
                 if v.is_empty() {
@@ -1278,9 +1279,9 @@ mod rate_limiter_tests {
     }
 
     #[test]
-    fn does_not_track_more_than_max_names() {
+    fn does_not_track_more_than_max_keys() {
         let limiter = AttemptRateLimiter {
-            max_tracked_names: 2,
+            max_tracked_keys: 2,
             ..AttemptRateLimiter::new(100, 100, Duration::from_secs(60))
         };
 
@@ -1293,10 +1294,10 @@ mod rate_limiter_tests {
     }
 
     #[test]
-    fn truncates_long_usernames_on_char_boundary() {
+    fn truncates_long_keys_on_char_boundary() {
         let long = "あ".repeat(200); // 600 バイト
-        let truncated = truncate_username(&long);
-        assert!(truncated.len() <= MAX_TRACKED_USERNAME_LEN);
+        let truncated = truncate_key(&long);
+        assert!(truncated.len() <= MAX_TRACKED_KEY_LEN);
         assert!(truncated.chars().all(|c| c == 'あ'));
     }
 

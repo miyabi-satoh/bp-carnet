@@ -89,7 +89,8 @@ mod tests {
 
         assert!(done);
         let row = sqlx::query!(
-            r#"SELECT password_hash, password_usable, session_generation AS "session_generation!: i64"
+            r#"SELECT password_hash, password_usable AS "password_usable!: bool",
+                      session_generation AS "session_generation!: i64"
                FROM users WHERE id = ?"#,
             user_id
         )
@@ -102,7 +103,7 @@ mod tests {
                 row.password_usable,
                 row.session_generation
             ),
-            ("new-hash", 1, 1)
+            ("new-hash", true, 1)
         );
     }
 }

@@ -9,7 +9,7 @@ use super::*;
 const KEY: &str = "test-admin-totp-key";
 
 async fn app_with_admin_code(pool: SqlitePool) -> (Router, Arc<Mutex<Vec<SentMail>>>) {
-    let (mailer, sent) = Mailer::recording("http://localhost:3010");
+    let (mailer, sent) = Mailer::recording(PUBLIC_URL);
     let mut config = test_config();
     config.alerts.to = "ops@example.com".to_string();
     let services = Services {

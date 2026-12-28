@@ -10,7 +10,7 @@ export function exportXml(body: string): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE HealthData [\n<!ELEMENT HealthData (ExportDate,Me,(Record|Correlation)*)>\n]>\n<HealthData locale="ja_JP">\n <ExportDate value="2026-10-11 10:00:00 +0900"/>\n${body}</HealthData>\n`;
 }
 
-export type ZipFile = { name: string; content: string; stored?: boolean };
+type ZipFile = { name: string; content: string; stored?: boolean };
 
 /** テスト用の最小の zip (ローカルヘッダー・セントラルディレクトリ・EOCD)。 */
 export function zip(files: ZipFile[]): Uint8Array<ArrayBuffer> {

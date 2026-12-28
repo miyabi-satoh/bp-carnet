@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n             SELECT 1 FROM stripe_webhook_events\n             WHERE checkout_session_id = ? AND status = 'processed'\n               AND event_type IN ('charge.refunded', 'charge.dispute.created')\n           ) AS \"revoked!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "revoked!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f90403770e46baad9cf8afa88e622f6fa51757b0b5f0d5f768c6c7e49ef1b253"
+}

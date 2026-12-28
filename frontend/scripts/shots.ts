@@ -189,7 +189,7 @@ function daysAgo(offset: number): string {
 	return addDays(todayIn('Asia/Tokyo'), -offset);
 }
 
-/** 手帳の見本。seed の記録 (今週) と重ならない過去の日付にする。2日目は時刻を書いていない
+/** 手帳の見本。seed の記録 (先週) と重ならない過去の日付にする。2日目は時刻を書いていない
  * (一覧では「朝」「夜」と出る)。最後の行は読み取りの自信が低い (「要確認」)。 */
 function notebookSample() {
 	const day1 = daysAgo(41);
@@ -203,7 +203,7 @@ function notebookSample() {
 	return { rows, result: notebookResult(rows) };
 }
 
-/** CSV取り込みの見本。既存の記録と重ならない日付 (seed の記録は常に「今週」) にし、1行だけ数値でない収縮期を混ぜてエラー行にする。 */
+/** CSV取り込みの見本。既存の記録と重ならない日付 (seed の記録は常に「先週」) にし、1行だけ数値でない収縮期を混ぜてエラー行にする。 */
 const SAMPLE_IMPORT_CSV = [
 	'measuredAt,systolic,diastolic,pulse,memo',
 	'2020-06-10T07:00,120,80,70,起床後',

@@ -18,7 +18,7 @@ const RETENTION_YEARS_MODIFIER: &str = "-8 years";
 
 /// 残りのある購入の枠1件。
 pub struct Grant {
-    /// 購入日時 (UTC、`now_sql` と同じ書式)。
+    /// 購入日時 (UTC、`local_time::now_sql` と同じ書式)。
     pub purchased_at: String,
     pub granted_milli_yen: i64,
     pub remaining_milli_yen: i64,
@@ -254,7 +254,7 @@ pub async fn purge_usage_records(pool: &SqlitePool) -> Result<u64, sqlx::Error> 
 }
 
 /// 購入の枠から購入の順に減らし、減らした分を購入ごとに `ocr_usage_records` に残す。減らした合計を返す。
-/// `used_at` は読み取りの時刻 (`now_sql` の書式)。同じ読み取りの無料の分 (`record_free_use`) とそろえる。
+/// `used_at` は読み取りの時刻 (`local_time::now_sql` の書式)。同じ読み取りの無料の分 (`record_free_use`) とそろえる。
 pub async fn consume(
     tx: &mut Transaction<'_, Sqlite>,
     user_id: i64,
@@ -361,14 +361,13 @@ pub async fn grant_exists(
     checkout_session_id: &str,
 ) -> Result<bool, AppError> {
     let exists = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "value!: i64"
-           FROM ocr_quota_grants WHERE user_id = ? AND stripe_checkout_session_id = ?"#,
+        r#"SELECT EXISTS (SELECT 1 FROM ocr_quota_grants WHERE user_id = ? AND stripe_checkout_session_id = ?) AS "exists!: bool""#,
         user_id,
         checkout_session_id
     )
     .fetch_one(pool)
     .await?;
-    Ok(exists > 0)
+    Ok(exists)
 }
 
 #[cfg(test)]

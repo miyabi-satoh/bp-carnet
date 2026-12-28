@@ -3,6 +3,9 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
+use serde::Deserialize;
+use utoipa::ToSchema;
+
 use crate::auth::{self, AttemptRateLimiter, Reservation};
 use crate::email_token::{self, Purpose};
 use crate::error::AppError;
@@ -139,7 +142,7 @@ pub async fn consume_for_new_password(
 }
 
 /// リンクの先を開いたときに、リンクがまだ使えるかを尋ねる要求。
-#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckLinkRequest {
     /// メールのリンクに載っていたトークン。

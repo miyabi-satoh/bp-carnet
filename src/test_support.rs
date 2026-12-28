@@ -70,6 +70,14 @@ async fn create(pool: &SqlitePool, username: &str, password: NewPassword<'_>) ->
         .expect("テストユーザーを作成できるはず")
 }
 
+/// ユーザーの数 (未確認のアカウントも含む)。
+pub(crate) async fn count_users(pool: &SqlitePool) -> i64 {
+    sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!: i64" FROM users"#)
+        .fetch_one(pool)
+        .await
+        .expect("ユーザーを数えられるはず")
+}
+
 /// テストで使う、買い足し1回で付ける量 (1/1000円)。売値で割り切れる値にして、売値に直した額を読みやすくする。
 pub(crate) const TEST_TOPUP_GRANT_MILLI_YEN: i64 = 60_000;
 

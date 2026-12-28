@@ -84,7 +84,8 @@ fn serve_index(
         return serve(INDEX_HTML, file, analytics);
     };
     let tags = seo::head_tags(public_url, request_path);
-    // CSP のハッシュは差し込む前の index.html から求めるので、差し込むタグにスクリプトがあると止められる。
+    // CSP のハッシュは、差し込むタグに紛れ込んだスクリプトまで許さないよう、差し込む前の index.html から求める。
+    // そのため、差し込むタグにスクリプトがあると止められる。
     debug_assert!(!tags.contains("<script"), "差し込むタグにスクリプトがある");
     let body = seo::inject(html, &tags);
     let mut response = (
@@ -94,7 +95,6 @@ fn serve_index(
         ],
         [(
             header::CONTENT_SECURITY_POLICY,
-            // 差し込む前の index.html から求める。差し込むタグに紛れ込んだスクリプトまで許さないため。
             security_headers::page_csp(Some(html), analytics),
         )],
         body,

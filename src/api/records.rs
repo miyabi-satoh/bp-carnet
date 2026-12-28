@@ -885,7 +885,8 @@ pub async fn summarize(
 ) -> Result<RecordsSummaryResponse, AppError> {
     let (start, end) = parse_date_range(classifier.timezone(), query)?;
 
-    let rows = sqlx::query!(
+    let records = sqlx::query_as!(
+        stats::RecordPoint,
         r#"
         SELECT
             measured_at AS "measured_at!: String",
@@ -904,15 +905,6 @@ pub async fn summarize(
     )
     .fetch_all(&state.pool)
     .await?;
-
-    let records: Vec<stats::RecordPoint> = rows
-        .into_iter()
-        .map(|row| stats::RecordPoint {
-            measured_at: row.measured_at,
-            systolic: row.systolic,
-            diastolic: row.diastolic,
-        })
-        .collect();
 
     let summary = stats::summarize(&records, classifier);
 

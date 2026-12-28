@@ -5,9 +5,12 @@ import { DialogResult } from './dialog-result';
 /** 本人によるアカウントの削除 (delete-account-dialog.svelte)。 */
 export class DeleteAccountDialog {
 	readonly root: Locator;
+	/** 予約できたときの結果。同じダイアログの内容が差し替わり、名前も変わる。 */
+	readonly scheduled: DialogResult;
 
-	constructor(private readonly page: Page) {
+	constructor(page: Page) {
 		this.root = page.getByRole('dialog', { name: ja.delete_account_dialog_title });
+		this.scheduled = new DialogResult(page, ja.delete_account_dialog_scheduled_title);
 	}
 
 	get confirmation(): Locator {
@@ -21,10 +24,5 @@ export class DeleteAccountDialog {
 			name: ja.delete_account_dialog_submit_button,
 			exact: true
 		});
-	}
-
-	/** 予約できたときの結果。同じダイアログの中身が差し替わり、名前も変わる。 */
-	get scheduledResult(): DialogResult {
-		return new DialogResult(this.page, ja.delete_account_dialog_scheduled_title);
 	}
 }

@@ -24,6 +24,11 @@ export class ImportPreview {
 		return this.page.getByText(ja.import_preview_deletion_warning);
 	}
 
+	/** 行の状態の表示 (`ja.import_preview_status_added` など)。その状態の行の数だけある。 */
+	status(label: string): Locator {
+		return this.page.getByText(label, { exact: true });
+	}
+
 	/** `text` を含む行。 */
 	row(text: string): Locator {
 		return this.page.getByRole('listitem').filter({ hasText: text });
