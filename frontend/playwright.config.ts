@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { ADMIN_STORAGE_STATE } from './e2e/auth';
 import { KEEP_DATA } from './e2e/kept-data';
 import { HELP_SHOTS_ENABLED } from './e2e/help-shots';
+import { isStaging } from './e2e/purge-staging-users';
 
 // e2eはSvelteKitのSPAビルド単体ではなく、backend(/api/v1)込みのbp-carnetに対して行う。
 // backendの起動方法は複数ある(release exe・`just dev-backend`・`just e2e-local`の一時起動・
@@ -94,9 +95,12 @@ export default defineConfig({
 	// `@ocr` タグを付けて普段の実行から外す。`E2E_OCR=1` のときだけ流す。
 	grepInvert: process.env.E2E_OCR === '1' ? undefined : /@ocr/,
 	// テストが作ったものを残すとき (`E2E_KEEP_DATA=1`、→ e2e/kept-data.ts) だけ、始めに前回の控えを消し、終わりに一覧を出す。
-	...(KEEP_DATA
-		? { globalSetup: './e2e/kept-data-reset.ts', globalTeardown: './e2e/kept-data-report.ts' }
-		: {}),
+	globalSetup: KEEP_DATA ? ['./e2e/kept-data-reset.ts'] : [],
+	// 検証用に当てたときだけ、終わりに使い捨てユーザーを DB から消す (→ e2e/purge-staging-users.ts)。
+	globalTeardown: [
+		...(KEEP_DATA ? ['./e2e/kept-data-report.ts'] : []),
+		...(isStaging(baseURL) ? ['./e2e/purge-staging-users.ts'] : [])
+	],
 	// 管理者ログインをテストごとにUI操作からやり直さない
 	// (公式ベストプラクティス、認証状態の使い回し: https://playwright.dev/docs/auth)。
 	// setupプロジェクトが一度だけログインしてstorageStateを保存し、e2eプロジェクトはそれを使い回す
