@@ -1,7 +1,7 @@
 // iPhone アプリの Swift のパッケージの置き場と、固定した版の読み方 (check-ios-packages.ts・generate-ios-licenses.ts)。
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { REPO_ROOT } from './repo-paths.ts';
+import { join, resolve } from 'node:path';
+import { FRONTEND_DIR, REPO_ROOT } from './repo-paths.ts';
 
 export const CAP_APP_SPM = join(REPO_ROOT, 'mobile/ios/App/CapApp-SPM');
 const RESOLVED = join(
@@ -29,4 +29,17 @@ export function readPins(): Pin[] {
 export function localPackagePaths(): string[] {
 	const manifest = readFileSync(join(CAP_APP_SPM, 'Package.swift'), 'utf8');
 	return [...manifest.matchAll(LOCAL_PACKAGE_RE)].map((match) => match[1]);
+}
+
+/** `cap sync` が Capacitor の本体を指すのに使う、`node_modules` へのシンボリックリンク。 */
+export const CAPACITOR_LINK = 'symlinks/capacitor-ios';
+
+/**
+ * `localPackagePaths` のパスが指すフォルダー。Capacitor の本体はリンクをたどらず、`node_modules` を直接指す。
+ * シンボリックリンクを作れない設定の Windows では、リンクがただのテキストファイルとして取り出されるため。
+ */
+export function localPackageDir(path: string): string {
+	return path === CAPACITOR_LINK
+		? join(FRONTEND_DIR, 'node_modules/@capacitor/ios')
+		: resolve(CAP_APP_SPM, path);
 }

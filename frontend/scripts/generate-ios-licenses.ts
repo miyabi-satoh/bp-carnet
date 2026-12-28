@@ -5,7 +5,7 @@
 // - Swift Package Manager で取る部品: `Package.resolved` の固定 (版とコミット) ごとに、上流のリポジトリから
 //   そのコミットのライセンスのファイルを取る。取ったリポジトリは `data/license-cache/` に置き、次からは使い回す。
 // - Capacitor の本体とプラグイン: `CapApp-SPM/Package.swift` が node_modules の中を指しているもの。
-//   本体は、`cap sync` が作る `symlinks/capacitor-ios` を通して指す。
+//   本体は、`cap sync` が作るリンクを通して指す (読むときはたどらない。→ ios-packages.ts の `localPackageDir`)。
 //   このリポジトリの `mobile/plugins/` はこのアプリのコードなので数えない。
 //
 // `--check` を付けると取りに行かず、書き出してある一覧の部品と版が、上の2つの今の版と合っているかだけを見る
@@ -13,7 +13,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
 	buildLicenseDisplay,
 	isAccepted,
@@ -26,7 +26,13 @@ import {
 	type LicenseDisplay
 } from './license-display.ts';
 import { dataDir, FRONTEND_DIR } from './repo-paths.ts';
-import { CAP_APP_SPM, localPackagePaths, readPins, type Pin } from './ios-packages.ts';
+import {
+	CAPACITOR_LINK,
+	localPackageDir,
+	localPackagePaths,
+	readPins,
+	type Pin
+} from './ios-packages.ts';
 
 const OUTPUT = join(FRONTEND_DIR, 'static/third-party-licenses/ios.json');
 const CACHE = join(dataDir(), 'license-cache');
@@ -75,8 +81,8 @@ function capacitorPackages(): Source[] {
 	return (
 		localPackagePaths()
 			// Package.swift に書いてある `/` 区切りの形で見る。解決した後のパスは Windows では `\` 区切りになる。
-			.filter((path) => path.includes('/node_modules/') || path === 'symlinks/capacitor-ios')
-			.map((path) => resolve(CAP_APP_SPM, path))
+			.filter((path) => path.includes('/node_modules/') || path === CAPACITOR_LINK)
+			.map(localPackageDir)
 			.map((dir) => {
 				const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 				return {

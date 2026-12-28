@@ -7,9 +7,9 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { REPO_ROOT } from './repo-paths.ts';
-import { CAP_APP_SPM, localPackagePaths, readPins } from './ios-packages.ts';
+import { CAP_APP_SPM, localPackageDir, localPackagePaths, readPins } from './ios-packages.ts';
 
 const RESOLVE_HINT =
 	'mac で xcodebuild -resolvePackageDependencies -project mobile/ios/App/App.xcodeproj -scheme App を流し、Package.resolved をコミットする';
@@ -35,7 +35,7 @@ const pins = new Map(
 	readPins().map((pin) => [normalizeUrl(pin.location), pin.state.version] as const)
 );
 
-const manifests = [CAP_APP_SPM, ...localPackagePaths().map((path) => resolve(CAP_APP_SPM, path))];
+const manifests = [CAP_APP_SPM, ...localPackagePaths().map(localPackageDir)];
 for (const dir of manifests) {
 	const manifest = readFileSync(join(dir, 'Package.swift'), 'utf8');
 	const file = `${dir.slice(REPO_ROOT.length + 1)}/Package.swift`;

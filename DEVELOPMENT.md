@@ -773,4 +773,6 @@ just ci          # fmt-check → lint → 型検査 → api-types-check → lice
 just clean       # ビルド成果物を削除
 ```
 
+Windows で `just ios-packages-check` (`just ci` にも入っている) を実行するには、シンボリックリンクを作れる設定が要る。`cap update ios` が `mobile/ios/App/CapApp-SPM/symlinks/capacitor-ios` を作り直すため。Windows の開発者モードを有効にし、`git config core.symlinks true` にしてから、リンクを取り出し直す (`git checkout -- mobile/ios/App/CapApp-SPM/symlinks`)。
+
 コマンド一覧は `just --list` でも確認できる。
