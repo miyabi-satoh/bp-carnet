@@ -79,11 +79,11 @@ describe('購入結果ページ', () => {
 				.mockResolvedValueOnce({ ok: true, data: { status: 'succeeded' } });
 			const screen = await render(ResultPage);
 
-			await vi.waitFor(() => expect(fetchOcrTopupResult).toHaveBeenCalledTimes(1));
+			await expect.poll(() => fetchOcrTopupResult).toHaveBeenCalledTimes(1);
 			await expect.element(screen.getByText(m.topup_result_processing_title())).toBeVisible();
 
 			await vi.advanceTimersByTimeAsync(2000);
-			await vi.waitFor(() => expect(fetchOcrTopupResult).toHaveBeenCalledTimes(2));
+			await expect.poll(() => fetchOcrTopupResult).toHaveBeenCalledTimes(2);
 			await expect.element(screen.getByText(m.topup_result_succeeded_title())).toBeVisible();
 		} finally {
 			vi.useRealTimers();
@@ -99,11 +99,11 @@ describe('購入結果ページ', () => {
 			});
 			const screen = await render(ResultPage);
 
-			await vi.waitFor(() => expect(fetchOcrTopupResult).toHaveBeenCalledTimes(1));
+			await expect.poll(() => fetchOcrTopupResult).toHaveBeenCalledTimes(1);
 			for (let i = 0; i < 14; i++) {
 				await vi.advanceTimersByTimeAsync(2000);
 			}
-			await vi.waitFor(() => expect(fetchOcrTopupResult).toHaveBeenCalledTimes(15));
+			await expect.poll(() => fetchOcrTopupResult).toHaveBeenCalledTimes(15);
 
 			await expect.element(screen.getByText(m.topup_result_timed_out_description())).toBeVisible();
 			await expect

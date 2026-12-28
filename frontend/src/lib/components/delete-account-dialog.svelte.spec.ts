@@ -35,7 +35,7 @@ describe('DeleteAccountDialog', () => {
 		const dialog = page.getByRole('dialog').element();
 
 		await page.getByRole('button', { name: m.delete_account_dialog_submit_button() }).click();
-		await vi.waitFor(() => expect(scheduleAccountDeletion).toHaveBeenCalledTimes(1));
+		await expect.poll(() => scheduleAccountDeletion).toHaveBeenCalledTimes(1);
 
 		await expect
 			.element(page.getByRole('button', { name: m.common_cancel_button() }))

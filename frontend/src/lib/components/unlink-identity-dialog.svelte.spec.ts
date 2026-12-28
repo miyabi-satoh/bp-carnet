@@ -42,8 +42,8 @@ describe('UnlinkIdentityDialog', () => {
 
 		await page.getByRole('button', { name: m.unlink_identity_dialog_submit_button() }).click();
 
-		await vi.waitFor(() => expect(unlinkIdentity).toHaveBeenCalledWith('line'));
-		await vi.waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
+		await expect.poll(() => unlinkIdentity).toHaveBeenCalledWith('line');
+		await expect.poll(() => refreshAll).toHaveBeenCalledTimes(1);
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
 
@@ -89,7 +89,7 @@ describe('UnlinkIdentityDialog', () => {
 		await openTarget('google');
 
 		await page.getByRole('button', { name: m.unlink_identity_dialog_submit_button() }).click();
-		await vi.waitFor(() => expect(unlinkIdentity).toHaveBeenCalledTimes(1));
+		await expect.poll(() => unlinkIdentity).toHaveBeenCalledTimes(1);
 
 		await expect
 			.element(page.getByRole('button', { name: m.common_cancel_button() }))

@@ -46,8 +46,8 @@ describe('サインアップの仕上げ', () => {
 		const screen = await render(TooltipHost, { component: VerifyEmailPage });
 		await submitPassword(screen);
 
-		await vi.waitFor(() => expect(completeSignup).toHaveBeenCalledWith('signup-token', '12345678'));
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/', { replace: true }));
+		await expect.poll(() => completeSignup).toHaveBeenCalledWith('signup-token', '12345678');
+		await expect.poll(() => goto).toHaveBeenCalledWith('/', { replace: true });
 	});
 
 	it('アプリから申し込んだリンク (app=1) では、ホームへ進まずアプリに戻るよう案内する', async () => {

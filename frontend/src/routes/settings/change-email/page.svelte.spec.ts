@@ -37,9 +37,7 @@ describe('メールアドレスの変更の申し込み', () => {
 		await screen.getByLabelText(requiredLabel(m.common_current_password_label())).fill('password');
 		await screen.getByRole('button', { name: m.settings_change_email_submit_button() }).click();
 
-		await vi.waitFor(() =>
-			expect(requestEmailChange).toHaveBeenCalledWith('new@example.com', 'password')
-		);
+		await expect.poll(() => requestEmailChange).toHaveBeenCalledWith('new@example.com', 'password');
 		await expect.element(screen.getByText(m.settings_change_email_sent_title())).toBeVisible();
 		await expect.element(screen.getByText('new@example.com')).toBeVisible();
 
@@ -64,8 +62,6 @@ describe('メールアドレスの変更の申し込み', () => {
 			.fill('new@example.com');
 		await screen.getByRole('button', { name: m.settings_change_email_submit_button() }).click();
 
-		await vi.waitFor(() =>
-			expect(requestEmailChange).toHaveBeenCalledWith('new@example.com', null)
-		);
+		await expect.poll(() => requestEmailChange).toHaveBeenCalledWith('new@example.com', null);
 	});
 });

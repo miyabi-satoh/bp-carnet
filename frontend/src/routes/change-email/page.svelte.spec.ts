@@ -37,7 +37,7 @@ describe('メールアドレスの変更の確定', () => {
 
 		await screen.getByRole('button', { name: m.change_email_submit_button() }).click();
 
-		await vi.waitFor(() => expect(completeEmailChange).toHaveBeenCalledWith('change-token'));
+		await expect.poll(() => completeEmailChange).toHaveBeenCalledWith('change-token');
 		await expect.element(screen.getByText(m.change_email_done_title())).toBeVisible();
 		await expect.element(screen.getByText(m.change_email_done_description())).toBeVisible();
 	});

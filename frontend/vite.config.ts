@@ -143,7 +143,9 @@ export default defineConfig({
 		}
 	},
 	test: {
-		expect: { requireAssertions: true },
+		// ADR: expect.poll の待ちの既定 (1秒) では、混んだ機械で待っている間にページが数秒止まると、時々落ちる。
+		// 画面のテストで `vi.waitFor` を使わないのは、同じ1秒の既定を設定で変えられないため。
+		expect: { requireAssertions: true, poll: { timeout: 10_000 } },
 		// 落ちたテストを2回まで流し直す (Playwright のひな形が CI で使う回数)。機械が詰まって時々落ちるテストで、CI や手元の検査が止まらないようにする。
 		// 流し直して通ったテストは flakyAnnotations が最後に警告で出し、埋もれずに直す相手として見える
 		retry: 2,
@@ -156,6 +158,9 @@ export default defineConfig({
 				extends: './vite.config.ts',
 				test: {
 					name: 'client',
+					// expect.poll の10秒より十分に長くする。テストのほうが先に切れると、何を待っていたかの記録が出ない。
+					// クリックなどの操作と expect.element は、テストの残り時間まで待つ (provider の actionTimeout を書くと、そこまで縮む)。
+					testTimeout: 30_000,
 					browser: {
 						enabled: true,
 						provider: playwright(),

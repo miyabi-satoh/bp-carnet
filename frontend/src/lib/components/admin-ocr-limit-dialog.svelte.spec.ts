@@ -57,13 +57,13 @@ describe('AdminOcrLimitDialog', () => {
 		await yen.fill('200');
 		const dialog = page.getByRole('dialog').element();
 		await page.getByRole('button', { name: m.admin_users_ocr_limit_submit_button() }).click();
-		await vi.waitFor(() => expect(setUserOcrLimit).toHaveBeenCalledWith(USER.id, 200));
-		await vi.waitFor(() => expect(closeIcon().disabled).toBe(true));
+		await expect.poll(() => setUserOcrLimit).toHaveBeenCalledWith(USER.id, 200);
+		await expect.poll(() => closeIcon().disabled).toBe(true);
 		expect(page.getByRole('dialog').element()).toBe(dialog);
 		await userEvent.keyboard('{Escape}');
 		await expect.element(page.getByRole('dialog')).toBeInTheDocument();
 		finish({ ok: true });
-		await vi.waitFor(() => expect(onsaved).toHaveBeenCalledTimes(1));
+		await expect.poll(() => onsaved).toHaveBeenCalledTimes(1);
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 
 		await screen.getByRole('button', { name: 'open' }).click();
@@ -86,7 +86,7 @@ describe('AdminOcrLimitDialog', () => {
 		await mode.selectOptions('custom');
 		await page.getByLabelText(requiredLabel(m.admin_users_ocr_budget_label())).fill('200');
 		await page.getByRole('button', { name: m.admin_users_ocr_limit_submit_button() }).click();
-		await vi.waitFor(() => expect(setUserOcrLimit).toHaveBeenCalledWith(USER.id, 200));
+		await expect.poll(() => setUserOcrLimit).toHaveBeenCalledWith(USER.id, 200);
 	});
 
 	it('累計の金額が値域外なら送らずにエラーを出す', async () => {

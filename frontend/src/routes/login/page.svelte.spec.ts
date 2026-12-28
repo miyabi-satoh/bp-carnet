@@ -74,9 +74,9 @@ describe('ユーザーIDの入力欄', () => {
 		await screen.getByLabelText(m.common_password_label(), { exact: true }).fill('1234');
 		await screen.getByRole('button', { name: m.login_submit_button() }).click();
 
-		await vi.waitFor(() => expect(login).toHaveBeenCalledWith('sakura', '1234'));
+		await expect.poll(() => login).toHaveBeenCalledWith('sakura', '1234');
 		// ログイン画面は履歴に残さない。
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/', { replace: true }));
+		await expect.poll(() => goto).toHaveBeenCalledWith('/', { replace: true });
 	});
 });
 
