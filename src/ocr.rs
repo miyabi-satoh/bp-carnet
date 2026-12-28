@@ -290,16 +290,6 @@ impl From<reqwest::Error> for OcrError {
     }
 }
 
-impl From<upstream::Error> for OcrError {
-    fn from(err: upstream::Error) -> Self {
-        match err {
-            upstream::Error::Request(err) => Self::from(err),
-            upstream::Error::UpstreamStatus(status) => Self::UpstreamStatus(status),
-            upstream::Error::ParseResponse => Self::ParseResponse { usage: None },
-        }
-    }
-}
-
 /// クライアントに返す OCR 結果。
 ///
 /// - `monitor_bp`: 血圧計液晶の単発読み取り。読み取った値を `reading` に入れる (値域外など、記録に使えない値なら `reading` は無い)
@@ -512,7 +502,7 @@ struct GeminiContent {
 pub(crate) struct GeminiPart {
     #[serde(skip_serializing_if = "Option::is_none")]
     text: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none", rename = "inline_data")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     inline_data: Option<GeminiInlineData>,
 }
 
@@ -538,7 +528,6 @@ impl GeminiPart {
 
 #[derive(Debug, Serialize)]
 struct GeminiInlineData {
-    #[serde(rename = "mime_type")]
     mime_type: String,
     data: String,
 }
@@ -706,7 +695,7 @@ fn reading_passes_validation(r: &OcrReading) -> bool {
 struct OcrPayload {
     #[serde(default)]
     kind: String,
-    #[serde(default, rename = "rawDisplay")]
+    #[serde(default)]
     raw_display: Option<String>,
     #[serde(default)]
     reading: Option<OcrReading>,

@@ -277,8 +277,7 @@ impl Server {
                 .clone()
                 .continuously_delete_expired(tokio::time::Duration::from_secs(60)),
         );
-        // 猶予期間を過ぎたアカウントの物理削除 (docs/authentication.md)。
-        // 放置アカウントの予告と削除予約 (docs/authentication.md)、失効したアプリのトークンの掃除 (docs/mobile-app.md) も同じ周期で回す。
+        // 期限を過ぎたアカウント・記録の定期の掃除。対象は `account::purge_expired_periodically` の doc コメント。
         let purge_task = tokio::task::spawn(bp_carnet::account::purge_expired_periodically(
             pool,
             line_login,

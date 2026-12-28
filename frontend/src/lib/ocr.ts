@@ -4,7 +4,7 @@ import {
 	type ApiFailure,
 	type ApiResult,
 	ensureOkRequest,
-	errorCode,
+	type ErrorCode,
 	GENERIC_ERROR_MESSAGE,
 	unwrap,
 	unwrapRequest
@@ -130,11 +130,11 @@ export async function extractFromPhoto(
 	}
 	const result = unwrap(response);
 	if (result.ok) return result;
-	return { ...result, blocked: blocksReading(response.error) };
+	return { ...result, blocked: blocksReading(result.code) };
 }
 
-function blocksReading(body: unknown): boolean {
-	switch (errorCode(body)) {
+function blocksReading(code: ErrorCode | undefined): boolean {
+	switch (code) {
 		case 'ocr_budget_exhausted':
 		case 'ocr_disabled':
 			return true;

@@ -151,7 +151,7 @@
 	"common_close_button": "閉じる",
 	"common_app_store_link": "App Store のページ",
 	"common_logout_button": "ログアウト...",
-	"common_logout_error_title": "ログアウトできませんでした",
+	"logout_dialog_error_title": "ログアウトできませんでした",
 	"logout_dialog_title": "ログアウトしますか？",
 	"logout_dialog_confirm_button": "ログアウト",
 	"common_back_button": "戻る",

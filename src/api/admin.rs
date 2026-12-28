@@ -291,13 +291,15 @@ async fn ensure_an_admin_remains(
     conn: &mut SqliteConnection,
     error: AppError,
 ) -> Result<(), AppError> {
-    let remaining = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "count!: i64" FROM users
-           WHERE role = 'admin' AND frozen = 0 AND deletion_scheduled_at IS NULL"#
+    let remains = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+             SELECT 1 FROM users
+             WHERE role = 'admin' AND frozen = 0 AND deletion_scheduled_at IS NULL
+           ) AS "remains!: bool""#
     )
     .fetch_one(&mut *conn)
     .await?;
-    if remaining == 0 {
+    if !remains {
         return Err(error);
     }
     Ok(())
@@ -504,10 +506,7 @@ async fn schedule_user_deletion(
         newly_scheduled = scheduled.newly_scheduled,
         "ユーザーの削除を予約しました"
     );
-    Ok(Json(DeletionResponse {
-        deletion_scheduled_at: scheduled.scheduled_at,
-        grace_days: account::DELETION_GRACE_DAYS,
-    }))
+    Ok(Json(scheduled.into()))
 }
 
 /// 管理者が起点の削除予約を取り消す (docs/authentication.md)。

@@ -1,10 +1,10 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT COUNT(*) AS \"count!: i64\" FROM oauth_identities WHERE user_id = ? AND provider = ?",
+  "query": "SELECT EXISTS (SELECT 1 FROM ocr_quota_grants WHERE user_id = ? AND stripe_checkout_session_id = ?) AS \"exists!: bool\"",
   "describe": {
     "columns": [
       {
-        "name": "count!: i64",
+        "name": "exists!: bool",
         "ordinal": 0,
         "type_info": "Integer",
         "origin": "Expression"
@@ -17,5 +17,5 @@
       false
     ]
   },
-  "hash": "21d9b6c02d0c8aa19299ec937f5347df2fc7c6332ab86adaeb76c2c3a19668cd"
+  "hash": "585915081b333c18ab92279ea047f611c63ae4fe1e8da440ad8f06758a02d932"
 }

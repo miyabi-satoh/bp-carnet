@@ -16,6 +16,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::config::non_empty_env;
 use crate::external_login::{ProviderError, RevokeError};
+use crate::jwt;
 use crate::token_cipher::TokenCipher;
 use crate::upstream::{http_client, parse_success, success_body};
 
@@ -117,7 +118,6 @@ impl std::fmt::Debug for AppleLoginClient {
 /// `state` の Cookie を届けるには `SameSite=None` (Secure が必須) が要る (→ `oauth_cookie`)。
 /// どちらかを満たさない構成ではウェブのログインを無効にする (有効にしても必ず失敗するため)。
 fn web_redirect_uri(base_url: &str, secure_cookie: bool) -> Option<String> {
-    let base_url = base_url.trim_end_matches('/');
     (secure_cookie && base_url.starts_with("https://"))
         .then(|| format!("{base_url}{CALLBACK_PATH}"))
 }
@@ -129,12 +129,12 @@ impl AppleLoginClient {
         let settings = match (
             non_empty_env(TEAM_ID_ENV),
             non_empty_env(KEY_ID_ENV),
-            non_empty_env(PRIVATE_KEY_ENV),
+            jwt::private_key_pem_from_env(PRIVATE_KEY_ENV),
         ) {
             (Some(team_id), Some(key_id), Some(private_key_pem)) => Some(Settings {
                 team_id,
                 key_id,
-                private_key_pem: private_key_pem.replace("\\n", "\n"),
+                private_key_pem,
                 service_id: non_empty_env(SERVICE_ID_ENV),
                 app_bundle_id: non_empty_env(APP_BUNDLE_ID_ENV),
             }),
@@ -328,7 +328,7 @@ impl AppleLoginClient {
             "aud": ISSUER,
             "sub": client_id,
         });
-        Ok(crate::jwt::sign_es256(&signer.key, &header, &claims))
+        Ok(jwt::sign_es256(&signer.key, &header, &claims))
     }
 }
 
@@ -390,7 +390,7 @@ fn bool_or_string<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D:
 
 /// ID トークン (JWT) のペイロードを読み、署名以外を確かめる。合わなければ `None`。
 fn verify_id_token(id_token: &str, client_id: &str, nonce: &str, now: i64) -> Option<AppleIdToken> {
-    let claims: IdTokenClaims = crate::jwt::unverified_payload(id_token)?;
+    let claims: IdTokenClaims = jwt::unverified_payload(id_token)?;
     let valid = claims.iss == ISSUER
         && claims.aud == client_id
         && claims.exp > now
@@ -453,7 +453,7 @@ mod tests {
     #[test]
     fn web_login_needs_https_and_secure_cookie() {
         assert_eq!(
-            web_redirect_uri("https://bp.example.com/", true).as_deref(),
+            web_redirect_uri("https://bp.example.com", true).as_deref(),
             Some("https://bp.example.com/api/v1/auth/apple/callback")
         );
         assert_eq!(web_redirect_uri("https://bp.example.com", false), None);

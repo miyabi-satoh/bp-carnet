@@ -10,8 +10,8 @@ use jiff::{
     tz::TimeZone,
 };
 
-/// DB に保存する日時の形式 (UTC・秒精度)。期間の絞り込みは文字列の大小で比べるため、
-/// 書き込む値は必ずこの形式に揃える。
+/// `bp_records.measured_at` に保存する日時の形式 (UTC・秒精度)。期間の絞り込みは文字列の大小で比べるため、
+/// 書き込む値は必ずこの形式に揃える。ほかの列の日時はミリ秒精度 ([`format_sql`])。
 const UTC_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 
 /// API で受け渡す日時の形式。`<input type="datetime-local">` の値と同じ分精度にする。
@@ -99,6 +99,17 @@ pub fn parse_local_date(value: &str) -> Option<Date> {
 
 fn format_utc(timestamp: Timestamp) -> String {
     timestamp.strftime(UTC_FORMAT).to_string()
+}
+
+/// 今の日時を [`format_sql`] の書式にしたもの。
+pub fn now_sql() -> String {
+    format_sql(Timestamp::now())
+}
+
+/// `bp_records.measured_at` 以外の、DB に書く日時の書式 (UTC、ミリ秒まで)。文字列のまま大小を比べるので、
+/// SQL 側で作る日時 (`strftime('%Y-%m-%dT%H:%M:%fZ', ...)`) と同じ書式にする。
+pub fn format_sql(timestamp: Timestamp) -> String {
+    timestamp.strftime("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
 }
 
 #[cfg(test)]

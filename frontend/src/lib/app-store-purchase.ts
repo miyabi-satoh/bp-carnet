@@ -65,7 +65,7 @@ export async function purchaseTopup(): Promise<TopupPurchaseOutcome> {
 			appAccountToken: token.data.appAccountToken
 		});
 	} catch (error) {
-		return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
+		return { kind: 'failed', message: errorText(error) };
 	}
 	if (purchase.result !== 'purchased') return { kind: purchase.result };
 	switch (await reconcile(purchase)) {
@@ -142,6 +142,11 @@ export async function requestDebugRefund(): Promise<string | null> {
 		await AppStorePurchase.debugRefundRequest();
 		return null;
 	} catch (error) {
-		return error instanceof Error ? error.message : String(error);
+		return errorText(error);
 	}
+}
+
+/** プラグインが投げたものの、表示用の文。 */
+function errorText(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
 }

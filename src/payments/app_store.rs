@@ -13,6 +13,7 @@ use utoipa::ToSchema;
 
 use crate::config::non_empty_env;
 use crate::forwarded::TrustedProxy;
+use crate::jwt;
 use crate::upstream::{http_client, response_body};
 
 /// いずれも機微情報のため config.toml には置かない。In-App Purchase の鍵 (Sign in with Apple の鍵とは別)。
@@ -207,14 +208,14 @@ impl AppStoreClient {
         let settings = match (
             non_empty_env(ISSUER_ID_ENV),
             non_empty_env(KEY_ID_ENV),
-            non_empty_env(PRIVATE_KEY_ENV),
+            jwt::private_key_pem_from_env(PRIVATE_KEY_ENV),
             non_empty_env(crate::apple_login::APP_BUNDLE_ID_ENV),
         ) {
             (Some(issuer_id), Some(key_id), Some(private_key_pem), Some(bundle_id)) => {
                 Some(Settings {
                     issuer_id,
                     key_id,
-                    private_key_pem: private_key_pem.replace("\\n", "\n"),
+                    private_key_pem,
                     bundle_id,
                 })
             }
@@ -353,9 +354,8 @@ impl AppStoreClient {
         let parsed: TransactionInfoResponse = serde_json::from_str(&body)
             .map_err(|_| AppStoreError::Temporary("unexpected response"))?;
         // 200 で届いた取引が読めない・合わないのは、送り直しても変わらない。
-        let transaction: Transaction =
-            crate::jwt::unverified_payload(&parsed.signed_transaction_info)
-                .ok_or(AppStoreError::Unusable("unreadable transaction"))?;
+        let transaction: Transaction = jwt::unverified_payload(&parsed.signed_transaction_info)
+            .ok_or(AppStoreError::Unusable("unreadable transaction"))?;
         if transaction.transaction_id != transaction_id || transaction.environment != environment {
             return Err(AppStoreError::Unusable("mismatched transaction"));
         }
@@ -389,7 +389,7 @@ impl AppStoreClient {
         }
 
         let body: Body = serde_json::from_slice(body).ok()?;
-        let payload: Payload = crate::jwt::unverified_payload(&body.signed_payload)?;
+        let payload: Payload = jwt::unverified_payload(&body.signed_payload)?;
         if !matches!(
             payload.notification_type.as_str(),
             "ONE_TIME_CHARGE" | "REFUND" | "REFUND_REVERSED"
@@ -406,7 +406,7 @@ impl AppStoreClient {
             return Some(Notification::Ignored);
         };
         let transaction: TransactionId =
-            crate::jwt::unverified_payload(data.signed_transaction_info.as_deref()?)?;
+            jwt::unverified_payload(data.signed_transaction_info.as_deref()?)?;
         Some(Notification::Transaction(NotificationTarget {
             notification_type: payload.notification_type,
             environment,
@@ -425,7 +425,7 @@ impl AppStoreClient {
             "aud": AUDIENCE,
             "bid": creds.bundle_id,
         });
-        crate::jwt::sign_es256(&creds.key, &header, &claims)
+        jwt::sign_es256(&creds.key, &header, &claims)
     }
 }
 

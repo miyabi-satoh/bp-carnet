@@ -34,7 +34,7 @@
 			loading = false;
 		}
 		if (!ok) {
-			errorDialog?.show(m.common_logout_error_title(), GENERIC_ERROR_MESSAGE());
+			errorDialog?.show(m.logout_dialog_error_title(), GENERIC_ERROR_MESSAGE());
 			return;
 		}
 		// 自分で閉じる (ヘッダーの分はルートのレイアウトにあり、ログイン画面へ移っても残るため)。

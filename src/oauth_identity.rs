@@ -309,7 +309,7 @@ async fn link_identity_to_existing_user(
     .await?;
 
     let provider = provider.as_str();
-    let linked = sqlx::query!(
+    let linked = sqlx::query_scalar!(
         r#"INSERT INTO oauth_identities (user_id, provider, subject, email)
            SELECT id, ?1, ?2, ?3 FROM users
            WHERE username = ?4
@@ -328,7 +328,7 @@ async fn link_identity_to_existing_user(
     .await;
 
     match linked {
-        Ok(row) => Ok(row.map(|r| r.user_id)),
+        Ok(user_id) => Ok(user_id),
         // 同じ `sub` の並行コールバックが先に識別を作っていた。呼び出し側の新規作成の経路が
         // UNIQUE 違反から識別を引き直して回復する。
         Err(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => Ok(None),
@@ -443,14 +443,13 @@ pub async fn find_identity(
     subject: &str,
 ) -> Result<Option<i64>, sqlx::Error> {
     let provider = provider.as_str();
-    let row = sqlx::query!(
+    sqlx::query_scalar!(
         r#"SELECT user_id AS "user_id!: i64" FROM oauth_identities WHERE provider = ? AND subject = ?"#,
         provider,
         subject
     )
     .fetch_optional(pool)
-    .await?;
-    Ok(row.map(|r| r.user_id))
+    .await
 }
 
 /// ユーザーが連携している提供元。設定画面の「ログイン方法」に並べる。
@@ -514,23 +513,23 @@ pub async fn unlink(
     }
 
     let linked = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "count!: i64" FROM oauth_identities WHERE user_id = ? AND provider = ?"#,
+        r#"SELECT EXISTS (SELECT 1 FROM oauth_identities WHERE user_id = ? AND provider = ?) AS "linked!: bool""#,
         user_id,
         provider
     )
     .fetch_one(pool)
     .await?;
-    Ok(if linked == 0 {
-        Unlinked::NotLinked
-    } else {
+    Ok(if linked {
         Unlinked::LastLoginMethod
+    } else {
+        Unlinked::NotLinked
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::insert_user;
+    use crate::test_support::{count_users, insert_user};
 
     const PROVIDERS: [Provider; 3] = [Provider::Google, Provider::Line, Provider::Apple];
     const TERMS_VERSION: &str = "2026-01-01";
@@ -557,13 +556,6 @@ mod tests {
         find_or_create_user(pool, account, TERMS_VERSION)
             .await
             .map(|found| found.user_id)
-    }
-
-    async fn count_users(pool: &SqlitePool) -> i64 {
-        sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!: i64" FROM users"#)
-            .fetch_one(pool)
-            .await
-            .expect("users should be countable")
     }
 
     async fn count_identities(pool: &SqlitePool, provider: Provider) -> i64 {

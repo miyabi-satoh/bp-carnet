@@ -44,6 +44,7 @@ proxy_headers = "x-forwarded"
 #   - Sign in with Apple: Return URL ("{public_url}/api/v1/auth/apple/callback")。Apple Developer の
 #     サービス ID の設定に登録すること (https のみ)。ID と秘密鍵は環境変数 APPLE_* で渡す (.env.example 参照)。
 #   - メール ([mail]): メールに載せるリンク。
+#   - 検索エンジン・SNS 向けの情報: ページの canonical・OGP のタグ、/sitemap.xml、/robots.txt に載せる URL。
 #
 # 例: dev  -> "http://localhost:5173" (Vite dev server 経由でアクセスする場合)
 #     本番 -> "https://bp.example.com"
