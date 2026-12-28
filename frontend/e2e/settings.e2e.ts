@@ -174,7 +174,7 @@ test('写真を送ることへの同意を、設定から取り消せる', async
 	await expect(settings.ocrSection).toBeHidden();
 
 	await send(page.request, 'post', '/ocr/consent');
-	await page.reload();
+	await settings.open();
 	const withdrawn = waitForApiResponse(page, 'DELETE', '/ocr/consent');
 	await settings.withdrawOcrConsentButton.click();
 	expect((await withdrawn).status()).toBe(204);
