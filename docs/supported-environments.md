@@ -24,7 +24,7 @@
 ## アプリ (iOS) の層
 
 - WebView (WKWebView): iOS のバージョンの WebKit で、上の「Web の機能の下限」が当たる。iOS 16.4 の WebKit は Safari 16.4 と同じ。
-- Capacitor 8: iOS 15.0 以降に対応 (<https://capacitorjs.com/docs/v8/main/reference/support-policy>「Minimum Supported Platforms」)。
+- Capacitor 9: iOS 16.0 以降に対応 (<https://capacitorjs.com/docs/main/reference/support-policy>「Minimum Supported Platforms」)。
 - 自前のプラグイン (`mobile/plugins/`) と、それが頼るライブラリ:
   - `native-login`: GoogleSignIn 10 と AppAuth (iOS 15 以降)、LINE SDK 5 (iOS 15.0 以降)、AuthenticationServices (iOS 13 以降)。
   - `app-store-purchase`: StoreKit 2 (iOS 15 以降)。
