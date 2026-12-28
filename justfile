@@ -245,12 +245,12 @@ check: ensure-frontend-build && frontend-check
 frontend-check:
     cd {{ frontend_dir }} && pnpm run check
 
-[doc('単体テストを流す (cargo test + vitest + フックのスクリプト)')]
+[doc('単体テストを流す (cargo test + vitest + フックと E2E の後片付けのスクリプト)')]
 [group('検査')]
 test: ensure-frontend-build
     cargo test
     cd {{ frontend_dir }} && pnpm run test:unit -- --run
-    node --test scripts/format-staged.test.mjs
+    node --test scripts/format-staged.test.mjs frontend/e2e/purge-staging-users.test.ts
 
 # 一連の品質チェック。CI (.github/workflows/ci.yml) は、2つの組を別の機械で並べて PR ごとに流す
 [doc('検査を全部流す (CI が PR ごとに流す)')]
