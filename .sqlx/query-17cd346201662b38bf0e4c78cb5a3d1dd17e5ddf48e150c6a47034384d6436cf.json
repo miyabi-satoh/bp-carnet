@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n             SELECT 1 FROM users\n             WHERE role = 'admin' AND frozen = 0 AND deletion_scheduled_at IS NULL\n           ) AS \"remains!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "remains!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "17cd346201662b38bf0e4c78cb5a3d1dd17e5ddf48e150c6a47034384d6436cf"
+}

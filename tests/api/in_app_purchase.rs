@@ -46,10 +46,7 @@ async fn start_app_store_mock() -> AppStoreMock {
                  Path((environment, id)): Path<(String, String)>| async move {
                     calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     assert!(
-                        headers
-                            .get(header::AUTHORIZATION)
-                            .and_then(|value| value.to_str().ok())
-                            .is_some_and(|value| value.starts_with("Bearer ")),
+                        authorization_of(&headers).starts_with("Bearer "),
                         "JWT を Bearer で送るはず"
                     );
                     let found = lock(&transactions)

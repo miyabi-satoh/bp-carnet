@@ -59,11 +59,14 @@ mod stripe;
 mod summary;
 mod unlink;
 
+/// テストのアプリの外部公開 URL。設定と、メールを記録する `Mailer` で同じ値を使う。
+const PUBLIC_URL: &str = "http://localhost:3010";
+
 /// 本番で必ず入れる設定 (`Config::check_required`) を埋めた設定。メールのリンクは `disabled_services` の
 /// 記録する `Mailer` と同じ URL にそろえる。
 fn test_config() -> Config {
     let mut config = Config::default();
-    config.server.public_url = "http://localhost:3010".to_owned();
+    config.server.public_url = PUBLIC_URL.to_owned();
     config.server.contact_url = "https://example.com/contact/".to_owned();
     config.mail.host = "127.0.0.1".to_owned();
     config.mail.from = "BP Carnet <noreply@example.com>".to_owned();
@@ -107,7 +110,7 @@ fn disabled_services() -> Services {
         google_login: GoogleLoginClient::disabled(),
         line_login: Arc::new(LineLoginClient::disabled()),
         apple_login: Arc::new(AppleLoginClient::disabled()),
-        mailer: Arc::new(Mailer::recording("http://localhost:3010").0),
+        mailer: Arc::new(Mailer::recording(PUBLIC_URL).0),
         stripe: StripeClient::disabled(),
         app_store: AppStoreClient::disabled(),
         ocr_costs: test_ocr_costs(),
@@ -281,11 +284,13 @@ async fn user_id_of(pool: &SqlitePool, username: &str) -> i64 {
 }
 
 async fn is_frozen(pool: &SqlitePool, username: &str) -> bool {
-    sqlx::query_scalar!("SELECT frozen FROM users WHERE username = ?", username)
-        .fetch_one(pool)
-        .await
-        .expect("failed to read frozen")
-        != 0
+    sqlx::query_scalar!(
+        r#"SELECT frozen AS "frozen!: bool" FROM users WHERE username = ?"#,
+        username
+    )
+    .fetch_one(pool)
+    .await
+    .expect("failed to read frozen")
 }
 
 /// 凍結を直接書き込む。
@@ -816,7 +821,7 @@ async fn test_app_with_mail_and_config(
     pool: SqlitePool,
     config: &Config,
 ) -> (Router, Arc<Mutex<Vec<SentMail>>>) {
-    let (mailer, sent) = Mailer::recording("http://localhost:3010");
+    let (mailer, sent) = Mailer::recording(PUBLIC_URL);
     let services = Services {
         mailer: Arc::new(mailer),
         ..disabled_services()

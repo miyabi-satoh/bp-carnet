@@ -82,7 +82,7 @@ mod tests {
 
         assert_eq!(old.as_deref(), Some("old@example.com"));
         let row = sqlx::query!(
-            r#"SELECT username, email_verified AS "email_verified!: i64" FROM users WHERE id = ?"#,
+            r#"SELECT username, email_verified AS "email_verified!: bool" FROM users WHERE id = ?"#,
             user_id
         )
         .fetch_one(&pool)
@@ -90,7 +90,7 @@ mod tests {
         .expect("読めるはず");
         assert_eq!(
             (row.username.as_str(), row.email_verified),
-            ("new@example.com", 1)
+            ("new@example.com", true)
         );
     }
 

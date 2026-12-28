@@ -28,7 +28,7 @@ export class LogoutDialog {
 
 	/** ログアウトできなかったことを知らせるダイアログ。 */
 	get errorDialog(): Locator {
-		return this.page.getByRole('alertdialog', { name: ja.common_logout_error_title });
+		return this.page.getByRole('alertdialog', { name: ja.logout_dialog_error_title });
 	}
 
 	async closeError(): Promise<void> {

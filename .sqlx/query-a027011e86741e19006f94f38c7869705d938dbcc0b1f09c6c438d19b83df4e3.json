@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT password_hash, password_usable, email_verified FROM users WHERE id = ?",
+  "query": "SELECT password_hash, password_usable AS \"password_usable!: bool\",\n                      email_verified AS \"email_verified!: bool\"\n               FROM users WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -15,7 +15,7 @@
         }
       },
       {
-        "name": "password_usable",
+        "name": "password_usable!: bool",
         "ordinal": 1,
         "type_info": "Integer",
         "origin": {
@@ -26,7 +26,7 @@
         }
       },
       {
-        "name": "email_verified",
+        "name": "email_verified!: bool",
         "ordinal": 2,
         "type_info": "Integer",
         "origin": {
@@ -46,5 +46,5 @@
       false
     ]
   },
-  "hash": "1c2f1f57a4668902a7852cdf8caf9503bcb3ce21eded95423219938e53382c4b"
+  "hash": "a027011e86741e19006f94f38c7869705d938dbcc0b1f09c6c438d19b83df4e3"
 }

@@ -89,7 +89,6 @@ impl LineLoginClient {
             (Some(id), Some(secret)) => Some(Channel { id, secret }),
             _ => None,
         };
-        let base_url = base_url.trim_end_matches('/');
         let redirect_uri = Some(format!("{base_url}{CALLBACK_PATH}"));
         Self::new(channel, redirect_uri, Endpoints::default())
     }

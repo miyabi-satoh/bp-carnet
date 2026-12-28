@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::account::{self, DeletionOrigin};
+use crate::account::{self, DeletionOrigin, ScheduledDeletion};
 use crate::auth::{self, AuthUser};
 use crate::error::{AppError, AppJson, AppPath, ErrorResponse};
 use crate::oauth_identity::{self, Provider, Unlinked};
@@ -26,6 +26,15 @@ pub struct DeletionResponse {
     /// 猶予期間 (日数)。確認画面の文言と同じ日数を返す。
     #[schema(example = 30)]
     pub grace_days: i64,
+}
+
+impl From<ScheduledDeletion> for DeletionResponse {
+    fn from(scheduled: ScheduledDeletion) -> Self {
+        Self {
+            deletion_scheduled_at: scheduled.scheduled_at,
+            grace_days: account::DELETION_GRACE_DAYS,
+        }
+    }
 }
 
 /// 自分のアカウントの削除を予約する。
@@ -64,10 +73,7 @@ async fn schedule_deletion(
         ));
     }
 
-    Ok(Json(DeletionResponse {
-        deletion_scheduled_at: scheduled.scheduled_at,
-        grace_days: account::DELETION_GRACE_DAYS,
-    }))
+    Ok(Json(scheduled.into()))
 }
 
 /// 削除の予定日と取り消し方法を本人に知らせる。

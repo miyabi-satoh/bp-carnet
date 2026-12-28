@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use sqlx::{Connection, SqliteExecutor, SqlitePool};
 
 use crate::error::AppError;
+use crate::local_time;
 use crate::payments::ocr_quota;
 
 /// 読み取り中のユーザー。同じユーザーの読み取りを1件ずつにする。
@@ -49,7 +50,7 @@ impl Drop for InFlightGuard {
 /// 読み取りの枠の種類。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QuotaKind {
-    /// 購入の枠。購入日時 (UTC、`now_sql` と同じ書式) を持つ。
+    /// 購入の枠。購入日時 (UTC、`local_time::now_sql` と同じ書式) を持つ。
     Paid { purchased_at: String },
     /// 無料の枠 (累計の金額の上限 − 使った累計)。
     Free,
@@ -143,7 +144,7 @@ pub async fn add_spent(
     default_budget_yen: i64,
 ) -> Result<(), AppError> {
     let milli_yen = milli_yen.max(0);
-    let used_at = crate::payments::now_sql();
+    let used_at = local_time::now_sql();
     // 残りを読んでから書くので、先に書き込みのロックを取る (`BEGIN IMMEDIATE`)。通常の `BEGIN` だと、
     // 読んだ後に別の書き込みが入ったときに `SQLITE_BUSY_SNAPSHOT` で失敗し、使った額が引かれない。
     let mut conn = pool.acquire().await?;

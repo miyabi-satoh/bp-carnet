@@ -147,7 +147,7 @@ pub async fn purge_expired_unverified(pool: &SqlitePool) -> Result<u64, sqlx::Er
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::insert_user;
+    use crate::test_support::{count_users, insert_user};
 
     async fn register_ok(pool: &SqlitePool, username: &str, terms_version: &str) -> Registration {
         register(pool, username, "unusable-hash", terms_version)
@@ -168,13 +168,6 @@ mod tests {
             .expect("照合できるはず")
     }
 
-    async fn user_count(pool: &SqlitePool) -> i64 {
-        sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!: i64" FROM users"#)
-            .fetch_one(pool)
-            .await
-            .expect("数えられるはず")
-    }
-
     /// 直後の登録し直しでは発行し直さず、前のリンクがそのまま使える。
     #[sqlx::test]
     async fn register_again_soon_keeps_the_previous_link(pool: SqlitePool) {
@@ -183,7 +176,7 @@ mod tests {
         let again = register_ok(&pool, "kyoko@example.com", "1").await;
 
         assert!(matches!(again, Registration::LinkRecentlyIssued));
-        assert_eq!(user_count(&pool).await, 1);
+        assert_eq!(count_users(&pool).await, 1);
         assert!(consume_token(&pool, &old).await.is_some());
     }
 
@@ -212,7 +205,7 @@ mod tests {
             .filter(|result| matches!(result, Registration::LinkRecentlyIssued))
             .count();
         assert_eq!(skipped, 1, "{results:?}");
-        assert_eq!(user_count(&pool).await, 1);
+        assert_eq!(count_users(&pool).await, 1);
         assert!(consume_token(&pool, tokens[0]).await.is_some());
     }
 
@@ -226,7 +219,7 @@ mod tests {
 
         let new = register_token(&pool, "kyoko@example.com").await;
 
-        assert_eq!(user_count(&pool).await, 1);
+        assert_eq!(count_users(&pool).await, 1);
         assert_eq!(consume_token(&pool, &old).await, None);
         assert!(consume_token(&pool, &new).await.is_some());
     }
@@ -257,7 +250,7 @@ mod tests {
         assert!(consume_token(&pool, &later).await.is_some());
         assert_eq!(verified, None);
         assert_eq!(unknown, None);
-        assert_eq!(user_count(&pool).await, 2);
+        assert_eq!(count_users(&pool).await, 2);
     }
 
     async fn terms_agreement(
@@ -336,7 +329,9 @@ mod tests {
         assert!(verified);
 
         let row = sqlx::query!(
-            "SELECT password_hash, password_usable, email_verified FROM users WHERE id = ?",
+            r#"SELECT password_hash, password_usable AS "password_usable!: bool",
+                      email_verified AS "email_verified!: bool"
+               FROM users WHERE id = ?"#,
             user_id
         )
         .fetch_one(&pool)
@@ -348,7 +343,7 @@ mod tests {
                 row.password_usable,
                 row.email_verified
             ),
-            ("new-hash", 1, 1)
+            ("new-hash", true, true)
         );
     }
 

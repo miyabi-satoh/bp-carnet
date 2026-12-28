@@ -212,14 +212,14 @@ async fn google_callback_creates_new_user_and_session_on_first_login(pool: Sqlit
 
     let user_id = user_id_of(&pool, "newuser@example.com").await;
 
-    let identity = sqlx::query!(
+    let identity_user_id = sqlx::query_scalar!(
         r#"SELECT user_id AS "user_id!: i64" FROM oauth_identities WHERE provider = 'google' AND subject = ?"#,
         "sub-1"
     )
     .fetch_one(&pool)
     .await
     .expect("oauth identity should have been created");
-    assert_eq!(identity.user_id, user_id);
+    assert_eq!(identity_user_id, user_id);
 
     // セッションが確立され、/auth/me がそのユーザーを返すことを確認する。
     let me_response = send(&app, get("/api/v1/auth/me", Some(&session_cookie_value))).await;

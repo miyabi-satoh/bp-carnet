@@ -3,6 +3,8 @@
 //! ウェブのログイン (`super::auth`) と同じ照合を通し、セッションの代わりにトークンを返す。
 //! アプリはトークンをキーチェーンにしまい、`Authorization: Bearer` で送る。
 
+use std::net::IpAddr;
+
 use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -265,7 +267,7 @@ async fn app_apple_login(
 /// 提供元での本人確認が済んだ後、ログインしてよい利用者を決めてトークンを渡す。
 async fn complete_app_login(
     state: &AppState,
-    client_ip: Option<std::net::IpAddr>,
+    client_ip: Option<IpAddr>,
     account: &ExternalAccount,
     revocation_tokens: &RevocationTokens,
 ) -> Result<AppLoginResponse, AppError> {

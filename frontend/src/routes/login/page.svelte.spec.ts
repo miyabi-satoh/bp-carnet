@@ -21,6 +21,13 @@ import { isIosWebApp } from '#lib/ios-web-app.js';
 import { fetchAuthProviders, login, type AuthProviders, type LoginResult } from '#lib/auth.js';
 import { NO_PROVIDERS, renderLoginPage } from './login-page.test-helpers';
 
+/** ID とパスワードを入れて、ログインのボタンを押す。 */
+async function submitLogin(screen: Awaited<ReturnType<typeof renderLoginPage>>) {
+	await screen.getByLabelText(m.common_email_label(), { exact: true }).fill('sakura');
+	await screen.getByLabelText(m.common_password_label(), { exact: true }).fill('1234');
+	await screen.getByRole('button', { name: m.login_submit_button() }).click();
+}
+
 /** 使えるログイン方式の問い合わせに、`NO_PROVIDERS` へ `overrides` を重ねて答えさせる。 */
 function withProviders(overrides: Partial<AuthProviders> = {}) {
 	vi.mocked(fetchAuthProviders).mockResolvedValue({
@@ -79,9 +86,7 @@ describe('ログイン中の覆い', () => {
 		vi.mocked(login).mockReturnValue(promise);
 		withProviders();
 		const screen = await renderLoginPage();
-		await screen.getByLabelText(m.common_email_label(), { exact: true }).fill('sakura');
-		await screen.getByLabelText(m.common_password_label(), { exact: true }).fill('1234');
-		await screen.getByRole('button', { name: m.login_submit_button() }).click();
+		await submitLogin(screen);
 
 		await expect.element(screen.getByText(m.login_signing_in())).toBeVisible();
 
@@ -337,9 +342,7 @@ describe('ログインの失敗の問い合わせ先・使い方 (docs/authentic
 		withProviders();
 		vi.mocked(login).mockResolvedValue(result);
 		const screen = await renderLoginPage();
-		await screen.getByLabelText(m.common_email_label(), { exact: true }).fill('sakura');
-		await screen.getByLabelText(m.common_password_label(), { exact: true }).fill('1234');
-		await screen.getByRole('button', { name: m.login_submit_button() }).click();
+		await submitLogin(screen);
 		return screen;
 	}
 

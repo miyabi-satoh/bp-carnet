@@ -72,7 +72,6 @@ impl GoogleLoginClient {
     pub fn from_env(base_url: &str) -> Self {
         let client_id = non_empty_env(CLIENT_ID_ENV);
         let client_secret = non_empty_env(CLIENT_SECRET_ENV);
-        let base_url = base_url.trim_end_matches('/');
 
         let credentials = match (client_id, client_secret) {
             (Some(client_id), Some(client_secret)) => Some(Credentials {

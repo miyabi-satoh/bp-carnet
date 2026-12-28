@@ -70,7 +70,6 @@ impl Mailer {
         public_url: &str,
         password: Option<String>,
     ) -> Result<Self, Error> {
-        let public_url = public_url.trim_end_matches('/');
         let from = config
             .from
             .parse::<Mailbox>()
@@ -106,7 +105,7 @@ impl Mailer {
             from: "BP Carnet <noreply@example.com>"
                 .parse()
                 .expect("固定の送信元は解釈できるはず"),
-            public_url: public_url.trim_end_matches('/').to_string(),
+            public_url: public_url.to_string(),
         };
         (mailer, sent)
     }
@@ -185,7 +184,7 @@ mod tests {
                 "BP Carnet <noreply@example.com>",
                 "user",
             ),
-            "https://bp.example.com/",
+            "https://bp.example.com",
             Some("secret".to_string()),
         )
         .expect("組み立てられるはず");

@@ -52,7 +52,7 @@ userTest.describe('写真の読み取り (本物の Gemini)', { tag: '@ocr' }, (
 
 		await photoPage.reviewButton.click();
 		await expect(photoPage.preview.heading).toBeVisible();
-		await expect(page.getByText(ja.import_preview_status_added, { exact: true })).toHaveCount(
+		await expect(photoPage.preview.status(ja.import_preview_status_added)).toHaveCount(
 			HANDWRITTEN_LOG_ROWS
 		);
 		const imported = waitForApiResponse(page, 'POST', '/records/import');

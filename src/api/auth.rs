@@ -1,5 +1,7 @@
 //! ログイン・ログアウト・ログイン中ユーザー取得・Google・LINE・Apple でのログイン。
 
+use std::net::IpAddr;
+
 use axum::Json;
 use axum::extract::rejection::{FormRejection, QueryRejection};
 use axum::extract::{Form, Query, State};
@@ -671,7 +673,7 @@ async fn handle_google_callback(
     state: &AppState,
     session: &Session,
     headers: &HeaderMap,
-    client_ip: Option<std::net::IpAddr>,
+    client_ip: Option<IpAddr>,
     params: Result<Query<CallbackParams>, QueryRejection>,
 ) -> Result<WebLoginOutcome, &'static str> {
     let errors = CallbackErrors::of(Provider::Google);
@@ -767,7 +769,7 @@ async fn handle_line_callback(
     state: &AppState,
     session: &Session,
     headers: &HeaderMap,
-    client_ip: Option<std::net::IpAddr>,
+    client_ip: Option<IpAddr>,
     params: Result<Query<CallbackParams>, QueryRejection>,
 ) -> Result<WebLoginOutcome, &'static str> {
     let errors = CallbackErrors::of(Provider::Line);
@@ -880,7 +882,7 @@ async fn handle_apple_callback(
     state: &AppState,
     session: &Session,
     headers: &HeaderMap,
-    client_ip: Option<std::net::IpAddr>,
+    client_ip: Option<IpAddr>,
     form: Result<Form<AppleCallbackForm>, FormRejection>,
 ) -> Result<WebLoginOutcome, &'static str> {
     let errors = CallbackErrors::of(Provider::Apple);
@@ -1009,7 +1011,7 @@ async fn complete_web_login(
     state: &AppState,
     session: &Session,
     headers: &HeaderMap,
-    client_ip: Option<std::net::IpAddr>,
+    client_ip: Option<IpAddr>,
     account: &ExternalAccount,
     revocation_tokens: &RevocationTokens,
     next: &str,
