@@ -75,9 +75,9 @@ describe('TopupConfirmDialog', () => {
 
 		await page.getByRole('button', { name: m.topup_confirm_agree_button() }).click();
 
-		await vi.waitFor(() =>
-			expect(navigateTo).toHaveBeenCalledWith('https://checkout.stripe.test/session')
-		);
+		await expect
+			.poll(() => navigateTo)
+			.toHaveBeenCalledWith('https://checkout.stripe.test/session');
 	});
 
 	it('Stripe の画面から「戻る」でページごと戻ったら、もう一度押せて閉じられる', async () => {
@@ -90,7 +90,7 @@ describe('TopupConfirmDialog', () => {
 
 		await agree.click();
 		const cancel = page.getByRole('button', { name: m.common_cancel_button() });
-		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
+		await expect.poll(() => navigateTo).toHaveBeenCalled();
 		// 送信待ちの間は、同意のボタンの文言を透明にしてスピナーを重ねるので、閉じられないことをキャンセルで見る。
 		await expect.element(cancel).toBeDisabled();
 
