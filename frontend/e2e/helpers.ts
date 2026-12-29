@@ -206,7 +206,7 @@ export const LINE_IN_APP_BROWSER_USER_AGENT =
 
 /**
  * iOS のホーム画面から開いた、全画面のウェブアプリに見せる。ページを開く前に呼ぶ。
- * iOS の全画面のウェブアプリだけ `navigator.standalone` が true になる (docs/architecture.md)。
+ * iOS の全画面のウェブアプリだけ `navigator.standalone` が true になる。
  */
 export async function emulateIosWebApp(page: Page): Promise<void> {
 	await page.addInitScript(() => {

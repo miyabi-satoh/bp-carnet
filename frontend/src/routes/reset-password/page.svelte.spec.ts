@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 import { requiredLabel } from '#lib/required-label.test-helpers.js';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
 // テストごとに `page.url` を差し替える (モックのモジュールは、テストの import と同じもの)。
 vi.mock('$app/state', () => ({

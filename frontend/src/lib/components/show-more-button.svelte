@@ -17,6 +17,6 @@
 
 {#if remaining > 0}
 	<Button type="button" variant="outline" {onclick}>
-		{m.record_list_show_more_button({ count: Math.min(remaining, RECORD_LIST_PAGE_SIZE) })}
+		{m.show_more_button_label({ count: Math.min(remaining, RECORD_LIST_PAGE_SIZE) })}
 	</Button>
 {/if}

@@ -494,7 +494,7 @@ describe('budgetExhaustedMessage', () => {
 	} as const;
 
 	it('購入した枠があれば、購入した分も使い切ったと伝える', () => {
-		expect(budgetExhaustedMessage([paid, free])).toBe(m.error_ocr_budget_exhausted_purchased());
+		expect(budgetExhaustedMessage([paid, free])).toBe(m.ocr_budget_exhausted_purchased());
 	});
 
 	it('無料の枠だけなら、無料の分を使い切ったと伝える', () => {

@@ -40,12 +40,10 @@ async fn ocr_topup_checkout(
     State(state): State<AppState>,
 ) -> Result<Json<OcrTopupCheckoutResponse>, AppError> {
     let customer_email = verified_email(&state, user.id).await?;
-    let checkout =
+    let checkout_url =
         payments::create_ocr_topup_checkout(&state.stripe, user.id, customer_email.as_deref())
             .await?;
-    Ok(Json(OcrTopupCheckoutResponse {
-        checkout_url: checkout.checkout_url,
-    }))
+    Ok(Json(OcrTopupCheckoutResponse { checkout_url }))
 }
 
 /// メール確認済みのアドレスだけ Checkout の `customer_email` に事前入力する。`users` に専用の
@@ -108,7 +106,7 @@ async fn ocr_topup_result(
     request_body(content = String, content_type = "application/json", description = "Stripe Event (生の JSON。署名検証のため型付けしない)"),
     responses(
         (status = 200, description = "受理・処理した (未知のイベント種別も含む)"),
-        (status = 400, description = "署名が不正", body = ErrorResponse),
+        (status = 400, description = "署名が不正、または JSON として解釈できない", body = ErrorResponse),
         (status = 502, description = "Session の再検証等、Stripe API 呼び出しに失敗", body = ErrorResponse),
         (status = 503, description = "Stripe 決済が設定されていない", body = ErrorResponse),
     )

@@ -137,7 +137,7 @@ pub enum FindOrCreateError {
     #[error("username already taken by an account that cannot be linked")]
     UsernameConflict,
     /// プロバイダーが `email` を返さなかった (Google はスコープ不足等で通常は起こらない。
-    /// LINE は呼び出し元が先に弾く)。
+    /// LINE・Apple は呼び出し元が先に弾く)。
     #[error("the provider did not return an email address")]
     MissingEmail,
     #[error(transparent)]
@@ -209,8 +209,8 @@ pub async fn find_or_create_user(
     let mut tx = pool.begin().await?;
 
     // メールアドレスの確認は呼び出し元が済ませている (Google は持ち主を保証するメールか
-    // (`GoogleIdToken::email_is_trusted`)。LINE は確認済みかを返さないが、そのまま信じると決めた:
-    // docs/authentication.md)。
+    // (`GoogleIdToken::email_is_trusted`)、Apple は確認済みかを見る。LINE は確認済みかを返さないが、そのまま
+    // 信じると決めた: docs/authentication.md)。
     let insert_user = auth::create_user(
         &mut *tx,
         &username,

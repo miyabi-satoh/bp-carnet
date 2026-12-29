@@ -18,14 +18,14 @@
 	{#if failure === 'offline'}
 		<AuthPageHeader
 			icon={WifiOffIcon}
-			title={m.layout_offline_title()}
-			subtitle={m.layout_offline_description()}
+			title={m.load_failure_screen_offline_title()}
+			subtitle={m.load_failure_screen_offline_description()}
 		/>
 	{:else}
 		<AuthPageHeader
 			icon={CloudOffIcon}
-			title={m.layout_server_error_title()}
-			subtitle={m.layout_server_error_description()}
+			title={m.load_failure_screen_server_error_title()}
+			subtitle={m.load_failure_screen_server_error_description()}
 		/>
 	{/if}
 	<!-- つながれば、この画面が本文に替わる。 -->

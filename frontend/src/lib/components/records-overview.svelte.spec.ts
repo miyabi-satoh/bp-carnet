@@ -10,16 +10,12 @@ describe('RecordsOverview', () => {
 		await expect.element(screen.getByText('記録100', { exact: true })).toBeInTheDocument();
 		await expect.element(screen.getByText('記録101', { exact: true })).not.toBeInTheDocument();
 
-		await screen
-			.getByRole('button', { name: m.record_list_show_more_button({ count: 100 }) })
-			.click();
+		await screen.getByRole('button', { name: m.show_more_button_label({ count: 100 }) }).click();
 		await expect.element(screen.getByText('記録200', { exact: true })).toBeInTheDocument();
 		await expect.element(screen.getByText('記録201', { exact: true })).not.toBeInTheDocument();
 
 		// 残りが100件に満たなければ、残りの件数を出す。
-		await screen
-			.getByRole('button', { name: m.record_list_show_more_button({ count: 50 }) })
-			.click();
+		await screen.getByRole('button', { name: m.show_more_button_label({ count: 50 }) }).click();
 		await expect.element(screen.getByText('記録250', { exact: true })).toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: /さらに/ })).not.toBeInTheDocument();
 	});

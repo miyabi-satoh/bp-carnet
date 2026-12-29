@@ -22,9 +22,7 @@ impl From<StripeError> for AppError {
         match err {
             StripeError::Disabled => AppError::PaymentsDisabled,
             StripeError::TaxRateMissing => {
-                tracing::error!(
-                    "課税事業者になった後なのに STRIPE_TAX_RATE_ID が無いため、Checkout を作りません"
-                );
+                tracing::error!("STRIPE_TAX_RATE_ID が無いため、買い足しの Checkout を作りません");
                 AppError::PaymentsDisabled
             }
             StripeError::InvalidSignature | StripeError::SignatureTimestampOutOfRange => {
@@ -40,29 +38,23 @@ impl From<StripeError> for AppError {
     }
 }
 
-/// `POST /payments/ocr-topup/checkout` の結果。
-pub struct CheckoutStatus {
-    pub checkout_url: String,
-}
-
-/// サーバー設定の Price ID だけで Checkout Session を作る。クライアントから金額・Price ID・
+/// サーバー設定の Price ID だけで Checkout Session を作り、その URL を返す。クライアントから金額・Price ID・
 /// 対象ユーザーを受け取らない。
 pub async fn create_ocr_topup_checkout(
     stripe: &StripeClient,
     user_id: i64,
     customer_email: Option<&str>,
-) -> Result<CheckoutStatus, AppError> {
+) -> Result<String, AppError> {
     if !stripe.enabled() {
         return Err(AppError::PaymentsDisabled);
     }
     let session = stripe
         .create_checkout_session(user_id, customer_email)
         .await?;
-    let checkout_url = session.url.ok_or(AppError::PaymentsUpstream {
+    session.url.ok_or(AppError::PaymentsUpstream {
         message: "checkout session response is missing url".to_string(),
         cause: None,
-    })?;
-    Ok(CheckoutStatus { checkout_url })
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]

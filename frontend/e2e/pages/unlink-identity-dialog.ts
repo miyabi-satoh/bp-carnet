@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { ja } from '../helpers';
 
-/** 連携の解除の確認 (unlink-identity-dialog.svelte)。`providerLabel` は「LINE」「Google」。 */
+/** 連携の解除の確認 (unlink-identity-dialog.svelte)。`providerLabel` は「LINE」「Google」「Apple」。 */
 export class UnlinkIdentityDialog {
 	readonly root: Locator;
 

@@ -59,7 +59,7 @@ async fn google_login_redirects_to_google_and_sets_state_cookie(pool: SqlitePool
 }
 
 /// ログインを始めるときに渡した `next` (ログインの前に開こうとしていた画面) へ、ログインの後に戻す。
-/// 別のサイトや API へは送らず、ホームを開く。
+/// 開いてよくない `next` では、ホームを開く (どれを開いてよいかは `src/api/auth.rs` の `safe_next` のテスト)。
 #[sqlx::test]
 async fn google_callback_returns_to_the_page_given_at_login(pool: SqlitePool) {
     let mock = start_google_mock(google_claims("sub-1", "user@example.com", true)).await;
@@ -68,11 +68,6 @@ async fn google_callback_returns_to_the_page_given_at_login(pool: SqlitePool) {
     for (next, location) in [
         ("%2Freport%3Ffrom%3D2026-12-01", "/report?from=2026-12-01"),
         ("%2F%2Fevil.example%2F", "/"),
-        ("https%3A%2F%2Fevil.example%2F", "/"),
-        ("%2F%5Cevil.example", "/"),
-        ("%2Fapi%2Fv1%2Frecords%2Fexport", "/"),
-        ("%2Fapi", "/"),
-        ("%2Flogin", "/"),
     ] {
         let started = start_login_flow(&app, LoginProvider::Google, &format!("?next={next}")).await;
         let callback_response = finish_login_flow(&app, LoginProvider::Google, &started).await;

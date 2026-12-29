@@ -3048,7 +3048,7 @@
             "description": "受理・処理した (未知のイベント種別も含む)"
           },
           "400": {
-            "description": "署名が不正",
+            "description": "署名が不正、または JSON として解釈できない",
             "content": {
               "application/json": {
                 "schema": {

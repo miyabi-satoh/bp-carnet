@@ -41,21 +41,6 @@ fn username_error(error: UsernameError) -> AppError {
     AppError::Validation(detail)
 }
 
-/// 新しく作るユーザーのユーザーIDとパスワードを検証し、保存する形のユーザーIDとパスワードのハッシュを
-/// 返す (管理者による作成)。
-async fn validate_new_user(
-    state: &AppState,
-    username: &str,
-    password: String,
-) -> Result<(String, String), AppError> {
-    // 検証と保存で見ている文字列がずれないよう、保存される形で検証する。
-    let username = crate::auth::normalize_username(username);
-    validation::validate_username(&username).map_err(username_error)?;
-    crate::auth::validate_password(&state.password, &password)?;
-    let hash = crate::auth::hash_password_async(password).await?;
-    Ok((username, hash))
-}
-
 /// OpenAPI ドキュメントのベース (タイトル・スキーマ登録)。
 /// `ErrorResponse` はどのハンドラの戻り値にも直接現れない (`AppError` 経由でレスポンスになる)
 /// ため、明示的に登録しないと OpenAPI スキーマから漏れる。`ExportRecordResponse` も同様で、

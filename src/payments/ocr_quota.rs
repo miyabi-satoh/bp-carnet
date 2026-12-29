@@ -37,7 +37,7 @@ pub async fn available(pool: &SqlitePool, user_id: i64) -> Result<Vec<Grant>, Ap
 }
 
 /// 残りのある購入の枠を持つユーザーごとの、残りの合計 (1/1000円)。
-pub async fn summaries(conn: &mut SqliteConnection) -> Result<HashMap<i64, i64>, AppError> {
+pub async fn remaining_by_user(conn: &mut SqliteConnection) -> Result<HashMap<i64, i64>, AppError> {
     let rows = sqlx::query!(
         r#"SELECT user_id AS "user_id!: i64", SUM(remaining_milli_yen) AS "remaining!: i64"
            FROM ocr_quota_grants

@@ -14,7 +14,7 @@
 
 <HelpStep n={2}>
 
-数字を直して、「{m.record_form_dialog_update_button()}」を押します。
+数字を直して、「{m.record_form_update_button()}」を押します。
 
 </HelpStep>
 

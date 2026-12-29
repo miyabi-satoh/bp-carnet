@@ -15,17 +15,16 @@ export class OcrStatusState {
 		this.#keepKnownConsent = keepKnownConsent;
 	}
 
-	/** 取り直す。古くなって捨てたときは `false` を返す。 */
-	async refresh(): Promise<boolean> {
+	/** 取り直す。 */
+	async refresh(): Promise<void> {
 		const isLatest = this.#request.begin();
 		const status = await fetchOcrStatus();
-		if (!isLatest()) return false;
+		if (!isLatest()) return;
 		const consented =
 			this.#keepKnownConsent && status.consented === null
 				? this.status.consented
 				: status.consented;
 		this.status = { ...status, consented };
-		return true;
 	}
 
 	/** 画面の操作で同意が変わったとき (同意した・取り消した・ほかの端末で取り消していた)。 */

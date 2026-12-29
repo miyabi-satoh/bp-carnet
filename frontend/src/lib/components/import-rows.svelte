@@ -144,7 +144,7 @@
 					status === 'warn' && 'ring-2 ring-coral-foreground/70'
 				]}
 			>
-				<!-- 直さないと取り込めない記録はチェックできない (docs/import-export.md)。
+				<!-- 直さないと取り込めない記録はチェックできない。
 				     直すと書き戻しでチェックが入る (`applyEditedRow`)。 -->
 				<Checkbox
 					id="import-row-{index}"

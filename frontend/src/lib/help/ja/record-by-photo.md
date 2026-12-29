@@ -26,7 +26,7 @@
 
 <HelpStep n={4}>
 
-測った日時を確認して、「{m.record_form_dialog_create_button()}」を押します。
+測った日時を確認して、「{m.record_form_create_button()}」を押します。
 
 </HelpStep>
 

@@ -43,14 +43,12 @@ export type RecordFormMode = 'create' | 'edit';
 
 /** 記録フォームの見出し。 */
 export function recordFormTitle(mode: RecordFormMode): string {
-	return mode === 'create' ? m.record_form_dialog_title() : m.record_form_dialog_edit_title();
+	return mode === 'create' ? m.record_form_title() : m.record_form_edit_title();
 }
 
 /** 記録フォームの送信ボタンの文言。 */
 export function recordFormSubmitLabel(mode: RecordFormMode): string {
-	return mode === 'create'
-		? m.record_form_dialog_create_button()
-		: m.record_form_dialog_update_button();
+	return mode === 'create' ? m.record_form_create_button() : m.record_form_update_button();
 }
 
 /** 欄ごとのエラー文言。上下の血圧の大小関係のように2つの欄にまたがるエラーは、両方の欄に

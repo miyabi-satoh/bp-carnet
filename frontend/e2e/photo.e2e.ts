@@ -89,7 +89,7 @@ async function openTwoYearsAgoNotebook(page: Page) {
 	return { photoPage, year };
 }
 
-// 手帳に「夜」とだけ書いた日の1件を、並び順の規則で朝にしない (docs/ocr.md)。
+// 手帳に「夜」とだけ書いた日の1件を、並び順の規則で朝にしない (docs/import-export.md「行の検証」)。
 test('手帳の時刻の無い行は、行に書かれた朝・夜の時間帯に振る', async ({ page }) => {
 	const yesterdayDate = await yesterday(page);
 	const rows: NotebookRow[] = [
@@ -119,7 +119,7 @@ test('手帳の時刻の無い行は、行に書かれた朝・夜の時間帯�
 	await expect(importRows.row('書き込み無し')).toContainText(ja.record_day_period_morning_label);
 });
 
-// エラーの記録はチェックが残っていても取り込まないので、押せない理由を一覧の上で伝える (docs/import-export.md)。
+// エラーの記録はチェックが残っていても取り込まないので、押せない理由を一覧の上で伝える。
 test('読み取った記録がすべてエラーなら、取り込める記録が無いと伝え、直すと消える', async ({
 	page
 }) => {
@@ -135,7 +135,7 @@ test('読み取った記録がすべてエラーなら、取り込める記録�
 	await expect(noneKeptNote).toBeVisible();
 	await expect(importRows.keepCheckbox()).toBeDisabled();
 
-	// 直すシートは、開いた時点からどこを直せばよいかを出す (docs/import-export.md)。
+	// 直すシートは、開いた時点からどこを直せばよいかを出す。
 	const sheet = await importRows.openRow(importRows.items.first());
 	await expect(
 		sheet.root.getByText(ja.record_error_systolic_not_greater, { exact: true })
@@ -165,7 +165,7 @@ test('読み取りに自信の無い記録は「要確認」を付けて薄く�
 	const unsure = importRows.row('21:00');
 	await expect(unsure.getByText(ja.import_rows_needs_review_badge, { exact: true })).toBeVisible();
 	await expect(importRows.keepCheckbox(unsure)).not.toBeChecked();
-	// チェックが外れていても、確かめてほしい記録は薄くしない (docs/import-export.md)。
+	// チェックが外れていても、確かめてほしい記録は薄くしない。
 	await expect(unsure).toHaveCSS('opacity', '1');
 
 	await importRows.needsReviewFilter.click();
@@ -312,7 +312,7 @@ test('取り込み内容の確認を出した後にほかで記録が足され�
 	await page.waitForURL('/');
 });
 
-// 脈拍も読み取った値として確かめる対象なので、上/下と同じ大きさで見せる (docs/import-export.md)。
+// 脈拍も読み取った値として確かめる対象なので、上/下と同じ大きさで見せる。
 test('読み取った記録の一覧では、脈拍の値を上/下と同じ大きさ・太さで見せ、「脈拍」の文字だけ小さく添える', async ({
 	page
 }) => {
@@ -373,7 +373,7 @@ test('ホーム画面の「写真で記録...」は、読み取りの状態を�
 	await expect(home.photoButton).toHaveCount(0);
 });
 
-// 選んだ写真はページの中だけに持って渡すので、移るときに読み込み直すと消える (docs/ocr.md)。
+// 選んだ写真はページの中だけに持って渡すので、移るときに読み込み直すと消える。
 test('ホーム画面を開いた後にサーバーへ届かなくなっても、選んだ写真を写真で記録のページへ渡す', async ({
 	page
 }) => {
@@ -435,7 +435,7 @@ test('同意を求められて「使わない」を選ぶと、写真を送ら�
 	expect(extractCalls()).toBe(0);
 });
 
-// 誤って選んだ写真で読み取りの枠を使わないよう、「読み取り」を押すまで読み取らない (docs/ocr.md)。
+// 誤って選んだ写真で読み取りの枠を使わないよう、「読み取り」を押すまで読み取らない。
 test('写真を選んでも「読み取り」を押すまで読み取らず、選び直した写真を読み取る', async ({
 	page
 }) => {
@@ -458,7 +458,7 @@ test('写真を選んでも「読み取り」を押すまで読み取らず、�
 });
 
 // 読み取りの枠の残りは、読み取りの画面の上に、今使っている枠を量によらず同じ枠 (見出し・ゲージ・割合) で出す。
-// 買い足しは残りの量によらず出し、少なければ注意の色、使い切りは見出しと文言を替える。無制限は出さない (docs/payments.md)。
+// 買い足しは残りの量によらず出し、少なければ注意の色、使い切りは見出しと文言を替える。無制限は出さない。
 test('写真で記録のページに、今使っている枠の残りを割合の枠で出し、買い足しを量によらず出す。使い切りなら使い切りの文言にし、無制限なら出さない', async ({
 	page
 }) => {
@@ -590,7 +590,7 @@ test('血圧値を読み取れなかったら、写っていたものに応じ�
 	await expect(page.getByText(notes)).toHaveCount(0);
 });
 
-// 「低」だけ案内を替え、写真と見比べるよう促す (docs/ocr.md)。
+// 「低」だけ案内を替え、写真と見比べるよう促す。
 test('血圧計の読み取りで信頼度が「低」なら、写真と見比べるよう案内する', async ({ page }) => {
 	const result = monitorResult(values);
 	result.reading!.confidence = 0.5;
@@ -603,7 +603,7 @@ test('血圧計の読み取りで信頼度が「低」なら、写真と見比�
 	await expect(photoPage.reviewNote(ja.photo_page_review_note_low)).toHaveCount(0);
 });
 
-// 昨日撮った写真を後から読み取っても、測った日時に近い値が入るように (docs/ocr.md)。
+// 昨日撮った写真を後から読み取っても、測った日時に近い値が入るように。
 test('血圧計の写真の撮影日時 (Exif) を測定日時の既定値にし、読めなければ現在時刻にする', async ({
 	page
 }) => {
@@ -868,7 +868,7 @@ test.describe('写真の拡大', () => {
 		return { x: limit(image.width, frame.width), y: limit(image.height, frame.height) };
 	}
 
-	// 写真を見ながら数値を確かめられるよう、写真の枠は見出しの帯と一緒に上に残す (docs/ocr.md)。
+	// 写真を見ながら数値を確かめられるよう、写真の枠は見出しの帯と一緒に上に残す。
 	test('ページの写真の枠は、スクロールしても見出しの帯と一緒に上に残る', async ({ page }) => {
 		await page.setViewportSize({ width: 412, height: 560 });
 		const { photoPage } = await openPreview(page);
@@ -967,7 +967,7 @@ test.describe('写真の拡大', () => {
 		await expect.poll(scrollPaddingTop).toBe('');
 	});
 
-	// シートの枠は小さいので、全体より一部を大きく見せる (docs/ocr.md)。
+	// シートの枠は小さいので、全体より一部を大きく見せる。
 	test('行を直すシートの写真の枠は、横幅いっぱいより少し大きく開き、ダブルタップで全体と行き来できる', async ({
 		page
 	}) => {

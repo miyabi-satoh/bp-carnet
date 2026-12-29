@@ -49,7 +49,7 @@ describe('OcrStatusState', () => {
 		expect(ocr.status.consented).toBe(null);
 	});
 
-	it('先に始めた取り直しが遅れて返っても、新しい値を上書きせず false を返す', async () => {
+	it('先に始めた取り直しが遅れて返っても、新しい値を上書きしない', async () => {
 		const ocr = new OcrStatusState();
 		const { promise, resolve: finishFirst } = Promise.withResolvers<OcrStatus>();
 		vi.mocked(fetchOcrStatus)
@@ -57,10 +57,10 @@ describe('OcrStatusState', () => {
 			.mockResolvedValueOnce(status({ quotaLow: true }));
 
 		const first = ocr.refresh();
-		expect(await ocr.refresh()).toBe(true);
+		await ocr.refresh();
 		finishFirst(status({ quotaLow: false }));
 
-		expect(await first).toBe(false);
+		await first;
 		expect(ocr.status.quotaLow).toBe(true);
 	});
 });

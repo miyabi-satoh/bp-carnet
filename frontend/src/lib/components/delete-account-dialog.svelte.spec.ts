@@ -4,9 +4,7 @@ import type { ApiResult } from '#lib/api/errors.js';
 import * as m from '#lib/paraglide/messages.js';
 import { requiredLabel } from '#lib/required-label.test-helpers.js';
 
-vi.mock('$app/state', () => ({
-	page: { data: { user: { timezone: 'Asia/Tokyo' } } }
-}));
+vi.mock('$app/state', () => ({ page: { data: {} } }));
 vi.mock('#lib/auth.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/auth.js')>()),
 	scheduleAccountDeletion: vi.fn()

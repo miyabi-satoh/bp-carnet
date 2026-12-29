@@ -1162,3 +1162,38 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(apple_login))
         .routes(routes!(apple_callback))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_next_allows_only_pages_of_this_site() {
+        for next in ["/", "/report?from=2026-12-01", "/login-help", "/apiary"] {
+            assert_eq!(safe_next(next), Some(next), "{next}");
+        }
+        for next in [
+            "",
+            "report",
+            "//evil.example/",
+            "https://evil.example/",
+            "/\\evil.example",
+            "/api",
+            "/api/v1/records/export",
+            "/api?x=1",
+            "/login",
+            "/login#top",
+            "/a b",
+            "/記録",
+        ] {
+            assert_eq!(safe_next(next), None, "{next}");
+        }
+    }
+
+    #[test]
+    fn safe_next_limits_the_length() {
+        let longest = format!("/{}", "a".repeat(MAX_NEXT_LEN - 1));
+        assert_eq!(safe_next(&longest), Some(longest.as_str()));
+        assert_eq!(safe_next(&format!("{longest}a")), None);
+    }
+}

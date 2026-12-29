@@ -12,7 +12,7 @@ export class PhotoPreview {
 
 	/** 枠の中の写真。ページ全体から探すときは、全画面を開いている間は全画面の写真も同じ名前で当たる。 */
 	get image(): Locator {
-		return this.scope.getByRole('img', { name: ja.photo_page_preview_alt });
+		return this.scope.getByRole('img', { name: ja.photo_preview_alt });
 	}
 
 	/** 写真を枠の大きさに切り取っている要素。全画面を開閉する動きの起点になる。 */

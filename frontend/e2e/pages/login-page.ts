@@ -24,14 +24,12 @@ export class LoginPage {
 		return this.page.getByRole('alertdialog', { name: ja.login_error_title });
 	}
 
-	/** パスワード欄の横の「パスワードを表示」ボタンに当たらないよう、欄は完全一致で探す。サインアップが
-	 * 有効なサーバーでは「メールアドレス」、無ければ「ユーザーID」と書かれる。 */
+	/** ユーザーIDの欄。ユーザーIDはメールアドレスなので、「メールアドレス」と書かれる。 */
 	get username(): Locator {
-		return this.page
-			.getByLabel(ja.common_email_label, { exact: true })
-			.or(this.page.getByLabel(ja.common_username_label, { exact: true }));
+		return this.page.getByLabel(ja.common_email_label, { exact: true });
 	}
 
+	/** 横の「パスワードを表示」ボタンに当たらないよう、完全一致で探す。 */
 	get password(): Locator {
 		return this.page.getByLabel(ja.common_password_label, { exact: true });
 	}
@@ -70,7 +68,7 @@ export class LoginPage {
 		return this.page.getByText(ja.login_in_app_browser_copied);
 	}
 
-	/** 失敗のダイアログの、問い合わせフォームへのリンク (`contactUrl` がある構成だけ)。 */
+	/** 失敗のダイアログの、問い合わせフォームへのリンク。 */
 	get errorContactLink(): Locator {
 		return this.errorDialog.getByRole('link', { name: ja.common_contact_form_link });
 	}
@@ -104,7 +102,7 @@ export class LoginPage {
 		return this.footerLink(ja.login_help_link);
 	}
 
-	/** 「アカウントを作成」(サインアップを受け付ける構成だけ)。 */
+	/** 「アカウントを作成」。 */
 	get signupLink(): Locator {
 		return this.page.getByRole('link', { name: ja.login_signup_link, exact: true });
 	}
@@ -118,7 +116,7 @@ export class LoginPage {
 		return this.page.getByText(consentText(ja.terms_consent_providers), { exact: true });
 	}
 
-	/** カードの下の、使い方・利用規約・プライバシーポリシーへのリンクの並び (規約は出す構成だけ)。 */
+	/** カードの下の、使い方・利用規約・プライバシーポリシーへのリンクの並び。 */
 	footerLink(name: string): Locator {
 		return this.page
 			.getByRole('navigation', { name: ja.login_footer_links_label, exact: true })

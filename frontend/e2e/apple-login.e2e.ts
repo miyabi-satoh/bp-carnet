@@ -48,7 +48,7 @@ test('Apple のボタンは、明るい画面では黒地、ダークモード�
 	await expect(login.appleButton).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
 
-test.describe('LINE の内蔵ブラウザで開いたとき (docs/authentication.md)', () => {
+test.describe('LINE の内蔵ブラウザで開いたとき', () => {
 	test.use({
 		userAgent: LINE_IN_APP_BROWSER_USER_AGENT
 	});

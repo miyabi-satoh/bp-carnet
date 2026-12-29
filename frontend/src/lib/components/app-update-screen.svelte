@@ -12,8 +12,8 @@
 <CenteredScreen>
 	<AuthPageHeader
 		icon={CircleArrowUpIcon}
-		title={m.layout_update_title()}
-		subtitle={m.layout_update_description()}
+		title={m.app_update_screen_title()}
+		subtitle={m.app_update_screen_description()}
 	/>
 	<!-- App Store のページは外のサイト。SvelteKit のルートではないので resolve() は使わない。
 	     アプリの中では Capacitor が App Store のアプリで開く。 -->

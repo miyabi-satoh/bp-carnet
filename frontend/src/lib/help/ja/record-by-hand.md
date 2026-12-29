@@ -20,7 +20,7 @@
 
 <HelpStep n={3}>
 
-「{m.record_form_dialog_create_button()}」を押します。
+「{m.record_form_create_button()}」を押します。
 
 </HelpStep>
 

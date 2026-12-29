@@ -326,7 +326,7 @@
 					</Field.FieldGroup>
 				</form>
 			</AuthCard>
-			<!-- 読むもの (紹介・使い方・規約) はカードの下にまとめる。規約は登録する前にも読めるようにするため。使い方はデザインではカードの中だが、アカウントの操作 (再設定・作成) と分けるためここへ移した (docs/authentication.md)。 -->
+			<!-- 読むもの (紹介・使い方・規約) はカードの下にまとめる。規約は登録する前にも読めるようにするため。使い方はデザインではカードの中だが、アカウントの操作 (再設定・作成) と分けるためここへ移した。 -->
 			<nav
 				class="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted-foreground"
 				aria-label={m.login_footer_links_label()}

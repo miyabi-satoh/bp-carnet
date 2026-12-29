@@ -414,7 +414,7 @@ export function importDateRange(rows: ImportRow[]): { from: string; to: string }
 
 // --- 確認画面のdiff -----------------------------------------------------------
 
-/** 行の内容を比較するための共通の形。CSV由来 (`ImportRow`)・既存レコード
+/** 行の内容を比較するための共通の形。取り込む行 (`ImportRow`)・既存レコード
  * (`RecordResponse`) の両方をこの形に揃えてから突き合わせる。 */
 export type ImportEntry = {
 	measuredAtLocal: string;
@@ -425,7 +425,7 @@ export type ImportEntry = {
 };
 
 function entryFromRow(row: ImportRow): ImportEntry {
-	// includedRows を通過した行は revalidateRow/rowFromFields で検証済みのはず。前提が崩れた場合
+	// includedRows を通過した行は revalidateRow で検証済みのはず。前提が崩れた場合
 	// (将来の変更で未検証の行が紛れ込む等) に、壊れたdiffや無効な値を静かに送るのではなく
 	// ここで気付けるようにする。
 	const result = validateRecordForm(row);
@@ -486,7 +486,7 @@ export type ImportDiffGroup = {
 
 const STATUS_ORDER: Record<ImportDiffStatus, number> = { removed: 0, unchanged: 1, added: 2 };
 
-/** 対象行 (CSV) と既存レコードを突き合わせ、日付ごとの `追加`/`削除`/`変更なし` に分類する
+/** 対象行 (CSV・写真・他のアプリのファイル) と既存レコードを突き合わせ、日付ごとの `追加`/`削除`/`変更なし` に分類する
  * (docs/import-export.md)。完全一致 (measuredAt・systolic・diastolic・pulse・memo) を「変更なし」
  * とする多重集合マッチ: 同じ内容の行が複数あっても、件数分だけ対応づける。
  *

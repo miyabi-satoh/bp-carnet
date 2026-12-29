@@ -65,6 +65,8 @@ tokio = { version = "1.53.1", features = [
     "net",
     "macros",
     "signal",
+    "sync",
+    "time",
 ] }
 toml = "1.1.5"
 totp-rs = { version = "6.0.0", features = ["otpauth", "gen_secret"] }
