@@ -520,7 +520,7 @@ pub async fn list_items(
         WHERE user_id = ?
           AND (? IS NULL OR measured_at >= ?)
           AND (? IS NULL OR measured_at < ?)
-        ORDER BY measured_at DESC
+        ORDER BY measured_at DESC, id DESC
         "#,
         user_id,
         start,

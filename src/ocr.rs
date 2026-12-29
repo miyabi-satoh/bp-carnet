@@ -618,20 +618,30 @@ fn parse_structured<T: serde::de::DeserializeOwned>(raw: &str) -> Result<(T, Ocr
         })?;
     // ここから先の失敗は、応答が届いて課金された後のもの (MAX_TOKENS の打ち切りなど)。
     let usage = response.usage_metadata.usage();
-    let parse_error = || OcrError::ParseResponse { usage: Some(usage) };
-
-    let candidate = response.candidates.first().ok_or_else(parse_error)?;
-    let inner_text = candidate
-        .content
-        .parts
+    let candidate = response
+        .candidates
         .first()
-        .map(|p| p.text.as_str())
-        .ok_or_else(parse_error)?;
+        .ok_or(OcrError::ParseResponse { usage: Some(usage) })?;
 
     let truncated = candidate.finish_reason == "MAX_TOKENS";
     if truncated {
         tracing::warn!("Gemini のレスポンスが MAX_TOKENS で打ち切られました");
     }
+    let unreadable = || {
+        if truncated {
+            OcrError::Truncated { usage }
+        } else {
+            OcrError::ParseResponse { usage: Some(usage) }
+        }
+    };
+
+    // 思考だけで出力の上限に達すると、本文が1つも無いまま打ち切られる。
+    let inner_text = candidate
+        .content
+        .parts
+        .first()
+        .map(|p| p.text.as_str())
+        .ok_or_else(unreadable)?;
 
     let payload = serde_json::from_str(inner_text).map_err(|err| {
         // `inner_text` は写真・ファイルの内容を含みうるため、パース失敗時であってもログに
@@ -641,11 +651,7 @@ fn parse_structured<T: serde::de::DeserializeOwned>(raw: &str) -> Result<(T, Ocr
             inner_len = inner_text.len(),
             "Gemini の構造化出力の JSON 解析に失敗しました"
         );
-        if truncated {
-            OcrError::Truncated { usage }
-        } else {
-            parse_error()
-        }
+        unreadable()
     })?;
     Ok((payload, usage))
 }
@@ -968,6 +974,21 @@ mod tests {
         assert_eq!(
             err.billed_usage().map(|usage| usage.input_tokens),
             Some(100)
+        );
+    }
+
+    /// 思考だけで上限に達すると、本文 (`parts`) が無いまま返る。
+    #[test]
+    fn a_response_cut_off_before_any_text_is_truncated() {
+        let raw = r#"{
+            "candidates": [{ "content": {}, "finishReason": "MAX_TOKENS" }],
+            "usageMetadata": { "promptTokenCount": 100, "thoughtsTokenCount": 20 }
+        }"#;
+        let err = parse_gemini_response(raw).expect_err("a response without text should not parse");
+        assert!(matches!(err, OcrError::Truncated { .. }));
+        assert_eq!(
+            err.billed_usage().map(|usage| usage.output_tokens),
+            Some(20)
         );
     }
 

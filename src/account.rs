@@ -353,9 +353,11 @@ pub async fn purge_expired_periodically(
             "保存期間を過ぎたログインの記録を削除しました",
             "ログインの記録の削除に失敗しました",
         );
-        if let Err(err) = crate::app_token::purge_expired(&pool, session_expiry_days).await {
-            tracing::error!(error = %crate::error_chain_line(&err), "失効したアプリのトークンの削除に失敗しました")
-        }
+        log_purge(
+            crate::app_token::purge_expired(&pool, session_expiry_days).await,
+            "失効したアプリのトークンを削除しました",
+            "失効したアプリのトークンの削除に失敗しました",
+        );
     }
 }
 

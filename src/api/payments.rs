@@ -116,6 +116,9 @@ async fn stripe_webhook(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<StatusCode, AppError> {
+    if !state.stripe.enabled() {
+        return Err(AppError::PaymentsDisabled);
+    }
     let signature = headers
         .get(STRIPE_SIGNATURE_HEADER)
         .and_then(|value| value.to_str().ok())

@@ -118,9 +118,6 @@ pub async fn handle_stripe_webhook(
     payload: &[u8],
     signature_header: &str,
 ) -> Result<(), AppError> {
-    if !stripe.enabled() {
-        return Err(AppError::PaymentsDisabled);
-    }
     stripe.verify_webhook_signature(payload, signature_header)?;
 
     let event: WebhookEvent =

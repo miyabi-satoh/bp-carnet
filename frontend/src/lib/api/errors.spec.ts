@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as m from '#lib/paraglide/messages.js';
 import {
@@ -25,6 +27,19 @@ describe('errorCode', () => {
 		expect(errorCode('plain text')).toBeUndefined();
 		expect(errorCode(undefined)).toBeUndefined();
 		expect(errorCode(null)).toBeUndefined();
+	});
+
+	it('backend が返すコードを、画面に届かないものを除いてすべて知っている', () => {
+		const source = readFileSync(
+			path.join(import.meta.dirname, '..', '..', '..', '..', 'src', 'error.rs'),
+			'utf8'
+		);
+		const body = /fn status_and_code\([^]*?\n {4}\}\n/.exec(source)?.[0] ?? '';
+		const codes = [...body.matchAll(/"([a-z_]+)"/g)].map(([, code]) => code);
+		expect(codes).toContain('not_found');
+		const unknown = codes.filter((code) => errorCode({ error: { code } }) === undefined);
+		// Stripe の Webhook だけが受ける。
+		expect(unknown).toEqual(['stripe_webhook_invalid_signature']);
 	});
 });
 
