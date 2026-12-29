@@ -22,7 +22,7 @@ impl From<StripeError> for AppError {
         match err {
             StripeError::Disabled => AppError::PaymentsDisabled,
             StripeError::TaxRateMissing => {
-                tracing::error!("STRIPE_TAX_RATE_ID が無いため、買い足しの Checkout を作りません");
+                tracing::error!("STRIPE_TAX_RATE_ID が無いため、Checkout を作りません");
                 AppError::PaymentsDisabled
             }
             StripeError::InvalidSignature | StripeError::SignatureTimestampOutOfRange => {
