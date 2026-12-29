@@ -52,7 +52,7 @@ reqwest = { version = "0.12", default-features = false, features = [
     "json",
     "rustls-tls",
 ] }
-rpassword = "7.5.4"
+rpassword = "8.0.0"
 # include-exclude: 埋め込むファイルを絞る `#[exclude]` 属性 (src/static_files.rs 参照)。
 rust-embed = { version = "8.12.0", features = ["include-exclude"] }
 serde = { version = "1.0.229", features = ["derive"] }
