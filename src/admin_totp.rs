@@ -14,6 +14,9 @@ use crate::token_cipher::TokenCipher;
 /// (ほかの外部サービスと同じく、有無で機能ごと切る。docs/architecture.md「機能の有効化条件」)。
 pub const KEY_ENV: &str = "ADMIN_TOTP_KEY";
 
+/// 秘密を暗号化する鍵の用途名 ([`TokenCipher::derive`])。
+const TOKEN_CIPHER_PURPOSE: &str = "admin-totp";
+
 /// 認証アプリに出る発行元の名前。
 const ISSUER: &str = "BP Carnet";
 
@@ -81,7 +84,7 @@ impl AdminTotp {
 
     pub fn with_key(key: &str) -> Self {
         Self {
-            cipher: TokenCipher::derive("admin-totp", key),
+            cipher: TokenCipher::derive(TOKEN_CIPHER_PURPOSE, key),
         }
     }
 

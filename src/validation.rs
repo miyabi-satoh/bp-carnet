@@ -7,8 +7,9 @@
 
 use std::ops::RangeInclusive;
 
-use jiff::tz::TimeZone;
 use unicode_general_category::{GeneralCategory, get_general_category};
+
+use crate::local_time::UserTimeZone;
 
 /// 収縮期血圧の許容範囲 (mmHg)。PoC のバリデーションルールを踏襲する。
 pub const SYSTOLIC_RANGE: RangeInclusive<i64> = 60..=260;
@@ -42,7 +43,7 @@ pub const USERNAME_MAX_CHARS: usize = 254;
 pub enum UsernameError {
     Empty,
     TooLong,
-    /// 空白や制御文字を含む。ログイン時に見えない差で弾かれるのを防ぐため受け付けない。
+    /// 空白・制御文字・見えない文字 (`is_invisible`) を含む。ログイン時に見えない差で弾かれるのを防ぐため受け付けない。
     InvalidCharacter,
 }
 
@@ -71,8 +72,7 @@ pub fn validate_username(username: &str) -> Result<(), UsernameError> {
     Ok(())
 }
 
-/// 血圧記録の値が満たすべき条件のうち、値域チェックでは表現できない部分。
-/// `validate_bp_values` が返す。
+/// 血圧記録の値が満たしていない条件。`validate_bp_values` が返す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BpValuesError {
     SystolicOutOfRange,
@@ -150,7 +150,7 @@ pub enum PeriodThresholdsError {
 
 /// 指定タイムゾーンが tzdb に存在するか。タイムゾーンを受け付ける際の検証に使う。
 pub fn is_known_timezone(name: &str) -> bool {
-    TimeZone::get(name).is_ok()
+    UserTimeZone::get(name).is_some()
 }
 
 /// 朝/夜の閾値が統計・グラフの集計に使える形かを検証する。

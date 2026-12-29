@@ -65,6 +65,8 @@ just app-sync       # frontend をビルドして mobile/ios へコピーする 
 just app-sync-dev   # シミュレータから開発用の backend につなぐ (Google・LINE は .env の開発用のもの)
 ```
 
+`app-sync-dev` は `http://127.0.0.1:3010` につなぐので、`data/dev-runtime/config.toml` の `[server] port` を 3010 にしておく。
+
 コピーしたあとは `mobile/ios/App/App.xcodeproj` を Xcode で開くか、`xcodebuild` でビルドする。
 開発用の backend には `localhost` ではなく `127.0.0.1` でつなぐ (`localhost` では読み込めなかった)。
 
@@ -353,7 +355,7 @@ OCR_JPY_PER_USD=...
   - チャネルが「開発中」の間は、チャネルの Admin・Tester だけがログインできる。
 - Apple Developer では、アプリの App ID で Sign in with Apple を有効にし (primary)、ウェブのサービス ID をそこにまとめる。サービス ID の Return URL に `https://bp.amiiby.com/api/v1/auth/apple/callback` を登録する (docs/authentication.md)。
   - `APPLE_PRIVATE_KEY` は、Sign in with Apple を有効にした鍵 (.p8) の内容。保存した Apple のトークンの暗号の鍵も兼ねるので、鍵を作成し直すと、それまでのトークンでは取り消せなくなる。
-  - 転送用アドレス (`@privaterelay.appleid.com`) へメールを届けるため、送信元のドメインを「Private Email Relay Service」に登録する。
+  - 転送用アドレス (`@privaterelay.appleid.com`) へメールを届けるための登録は、4. (Resend) のとおり。
 - アプリ内課金 (docs/payments.md) は、App Store Connect で次を用意する。`APP_STORE_*` と `APPLE_APP_BUNDLE_ID` がそろったときだけ有効になる (起動ログに「アプリ内課金 (App Store) が有効です」)。
   - アプリ内課金の鍵を作成し、Issuer ID・キー ID・鍵 (.p8) の内容を `APP_STORE_ISSUER_ID`・`APP_STORE_KEY_ID`・`APP_STORE_PRIVATE_KEY` に入れる。Sign in with Apple の鍵とは別のもの。
   - App Store Server Notifications (V2) の URL を、本番・サンドボックスとも `https://bp.amiiby.com/api/v1/payments/apple/notifications` にする。送り元が Apple の範囲 (17.0.0.0/8) でない通知は 403 で断るので、`[server] proxy_headers` で本当の接続元が取れている必要がある。
@@ -690,7 +692,7 @@ fly secrets set --app <app> OCR_INPUT_USD_PER_MILLION_TOKENS=<値> OCR_OUTPUT_US
 
 | 症状 | 見るところ |
 |---|---|
-| 記録の登録・削除だけが 403 になる | プロキシが `Host` を書き換えているか、`trusted_proxies` の設定漏れ。ログに `CSRF: 同一オリジンチェック不一致` の warn が出る (突き合わせた host・scheme も一緒に出る) |
+| 記録の登録・削除などが 403 になる | プロキシが `Host` を書き換えているか、`trusted_proxies` の設定漏れ。Fly.io では `config.*.toml` の `proxy_headers = "fly"` と、Cloudflare のプロキシを挟んでいないか。ログに `CSRF: 同一オリジンチェック不一致` の warn が出る (突き合わせた host・scheme も一緒に出る) |
 | ログインしても弾かれる・すぐログアウトされる | `secure_cookie = true` のまま http でアクセスしている |
 | ログイン画面に Google のボタンが出ない | `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` が未設定 (起動ログに理由が出る) |
 | ログイン画面に LINE のボタンが出ない | `LINE_LOGIN_CHANNEL_ID` / `_SECRET` が未設定 (起動ログに理由が出る) |
@@ -704,7 +706,6 @@ fly secrets set --app <app> OCR_INPUT_USD_PER_MILLION_TOKENS=<値> OCR_OUTPUT_US
 | 起動を繰り返して落ち続け、ログに Litestream の復元のエラーが出る | Volume を失った後の起動で、複製から戻せていない。シークレットの `LITESTREAM_*`・`R2_ACCOUNT_ID`、R2 の障害 |
 | ログに Litestream の R2 への送信のエラーが出る | シークレットの `LITESTREAM_*`・`R2_ACCOUNT_ID`、`fly.toml` の `R2_BUCKET`、トークンがそのバケットに絞られているか |
 | ログインの試行がすぐ上限に達する | 接続元を取り違えている (→ 初回セットアップ 6.「接続元を確認する」) |
-| 記録の登録などが 403 になる | `config.*.toml` の `proxy_headers = "fly"`。Cloudflare のプロキシを挟んでいないか |
 | サインアップの確認メールが届かない | Resend でドメインの確認が完了しているか (DKIM の TXT・`send`・`rsend` の CNAME。→ 初回セットアップ 4.)、`fly logs` に送信のエラーが出ていないか |
 | `fly deploy` が Machine を2台作成しようとする | `--ha=false` を付けたか (`deploy.yml` は付けている) |
 
@@ -730,7 +731,7 @@ DB は `bp-carnet.db`。これがなく改名前の `bp-tracker.db` があれば
 - `[session]` `secret` (空なら自動生成して `session.key` に永続化) / `secure_cookie` / `expiry_days`
 - `[password]` `min_length` / `required_classes` (パスワードの最小強度。既定は8文字以上で文字種の指定なし)
 - `[server]` `public_url` (Google・LINE・Apple ログインのリダイレクトURI、メール内リンク、canonical・OGP のタグと `/sitemap.xml`・`/robots.txt` の URL の組み立てに使用。Client ID/Secret は
-  `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET`・`LINE_LOGIN_CHANNEL_ID` / `_SECRET` を環境変数 (`.env` 可) で渡す)
+  `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET`・`LINE_LOGIN_CHANNEL_ID` / `_SECRET`・`APPLE_*` を環境変数 (`.env` 可) で渡す)
 - `[server]` `contact_url` (アカウントの衝突・凍結などで案内する問い合わせ先)
 - `[mail]` `host` / `port` / `tls` / `username` / `from` (SMTP。パスワードは環境変数 `SMTP_PASSWORD`)
 

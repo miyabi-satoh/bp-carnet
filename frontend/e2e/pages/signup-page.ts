@@ -6,7 +6,7 @@ import { waitForAuthProviders } from '../page-waits';
 export class SignupPage {
 	constructor(private readonly page: Page) {}
 
-	/** 開き、サインアップを出すかの問い合わせ (`/auth/providers`) の応答まで待つ。 */
+	/** 開き、LINE・Google・Apple のボタンを出すかの問い合わせ (`/auth/providers`) の応答まで待つ。 */
 	async open(): Promise<void> {
 		const providers = waitForAuthProviders(this.page);
 		await this.page.goto('/signup');

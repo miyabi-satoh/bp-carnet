@@ -65,7 +65,7 @@ mod tests {
     fn acquire_creates_owner_only_parent_dir() {
         use std::os::unix::fs::PermissionsExt;
 
-        // 親ディレクトリが未作成の状態から呼ぶ (config.rs の同種のテストと同じ狙い):
+        // 親ディレクトリが未作成の状態から呼ぶ (db.rs の同種のテストと同じ狙い):
         // `create_dir_all` に差し戻すリグレッションを検知する。
         let tmp = TempDir::new("single-instance-owner-only");
         let path = tmp.path().join("test.lock");

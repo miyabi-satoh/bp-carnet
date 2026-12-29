@@ -95,7 +95,7 @@
 - 命名パターンは `<画面 or コンポーネント名>_<要素>_<種別>`。ただし複数の画面・コンポーネントで同じ文言を使うものは、横断プレフィックスにまとめて重複させない (`error_` のほか、記録の項目ラベルは `record_`、汎用の操作ラベルやユーザーID・パスワードの欄のように画面をまたぐ文言は `common_`)。
   - まとめるのは、意味が固定の語 (提供元名・区切りの「・」など) と、同じ部品・処理が使う文言。見出しやエラー文のように、画面の文脈で訳が分かれうるものは、文言が同じでも画面ごとのキーのままにする。
   - 画面名は route名 (`login`・`report` 等) かコンポーネント名を使う。
-  - 種別のサフィックス例: `_label`・`_button`・`_title`・`_description`・`_error_title`・`_error_close`
+  - 種別のサフィックス例: `_label`・`_button`・`_title`・`_description`・`_error_title`・`_error_description`
   - 例: `login_forgot_password_link`・`report_print_button`・`import_preview_confirm_button`
 - API エラーの表示文言のキーは `error_<code>` にし、`AppError::status_and_code()` が返す `code` (`src/error.rs`) とそのまま対応させる (`not_found` → `error_not_found`)。個々の API 呼び出し側で文言を個別に用意しない。
   - `code` を追加したら、`frontend/src/lib/api/errors.ts` の `ERROR_CODES` と `MESSAGES` にも追加する。一覧にない `code` は `error_generic` で表示される。

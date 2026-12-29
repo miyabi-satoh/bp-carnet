@@ -5,8 +5,6 @@ import {
 	type ApiResult,
 	ensureOkRequest,
 	type ErrorCode,
-	GENERIC_ERROR_MESSAGE,
-	unwrap,
 	unwrapRequest
 } from '#lib/api/errors.js';
 import type { components } from '#lib/api/schema.js';
@@ -59,7 +57,7 @@ export function hasPurchasedQuota(quotas: OcrQuota[] | null): boolean {
 /** 全部の枠を使い切ったときの文。 */
 export function budgetExhaustedMessage(quotas: OcrQuota[] | null): string {
 	return hasPurchasedQuota(quotas)
-		? m.error_ocr_budget_exhausted_purchased()
+		? m.ocr_budget_exhausted_purchased()
 		: m.error_ocr_budget_exhausted();
 }
 
@@ -122,15 +120,8 @@ export async function extractFromPhoto(
 	} catch {
 		return { ok: false, message: m.error_ocr_unsupported_mime_type(), blocked: false };
 	}
-	let response: Awaited<ReturnType<typeof postPhoto>>;
-	try {
-		response = await postPhoto(resized);
-	} catch {
-		return { ok: false, message: GENERIC_ERROR_MESSAGE(), blocked: false };
-	}
-	const result = unwrap(response);
-	if (result.ok) return result;
-	return { ...result, blocked: blocksReading(result.code) };
+	const result = await unwrapRequest(postPhoto(resized));
+	return result.ok ? result : { ...result, blocked: blocksReading(result.code) };
 }
 
 function blocksReading(code: ErrorCode | undefined): boolean {

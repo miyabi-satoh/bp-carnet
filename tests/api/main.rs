@@ -504,18 +504,18 @@ async fn alice_and_bob(pool: SqlitePool) -> (Router, String, String) {
 }
 
 fn login_request(username: &str, password: &str) -> Request<Body> {
-    post_json(
-        "/api/v1/auth/login",
-        None,
-        json!({"username": username, "password": password}),
-    )
+    login_request_from(None, username, password)
 }
 
 /// 前のログインの Cookie (セッション・端末の印) を付けて、同じブラウザーからログインし直すリクエスト。
 fn login_request_with_cookie(cookie: &str, username: &str, password: &str) -> Request<Body> {
+    login_request_from(Some(cookie), username, password)
+}
+
+fn login_request_from(cookie: Option<&str>, username: &str, password: &str) -> Request<Body> {
     post_json(
         "/api/v1/auth/login",
-        Some(cookie),
+        cookie,
         json!({"username": username, "password": password}),
     )
 }

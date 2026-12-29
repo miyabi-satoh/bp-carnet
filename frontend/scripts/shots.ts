@@ -26,6 +26,7 @@ import {
 	escapeRegExp,
 	errorResponse,
 	fetchRoute,
+	LINE_IN_APP_BROWSER_USER_AGENT,
 	requiredLabel
 } from '../e2e/helpers.ts';
 import { addDays, todayIn } from '../e2e/date-helpers.ts';
@@ -127,11 +128,6 @@ async function moveMouseAway(page: Page) {
  * (朝・夜それぞれの上の血圧) の描画を待てば足りる。レポート画面は4系列を待つ。 */
 const HOME_CHART_SERIES = 2;
 
-// `just spec` のbackendはLINE・Google・Appleを使わない開発・テストの既定で
-// 起動する (generate-spec.ts、e2eのrun-e2e.tsと同じ理由)。そのままではログイン画面が
-// 本番と食い違うため、e2eの mockAuthProviders (auth-mocks.ts) と同じ仕組みで、
-// 本番の構成 (ALL_AUTH_PROVIDERS) に差し替える。
-
 const SAMPLE_MONITOR_VALUES = { systolic: 124, diastolic: 82, pulse: 60 };
 const LINKED_PROVIDERS: Parameters<typeof mockLinkedProviders>[1] = {
 	passwordUsable: true,
@@ -179,7 +175,7 @@ async function openSampleMonitor(
 
 /** `scope` の中の写真の枠の画像の読み込み (デコード) を待つ。枠が空のまま撮らないため。 */
 async function waitForPhotoPreview(scope: Page | Locator) {
-	const img = scope.getByRole('img', { name: ja.photo_page_preview_alt }).first();
+	const img = scope.getByRole('img', { name: ja.photo_preview_alt }).first();
 	await img.waitFor({ timeout: 5000 });
 	await img.evaluate((el: HTMLImageElement) => el.decode());
 }
@@ -227,6 +223,10 @@ async function openCsvImport(page: Page, baseURL: string) {
 	await page.waitForURL('**/settings/import');
 }
 
+// `just spec` のbackendはLINE・Google・Appleを使わない開発・テストの既定で
+// 起動する (generate-spec.ts、e2eのrun-e2e.tsと同じ理由)。そのままではログイン画面が
+// 本番と食い違うため、e2eの mockAuthProviders (auth-mocks.ts) と同じ仕組みで、
+// 本番の構成 (ALL_AUTH_PROVIDERS) に差し替える。
 export const shots: Record<string, ShotEntry> = {
 	// 未ログイン状態でログインページへ直接アクセスした初期状態。
 	login_initial: {
@@ -261,7 +261,7 @@ export const shots: Record<string, ShotEntry> = {
 		}
 	},
 
-	// 設定画面(期間閾値・タイムゾーン・CSV出力/インポート・アカウント・このアプリについて・危険な操作)。
+	// 設定画面(上から下まで)。
 	// 設定・タイムゾーン一覧の取得完了後に時刻の欄が描画されるため、それを待ってから撮る。
 	settings_main: {
 		async run(page, ctx) {
@@ -452,7 +452,6 @@ export const shots: Record<string, ShotEntry> = {
 	// パスワード再設定の申し込み画面。
 	reset_password_request: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/reset-password`);
 			await page.locator('#email').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -484,7 +483,6 @@ export const shots: Record<string, ShotEntry> = {
 	// 利用規約ページ。
 	terms_page: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/terms`);
 			await page.getByRole('article').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -494,7 +492,6 @@ export const shots: Record<string, ShotEntry> = {
 	// プライバシーポリシーページ。
 	privacy_page: {
 		async run(page, ctx) {
-			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
 			await page.goto(`${ctx.baseURL}/privacy`);
 			await page.getByRole('article').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -520,7 +517,7 @@ export const shots: Record<string, ShotEntry> = {
 		}
 	},
 
-	// 共通ヘッダーのアバターを押して開いたユーザーメニュー(設定・使い方・ログアウト)。
+	// 共通ヘッダーのアバターを押して開いたユーザーメニュー。
 	header_user_menu: {
 		viewports: ['mobile'],
 		async run(page, ctx) {
@@ -551,7 +548,7 @@ export const shots: Record<string, ShotEntry> = {
 		async run(page, ctx) {
 			await login(page, ctx.baseURL);
 			await page.goto(`${ctx.baseURL}/settings`);
-			await page.getByRole('button', { name: ja.common_delete_account_button }).click();
+			await page.getByRole('button', { name: ja.settings_delete_account_button }).click();
 			await page.locator('#delete-account-confirmation').waitFor({ timeout: 5000 });
 			await capture(page, ctx);
 		}
@@ -565,7 +562,7 @@ export const shots: Record<string, ShotEntry> = {
 			await login(page, ctx.baseURL);
 			await page.route('**/api/v1/account/deletion', (route) => route.fulfill({ json: {} }));
 			await page.goto(`${ctx.baseURL}/settings`);
-			await page.getByRole('button', { name: ja.common_delete_account_button }).click();
+			await page.getByRole('button', { name: ja.settings_delete_account_button }).click();
 			await page
 				.locator('#delete-account-confirmation')
 				.fill(ja.delete_account_dialog_confirm_word);
@@ -692,18 +689,17 @@ export const shots: Record<string, ShotEntry> = {
 		}
 	},
 
-	// LINE・Instagram等の内蔵ブラウザで開いたときの警告バナー。navigator.userAgentを
+	// LINE・Instagram等の内蔵ブラウザで開いたときの案内。navigator.userAgentを
 	// ページのスクリプトが読む前に `addInitScript` で差し替える。
 	login_in_app_browser: {
 		async run(page, ctx) {
 			await mockAuthProviders(page, ALL_AUTH_PROVIDERS);
-			await page.addInitScript(() => {
+			await page.addInitScript((userAgent) => {
 				Object.defineProperty(window.navigator, 'userAgent', {
-					value:
-						'Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.0.0 Mobile Safari/537.36 Line/13.7.0',
+					value: userAgent,
 					configurable: true
 				});
-			});
+			}, LINE_IN_APP_BROWSER_USER_AGENT);
 			await openLoginPage(page, `${ctx.baseURL}/login`);
 			await page.getByText(ja.login_in_app_browser_copy_button).waitFor({ timeout: 5000 });
 			await capture(page, ctx);
@@ -786,7 +782,7 @@ export const shots: Record<string, ShotEntry> = {
 			const errorRow = page.getByRole('listitem').filter({ hasText: '測り直す' });
 			await errorRow.getByRole('button').click();
 			await page.locator('#import-row-systolic').fill('118');
-			await page.getByRole('button', { name: ja.record_form_dialog_update_button }).click();
+			await page.getByRole('button', { name: ja.record_form_update_button }).click();
 			await page.getByRole('button', { name: ja.common_review_button, exact: true }).click();
 			await moveMouseAway(page);
 			await page.getByRole('heading', { name: ja.import_preview_title }).waitFor({ timeout: 5000 });
@@ -884,9 +880,7 @@ export const shots: Record<string, ShotEntry> = {
 			await openSampleMonitor(page, ctx.baseURL);
 			await waitForPhotoPreview(page);
 			await page.getByRole('button', { name: ja.photo_preview_open_label }).click();
-			await page
-				.getByRole('dialog', { name: ja.photo_page_preview_alt })
-				.waitFor({ timeout: 5000 });
+			await page.getByRole('dialog', { name: ja.photo_preview_alt }).waitFor({ timeout: 5000 });
 			await capture(page, ctx);
 		}
 	},

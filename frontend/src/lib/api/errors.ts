@@ -68,7 +68,7 @@ const MESSAGES: Record<ErrorCode, () => string> = {
 	admin_verification_required: m.error_admin_verification_required,
 	admin_code_not_enrolled: m.error_admin_code_not_enrolled,
 	invalid_admin_code: m.error_invalid_admin_code,
-	// 問い合わせの一文は含めない。`errorMessage` が管理者の一文を足し、ログイン画面は
+	// 問い合わせの一文は含めない。`errorMessage` が運営者の一文を足し、ログイン画面は
 	// `contactlessMessage` で元の文を取って問い合わせ先を出し分ける。
 	account_frozen: m.error_account_frozen,
 	app_update_required: m.error_app_update_required,

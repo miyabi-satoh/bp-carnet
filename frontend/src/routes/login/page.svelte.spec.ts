@@ -53,7 +53,7 @@ describe('通信できないとき (docs/mobile-app.md)', () => {
 		});
 		const screen = await renderLoginPage();
 
-		await expect.element(screen.getByText(m.layout_offline_title())).toBeVisible();
+		await expect.element(screen.getByText(m.load_failure_screen_offline_title())).toBeVisible();
 		await screen.getByRole('button', { name: m.common_retry_button() }).click();
 
 		await expect.element(screen.getByRole('link', { name: m.login_google_button() })).toBeVisible();
@@ -338,7 +338,7 @@ describe('ログインの失敗の問い合わせ先・使い方 (docs/authentic
 		code: 'account_frozen' as const
 	};
 
-	async function submitFrozen(result: LoginResult = frozen) {
+	async function submitRejected(result: LoginResult = frozen) {
 		withProviders();
 		vi.mocked(login).mockResolvedValue(result);
 		const screen = await renderLoginPage();
@@ -347,7 +347,7 @@ describe('ログインの失敗の問い合わせ先・使い方 (docs/authentic
 	}
 
 	it('運営者への問い合わせとフォームへのリンクを出し、使い方へはリンクしない', async () => {
-		const screen = await submitFrozen();
+		const screen = await submitRejected();
 		const dialog = screen.getByRole('alertdialog');
 
 		await expect
@@ -362,7 +362,7 @@ describe('ログインの失敗の問い合わせ先・使い方 (docs/authentic
 	});
 
 	it('アプリの各社のログインでの衝突も、問い合わせ先を添える', async () => {
-		const screen = await submitFrozen({
+		const screen = await submitRejected({
 			ok: false,
 			message: `${m.error_external_account_conflict()}${m.common_contact_operator()}`,
 			code: 'external_account_conflict'
@@ -380,7 +380,7 @@ describe('ログインの失敗の問い合わせ先・使い方 (docs/authentic
 	});
 
 	it('アプリの LINE でメールアドレスを断られたら、専用の使い方の項目へリンクする', async () => {
-		const screen = await submitFrozen({
+		const screen = await submitRejected({
 			ok: false,
 			message: m.error_line_email_required(),
 			code: 'line_email_required'

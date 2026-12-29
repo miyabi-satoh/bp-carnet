@@ -9,7 +9,7 @@
 //! セッション確立には一切関与しないため、既存の CSRF 防御モデル
 //! (`crate::csrf::same_origin_check` + セッション Cookie の `SameSite=Strict`) への影響はない。
 //!
-//! 新規 crate は追加していない: `tower_sessions::cookie` が `cookie` crate (0.18 系) を
+//! `cookie` crate を直接の依存にしない: `tower_sessions::cookie` が `cookie` crate (0.18 系) を
 //! そのまま再エクスポートしており (`tower-sessions-0.15.0/src/lib.rs`)、`session.rs` が
 //! `Key` として使っている実体そのものである。
 
@@ -97,7 +97,6 @@ pub fn read(headers: &HeaderMap, provider: Provider, secure: bool) -> Option<Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::http::HeaderValue;
 
     #[test]
     fn pack_and_unpack_roundtrip() {

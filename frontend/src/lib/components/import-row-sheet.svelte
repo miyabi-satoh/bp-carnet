@@ -5,7 +5,7 @@
 	import RecordFormSheet from '#lib/components/record-form-sheet.svelte';
 	import PhotoPreview from '#lib/components/photo-preview.svelte';
 
-	/** 取り込みの記録を直すシート (docs/import-export.md)。ファイルの取り込みと手書きメモの読み取りで共通。
+	/** 取り込みの記録を直すシート。ファイルの取り込みと手書きメモの読み取りで共通。
 	 * 一覧から開くので削除は出さない (モード「編集・削除なし」)。開いた時点から入力エラーを出す。
 	 * `show(row)` で開き、「更新」で行に書き戻す (`applyEditedRow`)。 */
 	let {
@@ -69,7 +69,7 @@
 				class="mb-5 h-36"
 				startZoomed
 				src={photoUrl}
-				alt={m.photo_page_preview_alt()}
+				alt={m.photo_preview_alt()}
 				onopen={onshowphoto}
 			/>
 		{/if}

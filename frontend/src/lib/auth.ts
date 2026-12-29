@@ -77,9 +77,9 @@ export function userTimeZone(): string {
 
 export type AuthProviders = components['schemas']['AuthProvidersResponse'];
 
-/** 表示を決めるだけの問い合わせ (βの表示・問い合わせ先) を待つ上限。間に合わなければ
- * 無難な側の値で出す。 */
-const LOGIN_SCREEN_TIMEOUT_MS = 3000;
+/** 答えが無くても困らない問い合わせ (βの表示・問い合わせ先・計測のトークン) を待つ上限。間に合わなければ
+ * 無難な側の値にする。 */
+const OPTIONAL_TIMEOUT_MS = 3000;
 
 /** 使えるログイン方式の問い合わせを待つ上限。これが分からないとログイン・サインアップの画面を出せないため、
  * 止まっている本番サーバーが起きるまで (実測で約3秒) は待つ。過ぎたら届かなかった
@@ -90,7 +90,7 @@ const PROVIDERS_TIMEOUT_MS = 10000;
 async function withTimeout<T>(
 	promise: Promise<T>,
 	fallback: () => T,
-	ms = LOGIN_SCREEN_TIMEOUT_MS
+	ms = OPTIONAL_TIMEOUT_MS
 ): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timeout = new Promise<T>((resolve) => {
@@ -130,7 +130,7 @@ async function requestAuthProviders(): Promise<LoadResult<AuthProviders>> {
 }
 
 /** 表示が無くても困るものが無い問い合わせ用の、ログインの方法と構成。失敗したり、締め切り
- * (`LOGIN_SCREEN_TIMEOUT_MS`) までに返らなかったりしたら `null`。やり直さない。 */
+ * (`OPTIONAL_TIMEOUT_MS`) までに返らなかったりしたら `null`。やり直さない。 */
 async function optionalAuthProviders(): Promise<AuthProviders | null> {
 	const result = await withTimeout(requestAuthProviders(), timedOut);
 	return result.ok ? result.data : null;
@@ -142,7 +142,7 @@ export async function fetchBetaNotice(): Promise<boolean> {
 	return (await optionalAuthProviders())?.betaNotice ?? false;
 }
 
-/** 問い合わせ先の URL を問い合わせる。問い合わせに失敗したり、締め切り (`LOGIN_SCREEN_TIMEOUT_MS`) までに
+/** 問い合わせ先の URL を問い合わせる。問い合わせに失敗したり、締め切り (`OPTIONAL_TIMEOUT_MS`) までに
  * 返らなかったりしたら `null` (URL が分からないのでリンクを出さない)。 */
 export async function fetchContactUrl(): Promise<string | null> {
 	return (await optionalAuthProviders())?.contactUrl ?? null;

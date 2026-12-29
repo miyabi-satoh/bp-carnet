@@ -32,9 +32,6 @@ describe('TopupConfirmDialog (アプリ)', () => {
 		await expect.element(page.getByText(m.topup_confirm_term_refund_apple())).toBeVisible();
 		await expect.element(page.getByText(m.topup_confirm_term_no_refund())).not.toBeInTheDocument();
 		await expect
-			.element(page.getByText(m.topup_confirm_tax_exempt(), { exact: false }))
-			.not.toBeInTheDocument();
-		await expect
 			.element(page.getByText(m.topup_confirm_tax_included(), { exact: false }))
 			.not.toBeInTheDocument();
 	});

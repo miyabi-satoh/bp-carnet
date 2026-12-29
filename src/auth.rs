@@ -489,7 +489,7 @@ pub async fn authenticate(
     .await?;
 
     let password = password.to_string();
-    let user = tokio::task::spawn_blocking(move || -> Result<Authentication, Error> {
+    let authentication = tokio::task::spawn_blocking(move || -> Result<Authentication, Error> {
         match row {
             Some(row) => {
                 if !verify_password(&password, &row.password_hash)? {
@@ -511,7 +511,7 @@ pub async fn authenticate(
     .await
     .map_err(Error::Join)??;
 
-    Ok(user)
+    Ok(authentication)
 }
 
 /// レートリミッタが Map のキーとして追跡するキーの長さの上限 (バイト数)。
@@ -600,7 +600,7 @@ impl AttemptRateLimiter {
     /// 同じ組につき1分に5回まで、全体で1分に300回まで。
     ///
     /// ADR: 全体の上限は、接続元を変えながら Argon2 を回させ続ける CPU 枯渇 DoS の歯止め。
-    /// 低いと第三者が無関係な全員を締め出せるため、ユーザー名単位だった頃 (30回) より緩める。
+    /// 低いと第三者が無関係な全員を締め出せるため、[`Self::with_defaults`] (30回) より緩める。
     pub fn for_logins() -> Self {
         Self::new(5, 300, Duration::from_secs(60))
     }

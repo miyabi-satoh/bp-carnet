@@ -51,7 +51,7 @@
 							<details class="group" ontoggle={(event) => onToggle(event, key)}>
 								<!-- 開閉の印は自前で置く。summary を flex にすると既定の三角が消えるため。 -->
 								<summary
-									class="flex min-h-13 cursor-pointer items-center gap-2 px-4 py-3 text-sm select-none hover:bg-muted"
+									class="flex min-h-13 items-center gap-2 px-4 py-3 text-sm select-none hover:bg-muted"
 								>
 									<ChevronRightIcon
 										size={16}

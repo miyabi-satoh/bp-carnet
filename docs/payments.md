@@ -39,7 +39,7 @@
   - `metadata[user_id]` と製品の目印 `metadata[product]=bp-carnet` を付ける。
   - メール確認済みのアドレスがあれば `customer_email` に事前入力する。
   - `managed_payments[enabled]=false` と、カードの明細の表記の suffix (英字・漢字・カナ) を Session ごとに渡す。
-  - `TAX_INCLUDED_FROM` から、項目に税率 `STRIPE_TAX_RATE_ID` を付ける。その日時を過ぎて税率がなければ Checkout を作成しない (503)。
+  - 項目に税率 `STRIPE_TAX_RATE_ID` を付ける。税率がなければ Checkout を作成しない (503)。
 - 枠を追加するのは Webhook だけ。`success_url` への戻りでは足さない。
 - `GET /payments/ocr-topup/result?sessionId=...` は、戻り先の画面が Webhook の反映を待つための口。
   - 付与済みなら `succeeded` (その後に返金されていれば `failed`)、期限切れ・非同期の支払いの失敗・返金済みなら `failed`、それ以外は `processing`。

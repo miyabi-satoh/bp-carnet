@@ -1,8 +1,8 @@
 /** 一覧や設定を縦に並べるページの外枠。下の余白は、読むページ (`pb-safe-8`) と操作するページ (`pb-safe-5`) で使う側が付ける。 */
 export const PAGE_CLASS = 'mx-auto flex max-w-2xl flex-col px-5';
 
-/** カードの上に置くセクションの見出し。設定画面と、管理者による利用者の
- * 閲覧ページで使う。 */
+/** カードの上に置くセクションの見出し。設定画面・使い方の目次・ライセンス・管理者による
+ * 利用者の閲覧ページで使う。 */
 export const SECTION_TITLE_CLASS = 'mb-2 text-sm font-bold text-muted-foreground';
 
 /** カードの中の一覧の1行。設定画面と使い方の目次で使う。行の文言は短い文なので、文節の切れ目で折る (`break-phrase`)。 */

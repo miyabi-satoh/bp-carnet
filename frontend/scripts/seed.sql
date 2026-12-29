@@ -6,8 +6,9 @@
 -- ハッシュ文字列自体にsalt/パラメータが埋め込まれているため、hash_password()の
 -- 実装が変わらない限り再生成不要。作り直す場合は対話コマンドで一度ユーザーを作り、
 -- 開発用DBから password_hash 列を採取する:
---   sqlite3 "$HOME/Library/Application Support/com.amiiby.bp-carnet/bp-carnet.db" \
+--   sqlite3 data/dev-runtime/bp-carnet.db \
 --     "SELECT password_hash FROM users WHERE username='admin'"
+-- scripts/backend-process.ts の SEED_PASSWORD_HASH も同じ値にする。
 
 -- email_verified は既定が 0 (未確認のサインアップ) で、未確認のユーザーは管理画面の一覧に数えられない。CLI で作ったユーザーと同じく 1 にする。
 INSERT INTO users (username, password_hash, role, email_verified) VALUES

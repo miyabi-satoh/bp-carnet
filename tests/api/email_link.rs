@@ -255,16 +255,11 @@ async fn complete_signup_accepts_only_one_of_concurrent_requests(pool: SqlitePoo
     let token = link_token(&wait_for_mails(&sent, 1).await[0], "/verify-email");
 
     let (first, second) = tokio::join!(
-        app.clone()
-            .oneshot(complete_signup_request(&token, "password")),
-        app.clone()
-            .oneshot(complete_signup_request(&token, "another1")),
+        send(&app, complete_signup_request(&token, "password")),
+        send(&app, complete_signup_request(&token, "another1")),
     );
 
-    let mut statuses = [
-        first.expect("oneshot request should not fail").status(),
-        second.expect("oneshot request should not fail").status(),
-    ];
+    let mut statuses = [first.status(), second.status()];
     statuses.sort();
     assert_eq!(statuses, [StatusCode::NO_CONTENT, StatusCode::BAD_REQUEST]);
 }

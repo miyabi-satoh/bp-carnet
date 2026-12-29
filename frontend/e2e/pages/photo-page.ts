@@ -69,7 +69,7 @@ export class PhotoPage {
 	/** 血圧計の読み取り結果を登録するボタン。 */
 	get createButton(): Locator {
 		return this.page.getByRole('button', {
-			name: ja.record_form_dialog_create_button,
+			name: ja.record_form_create_button,
 			exact: true
 		});
 	}
@@ -102,7 +102,7 @@ export class PhotoPage {
 
 	/** 読み取りに失敗したときの「もう一度」。 */
 	get againButton(): Locator {
-		return this.page.getByRole('button', { name: ja.common_again_button, exact: true });
+		return this.page.getByRole('button', { name: ja.photo_page_again_button, exact: true });
 	}
 
 	/** 使い方のページの「写真が読み取れないとき」へのリンク。 */

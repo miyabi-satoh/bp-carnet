@@ -38,7 +38,7 @@ pub async fn establish(pool: &SqlitePool, user_id: i64) -> Result<String, sqlx::
 }
 
 /// トークンを発行する。今の `users.session_generation` を持たせる。
-pub async fn issue(pool: &SqlitePool, user_id: i64) -> Result<String, sqlx::Error> {
+async fn issue(pool: &SqlitePool, user_id: i64) -> Result<String, sqlx::Error> {
     let token = token::random_url_safe(32);
     let token_hash = token::sha256_url_safe(&token);
     sqlx::query!(

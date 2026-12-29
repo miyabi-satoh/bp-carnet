@@ -431,9 +431,9 @@ fn versioned_record_body(version: i64) -> Value {
 }
 
 /// 更新時も登録時と同じバリデーションが効くことを確認する
-/// (値域チェックそのものの網羅は `src/api/records.rs` の `validate_and_normalize_rejects_each_invalid_value` に譲る)。
+/// (条件ごとの網羅は `src/api/records.rs` の `validate_and_normalize_rejects_each_invalid_value` に譲る)。
 #[sqlx::test]
-async fn update_record_rejects_out_of_range_values(pool: SqlitePool) {
+async fn update_record_rejects_an_invalid_value(pool: SqlitePool) {
     let (app, cookie) = logged_in_app(pool).await;
     let id = create_record(&app, &cookie, valid_record_body()).await;
 

@@ -107,7 +107,7 @@ test('本人では直せない失敗には、運営者への問い合わせと�
 	await expect(login.errorContactLink).toHaveAttribute('target', '_blank');
 });
 
-test.describe('LINE の内蔵ブラウザで開いたとき (docs/authentication.md)', () => {
+test.describe('LINE の内蔵ブラウザで開いたとき', () => {
 	test.use({
 		userAgent: LINE_IN_APP_BROWSER_USER_AGENT,
 		// Playwright の Firefox は、クリップボードの読み取りの許可を与えられない。

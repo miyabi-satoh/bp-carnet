@@ -59,7 +59,7 @@ test('Excel で保存し直した CSV (Shift_JIS・2026/8/20 7:10 の形) を取
 	await expect(preview.row('起床後')).toContainText('07:10');
 });
 
-// 選んだファイルはページの中だけに持って渡すので、移るときに読み込み直すと消える (docs/import-export.md)。
+// 選んだファイルはページの中だけに持って渡すので、移るときに読み込み直すと消える。
 test('設定画面を開いた後にサーバーへ届かなくなっても、選んだ CSV を取り込みのページへ渡す', async ({
 	page
 }) => {
@@ -249,7 +249,7 @@ test('取り込みの送信中は、端末の戻る操作でもページを離�
 	});
 
 	const { preview, reviewButton } = await openImportPage(page, csv);
-	// 直すところが無くても、取り込む行を確かめる一覧は飛ばさない (docs/import-export.md)。
+	// 直すところが無くても、取り込む行を確かめる一覧は飛ばさない。
 	await reviewButton.click();
 	const confirm = preview.confirmButton;
 	await expect(confirm).toBeEnabled();
@@ -275,7 +275,7 @@ test('取り込みで時刻の無い行は朝・夜と出し、シートを開�
 	].join('\r\n');
 
 	const { rows } = await openImportPage(page, csv);
-	// 時刻の代わりに「朝」「夜」だけを出し、行には断り書きを出さない (docs/ocr.md)。
+	// 時刻の代わりに「朝」「夜」だけを出し、行には断り書きを出さない。
 	const morningRow = rows.row('一件目');
 	await expect(morningRow).toContainText(ja.record_day_period_morning_label);
 	await expect(morningRow).not.toContainText(/\d{1,2}:\d{2}/);

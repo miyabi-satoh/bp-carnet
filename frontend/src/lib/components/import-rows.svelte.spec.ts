@@ -25,7 +25,7 @@ describe('ImportRows', () => {
 		await expect.element(screen.getByTestId('seen-on-keep-change')).toHaveTextContent('001');
 	});
 
-	// チェックしても取り込まれないため、直すまでチェックさせない (docs/import-export.md)。
+	// チェックしても取り込まれないため、直すまでチェックさせない。
 	it('エラーのある行は、チェックできない', async () => {
 		const screen = await render(Harness);
 		const keep = screen.getByLabelText(m.import_rows_keep_label()).nth(1);
@@ -51,7 +51,7 @@ describe('ImportRows', () => {
 		await expect.element(screen.getByTestId('edited-time')).toHaveTextContent('21:00');
 	});
 
-	// 行が多いときに、確かめてほしい行だけを見られるようにする (docs/import-export.md)。
+	// 行が多いときに、確かめてほしい行だけを見られるようにする。
 	it('「要確認だけ」でエラーのある行だけに絞る', async () => {
 		const screen = await render(Harness);
 		expect(screen.getByRole('listitem').elements()).toHaveLength(3);
@@ -77,13 +77,11 @@ describe('ImportRows', () => {
 		const keeps = screen.getByLabelText(m.import_rows_keep_label());
 		await expect.poll(() => keeps.elements().length).toBe(100);
 
-		await screen
-			.getByRole('button', { name: m.record_list_show_more_button({ count: 50 }) })
-			.click();
+		await screen.getByRole('button', { name: m.show_more_button_label({ count: 50 }) }).click();
 
 		await expect.poll(() => keeps.elements().length).toBe(150);
 		await expect
-			.element(screen.getByRole('button', { name: m.record_list_show_more_button({ count: 50 }) }))
+			.element(screen.getByRole('button', { name: m.show_more_button_label({ count: 50 }) }))
 			.not.toBeInTheDocument();
 	});
 });

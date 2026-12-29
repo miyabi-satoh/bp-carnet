@@ -14,7 +14,7 @@
 
 <HelpStep n={2}>
 
-いちばん下の「{m.common_delete_account_button()}」を押します。
+いちばん下の「{m.settings_delete_account_button()}」を押します。
 
 </HelpStep>
 

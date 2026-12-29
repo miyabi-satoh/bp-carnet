@@ -6,11 +6,11 @@ export class PhotoLightbox {
 	readonly root: Locator;
 
 	constructor(page: Page) {
-		this.root = page.getByRole('dialog', { name: ja.photo_page_preview_alt });
+		this.root = page.getByRole('dialog', { name: ja.photo_preview_alt });
 	}
 
 	get photo(): Locator {
-		return this.root.getByRole('img', { name: ja.photo_page_preview_alt });
+		return this.root.getByRole('img', { name: ja.photo_preview_alt });
 	}
 
 	get closeButton(): Locator {

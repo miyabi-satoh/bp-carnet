@@ -11,7 +11,8 @@ window.__h = {
 		found[found.length - 1].click();
 		return true;
 	},
-	/** 入力欄 (input・textarea・select) に値を入れる。Svelte の bind に届くよう input イベントを送る。見つからなければ false。 */
+	/** 入力欄 (input・textarea・select) に値を入れる。input・textarea の Svelte の bind に届くよう input イベントを送る
+	 * (select の bind は change を聞くので、select の値は画面の状態に届かない)。見つからなければ false。 */
 	fill: function (id, value) {
 		var el = document.getElementById(id);
 		if (!el) return false;

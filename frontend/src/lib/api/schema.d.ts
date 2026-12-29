@@ -4806,7 +4806,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 署名が不正 */
+            /** @description 署名が不正、または JSON として解釈できない */
             400: {
                 headers: {
                     [name: string]: unknown;

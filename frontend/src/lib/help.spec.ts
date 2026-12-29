@@ -2,13 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import {
-	adjacentHelpTopics,
-	findHelpTopic,
-	HELP_SECTIONS,
-	HELP_TOPICS,
-	loadHelpTopicContent
-} from '#lib/help.js';
+import { adjacentHelpTopics, findHelpTopic, HELP_TOPICS, loadHelpTopicContent } from '#lib/help.js';
 import HelpContent from './help.test-harness.svelte';
 
 const STATIC_DIR = path.join(import.meta.dirname, '..', '..', 'static');
@@ -59,10 +53,6 @@ describe('HELP_SECTIONS', () => {
 			}
 		}
 	);
-
-	it('項目は目次の並びの順に並ぶ', () => {
-		expect(HELP_TOPICS).toEqual(HELP_SECTIONS.flatMap((section) => section.topics));
-	});
 });
 
 describe('adjacentHelpTopics', () => {

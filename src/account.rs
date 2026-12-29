@@ -378,7 +378,7 @@ mod tests {
         purge_expired(
             pool,
             &LineLoginClient::disabled(),
-            &crate::apple_login::AppleLoginClient::disabled(),
+            &AppleLoginClient::disabled(),
         )
         .await
         .expect("物理削除できるはず")

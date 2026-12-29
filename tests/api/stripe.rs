@@ -134,24 +134,26 @@ const STRIPE_WEBHOOK_SECRET_FOR_TEST: &str = "whsec_test_secret";
 
 /// `mock` の URL で Stripe 決済を有効化した状態のアプリ。
 async fn test_app_with_stripe(pool: SqlitePool, mock: &StripeMock) -> Router {
-    test_app_with_stripe_client(pool, stripe_client_for(mock)).await
+    test_app_with_tax_rate(pool, mock, Some("txr_test")).await
 }
 
-/// `mock` の URL で有効化した Stripe のクライアント (税率は付けない)。
-fn stripe_client_for(mock: &StripeMock) -> StripeClient {
-    StripeClient::for_test(
+/// `test_app_with_stripe` の、税率を差し替えられる形。
+async fn test_app_with_tax_rate(
+    pool: SqlitePool,
+    mock: &StripeMock,
+    tax_rate_id: Option<&str>,
+) -> Router {
+    let stripe = StripeClient::for_test(
         "sk_test_x",
         STRIPE_WEBHOOK_SECRET_FOR_TEST,
         "price_test",
+        tax_rate_id,
         "https://example.test/success?session_id={CHECKOUT_SESSION_ID}",
         "https://example.test/cancel",
         bp_carnet::payments::stripe::Endpoints {
             api_base: format!("{}/v1", mock.base_url),
         },
-    )
-}
-
-async fn test_app_with_stripe_client(pool: SqlitePool, stripe: StripeClient) -> Router {
+    );
     let services = Services {
         stripe,
         ..disabled_services()
@@ -376,36 +378,16 @@ async fn ocr_topup_checkout_creates_a_session_with_the_server_side_price(pool: S
         sent["payment_method_options[card][statement_descriptor_suffix_kana]"],
         "ビーピーカルネ"
     );
-    // 課税事業者になる前は税率を付けない。
-    assert!(!sent.contains_key("line_items[0][tax_rates][0]"));
+    // 領収書を適格簡易請求書にするため、項目に税率を付ける。
+    assert_eq!(sent["line_items[0][tax_rates][0]"], "txr_test");
 }
 
-/// 課税事業者になった後は、項目に税率を付ける (領収書を適格簡易請求書にするため)。
+/// 税率が無ければ、Checkout を作らない。
 #[sqlx::test]
-async fn ocr_topup_checkout_adds_the_tax_rate_once_taxable(pool: SqlitePool) {
+async fn ocr_topup_checkout_is_refused_without_the_tax_rate(pool: SqlitePool) {
     insert_user(&pool, "kyoko", "password").await;
     let mock = start_stripe_mock().await;
-    let stripe =
-        stripe_client_for(&mock).with_tax_rate(Some("txr_test"), jiff::Timestamp::UNIX_EPOCH);
-    let app = test_app_with_stripe_client(pool, stripe).await;
-    let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
-
-    let response = request_checkout(&app, &cookie).await;
-
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(
-        mock.last_create_request()["line_items[0][tax_rates][0]"],
-        "txr_test"
-    );
-}
-
-/// 課税事業者になった後に税率が無ければ、Checkout を作らない。
-#[sqlx::test]
-async fn ocr_topup_checkout_is_refused_without_the_tax_rate_once_taxable(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let mock = start_stripe_mock().await;
-    let stripe = stripe_client_for(&mock).with_tax_rate(None, jiff::Timestamp::UNIX_EPOCH);
-    let app = test_app_with_stripe_client(pool, stripe).await;
+    let app = test_app_with_tax_rate(pool, &mock, None).await;
     let cookie = login_and_get_cookie(&app, "kyoko", "password").await;
 
     let response = request_checkout(&app, &cookie).await;
@@ -540,10 +522,9 @@ async fn stripe_webhook_verifies_and_grants_a_completed_checkout(pool: SqlitePoo
 /// 直ちに 0 にする。
 #[sqlx::test]
 async fn stripe_webhook_revokes_unspent_quota_on_refund(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
+    let StripeSession {
+        app, mock, user_id, ..
+    } = stripe_session(&pool).await;
 
     // 返金の検証に必要な枠だけを直接用意する (`checkout.session.completed` のWebhook経由を経なくてよい)。
     let mut tx = pool.begin().await.expect("transaction should start");
@@ -575,10 +556,9 @@ async fn stripe_webhook_revokes_unspent_quota_on_refund(pool: SqlitePool) {
 /// - 同じ Stripe のアカウントのほかの製品の決済。Session を取り直しもしない。
 #[sqlx::test]
 async fn stripe_webhook_does_not_grant_a_checkout_that_differs_from_the_topup(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
+    let StripeSession {
+        app, mock, user_id, ..
+    } = stripe_session(&pool).await;
 
     let mut wrong_amount = paid_checkout_session("cs_wrong_amount", user_id);
     wrong_amount["amount_total"] = json!(3000);
@@ -609,10 +589,9 @@ async fn stripe_webhook_does_not_grant_a_checkout_that_differs_from_the_topup(po
 /// 後から届く completed で枠を付与しない。
 #[sqlx::test]
 async fn stripe_webhook_does_not_grant_a_checkout_already_refunded(pool: SqlitePool) {
-    insert_user(&pool, "kyoko", "password").await;
-    let user_id = user_id_of(&pool, "kyoko").await;
-    let mock = start_stripe_mock().await;
-    let app = test_app_with_stripe(pool.clone(), &mock).await;
+    let StripeSession {
+        app, mock, user_id, ..
+    } = stripe_session(&pool).await;
     let session = paid_checkout_session("cs_refunded_first", user_id);
     mock.seed_session(session.clone());
 

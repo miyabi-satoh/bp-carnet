@@ -9,9 +9,8 @@
 // 取りこぼしを埋めるため、内蔵リストに無い既知の非推奨プロパティを
 // SUPPLEMENTARY_DEPRECATED で補う。
 
-import { readFileSync } from 'node:fs';
 import stylelint from 'stylelint';
-import { srcFiles } from './src-files.ts';
+import { reportViolations, srcFiles } from './src-files.ts';
 
 /** stylelint の property-no-deprecated にまだ収録されていない既知の非推奨プロパティ。
  * 新しく見つかったらここに足す。 */
@@ -30,14 +29,14 @@ const ignored = ['lib/components/ui/'];
 // インデックスシグネチャ `[name: string]: unknown` 等を誤検出する)。
 const ARBITRARY_PROPERTY_RE = /\[([a-z-]+):[^\]]+\]/g;
 const arbitraryOccurrences: { file: string; property: string }[] = [];
-for (const { absolute: file, source: text } of srcFiles(/\.svelte$/, ignored)) {
-	for (const match of text.matchAll(ARBITRARY_PROPERTY_RE)) {
+for (const { file, source } of srcFiles(/\.svelte$/, ignored)) {
+	for (const match of source.matchAll(ARBITRARY_PROPERTY_RE)) {
 		arbitraryOccurrences.push({ file, property: match[1] });
 	}
 }
 const uniqueArbitraryProps = [...new Set(arbitraryOccurrences.map((o) => o.property))];
 
-const cssFiles = [...srcFiles(/\.css$/, ignored)].map(({ absolute }) => absolute);
+const cssFiles = [...srcFiles(/\.css$/, ignored)];
 
 async function checkStylelintBuiltinList(): Promise<Problem[]> {
 	const problems: Problem[] = [];
@@ -57,19 +56,13 @@ async function checkStylelintBuiltinList(): Promise<Problem[]> {
 		}
 	}
 
-	if (cssFiles.length > 0) {
+	for (const { file, source } of cssFiles) {
 		const result = await stylelint.lint({
-			files: cssFiles,
+			code: source,
 			config: { rules: { 'property-no-deprecated': true } }
 		});
-		for (const r of result.results) {
-			for (const warning of r.warnings) {
-				problems.push({
-					file: r.source ?? '(unknown)',
-					property: warning.text,
-					message: warning.text
-				});
-			}
+		for (const warning of result.results.flatMap((r) => r.warnings)) {
+			problems.push({ file, property: warning.text, message: warning.text });
 		}
 	}
 
@@ -90,11 +83,11 @@ function checkSupplementaryList(): Problem[] {
 		}
 	}
 
-	for (const file of cssFiles) {
+	for (const { file, source } of cssFiles) {
 		// CSS のコメントは常に /* ... */ (行コメントは無い) なので、先に取り除いてから
 		// 検査する。取り除かないと `/* color-adjust: ... について */` のような、
 		// このプロパティ自体を説明するコメントにも誤検知する。
-		const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+		const text = source.replace(/\/\*[\s\S]*?\*\//g, '');
 		for (const [prop, replacement] of Object.entries(SUPPLEMENTARY_DEPRECATED)) {
 			// プロパティ宣言としての出現のみ対象 (直前が識別子文字でない "prop:" の形を要求)。
 			const re = new RegExp(`(?<![\\w-])${prop}\\s*:`, 'g');
@@ -113,14 +106,10 @@ function checkSupplementaryList(): Problem[] {
 
 const problems = [...(await checkStylelintBuiltinList()), ...checkSupplementaryList()];
 
-if (problems.length > 0) {
-	console.error('非推奨 CSS プロパティが見つかりました:');
-	for (const p of problems) {
-		console.error(`  [${p.property}] ${p.message}`);
-		console.error(`    ${p.file}`);
-	}
-	process.exit(1);
-}
+reportViolations(
+	'非推奨 CSS プロパティが見つかりました:',
+	problems.map(({ file, property, message }) => `${file}: [${property}] ${message}`)
+);
 
 console.log(
 	`CSS ${cssFiles.length}件・Tailwind任意プロパティ ${uniqueArbitraryProps.length}種類 (使用箇所 ${arbitraryOccurrences.length}件) を確認、問題ありません。`

@@ -1,4 +1,4 @@
-// 設定画面の「ログイン方法」(連携の解除、docs/authentication.md)。e2e の backend は LINE・Google でログインできない
+// 設定画面の「ログイン方法」(連携の解除、docs/authentication.md)。e2e の backend は LINE・Google・Apple でログインできない
 // ため、連携のある状態は `/auth/me` の応答を差し替えて作る (→ auth-mocks.ts)。解除の判定そのものは
 // backend の結合テスト (tests/api/) で確かめる。
 import { mockLinkedProviders } from './auth-mocks';

@@ -129,7 +129,7 @@ fn main() {
         tracing::info!("OCR 枠買い足し (Stripe) 機能が有効です");
         if stripe.tax_rate_missing() {
             tracing::warn!(
-                "STRIPE_TAX_RATE_ID が未設定のため、買い足しの Checkout を作れません (課税事業者になった 2026-12-01 以降は、税率のない領収書を出さないため)"
+                "STRIPE_TAX_RATE_ID が未設定のため、買い足しの Checkout を作れません (税率のない領収書を出さないため)"
             );
         }
     } else {
@@ -273,9 +273,7 @@ impl Server {
         // 削除タスクの初回実行がテーブル作成より先に走る競合を避ける。
         let session_store = SqliteStore::new(pool.clone());
         let deletion_task = tokio::task::spawn(
-            session_store
-                .clone()
-                .continuously_delete_expired(tokio::time::Duration::from_secs(60)),
+            session_store.continuously_delete_expired(tokio::time::Duration::from_secs(60)),
         );
         // 期限を過ぎたアカウント・記録の定期の掃除。対象は `account::purge_expired_periodically` の doc コメント。
         let purge_task = tokio::task::spawn(bp_carnet::account::purge_expired_periodically(

@@ -49,7 +49,7 @@ type MeResponse = components['schemas']['MeResponse'];
 
 /**
  * ログイン中ユーザーの応答 (`/auth/me`) の連携とパスワードの有無を差し替え、連携の解除
- * (`DELETE /account/identities/{provider}`) に答える。e2e の backend は LINE・Google でログインできない
+ * (`DELETE /account/identities/{provider}`) に答える。e2e の backend は LINE・Google・Apple でログインできない
  * ため、連携のある状態はこれで作る。ページを開く前に呼ぶ。
  * 解除は、ログイン方法が残らなければサーバーと同じく 409 で断り、残れば連携を外す (本当の判定は
  * backend の結合テスト、tests/api/)。`unlinkRequests` に、受けた解除の提供元が並ぶ。

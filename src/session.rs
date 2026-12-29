@@ -292,7 +292,7 @@ mod tests {
         let config = SessionConfig::default();
 
         // 前回のクラッシュ等で一時ファイルが残っていても、生成処理が失敗しない
-        // ことを確認する (create_new(true) 化に伴う回帰防止)。
+        // ことを確認する (`create_new(true)` で開くため)。
         std::fs::write(key_path.with_extension("tmp"), b"stale")
             .expect("failed to write the stale temp file");
 

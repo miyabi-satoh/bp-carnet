@@ -1,4 +1,4 @@
-//! Gemini とのやりとり (送った写真・プロンプトと、返ってきた応答) をファイルに残す (docs/ocr.md)。
+//! Gemini とのやりとり (送った写真・PDF・プロンプトと、返ってきた応答) をファイルに残す (docs/ocr.md)。
 //! `[ocr] dump_dir` を設定したときだけ使う。開発用に、残したやりとりから同じ送信内容の応答を探して使い回せる
 //! (`[ocr] reuse_dumps`、→ [`find_response`])。
 
@@ -80,10 +80,10 @@ fn write(root: &Path, exchange: Exchange) -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// 本文から取り出した写真。書き出すファイル名と中身。
+/// 本文から取り出した写真・PDF。書き出すファイル名と中身。
 type Images = Vec<(String, Vec<u8>)>;
 
-/// 送った本文から写真を取り出す。写真の部分を書き出すファイル名に置き換えた本文と、取り出した写真を返す。
+/// 送った本文から写真・PDF を取り出す。その部分を書き出すファイル名に置き換えた本文と、取り出したものを返す。
 /// 数 MB の base64 を request.json に重ねて残さないため。
 fn split_images(mut request: Value) -> std::io::Result<(Value, Images)> {
     let mut images = Vec::new();
@@ -176,7 +176,7 @@ fn read_json(path: &Path) -> std::io::Result<Value> {
     serde_json::from_slice(&std::fs::read(path)?).map_err(std::io::Error::other)
 }
 
-/// 写真のファイル名に付ける拡張子。MIME タイプはクライアントが送ったものなので、ファイル名に使えない文字を含むものは使わない。
+/// 取り出したもののファイル名に付ける拡張子 (画像でなければ `bin`)。MIME タイプはクライアントが送ったものなので、ファイル名に使えない文字を含むものは使わない。
 fn extension(mime_type: &str) -> &str {
     match mime_type {
         "image/jpeg" => "jpg",

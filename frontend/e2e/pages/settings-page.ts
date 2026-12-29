@@ -191,7 +191,7 @@ export class SettingsPage {
 	}
 
 	get deleteAccountButton(): Locator {
-		return this.page.getByRole('button', { name: ja.common_delete_account_button, exact: true });
+		return this.page.getByRole('button', { name: ja.settings_delete_account_button, exact: true });
 	}
 
 	async openDeleteAccount(): Promise<DeleteAccountDialog> {
@@ -217,7 +217,7 @@ export class SettingsPage {
 		return this.page.getByRole('region', { name: ja.settings_login_methods_section_title });
 	}
 
-	/** 連携の解除を開くボタン。`providerLabel` は「LINE」「Google」。 */
+	/** 連携の解除を開くボタン。`providerLabel` は「LINE」「Google」「Apple」。 */
 	unlinkButton(providerLabel: string): Locator {
 		return this.loginMethods.getByRole('button', {
 			name: `${providerLabel}: ${ja.settings_unlink_button}`,

@@ -67,24 +67,17 @@ async fn admin_apis_require_the_code_on_the_web(pool: SqlitePool) {
     let cookie = login_and_drain_notice(&app, &sent, "admin@example.com", "password").await;
 
     let before = send(&app, get("/api/v1/admin/users", Some(&cookie))).await;
-    assert_error_case(
-        before,
-        StatusCode::FORBIDDEN,
-        "admin_verification_required",
-        "通す前",
-    )
-    .await;
+    assert_error(before, StatusCode::FORBIDDEN, "admin_verification_required").await;
     let status = send(&app, get("/api/v1/admin/verification", Some(&cookie))).await;
     assert_eq!(
         json_body(status).await,
         json!({ "required": true, "enrolled": false, "verified": false })
     );
     let not_enrolled = send(&app, verify_request(&cookie, "123456")).await;
-    assert_error_case(
+    assert_error(
         not_enrolled,
         StatusCode::CONFLICT,
         "admin_code_not_enrolled",
-        "登録前",
     )
     .await;
 
@@ -94,7 +87,7 @@ async fn admin_apis_require_the_code_on_the_web(pool: SqlitePool) {
         verify_request(&cookie, wrong_code(&secret, "admin@example.com")),
     )
     .await;
-    assert_error_case(wrong, StatusCode::BAD_REQUEST, "invalid_admin_code", "誤り").await;
+    assert_error(wrong, StatusCode::BAD_REQUEST, "invalid_admin_code").await;
     let mails = wait_for_mails(&sent, 1).await;
     assert_eq!(mails[0].to, "ops@example.com");
     assert!(

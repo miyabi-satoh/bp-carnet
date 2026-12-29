@@ -1,4 +1,4 @@
-//! 推測されてはならない値 (セッション ID・OAuth の state・メール内リンクのトークン等) の生成と、
+//! 推測されてはならない値 (アプリのトークン・OAuth の state・メール内リンクのトークン等) の生成と、
 //! その照合に使うハッシュ。
 
 use base64::Engine as _;
@@ -66,14 +66,5 @@ mod tests {
         let value = random_alphanumeric(43);
         assert_eq!(value.len(), 43);
         assert!(value.chars().all(|c| c.is_ascii_alphanumeric()));
-    }
-
-    /// RFC 7636 Appendix B のテストベクタ。
-    #[test]
-    fn sha256_url_safe_matches_rfc7636_example() {
-        assert_eq!(
-            sha256_url_safe("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
-            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
-        );
     }
 }

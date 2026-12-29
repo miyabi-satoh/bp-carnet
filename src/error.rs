@@ -182,9 +182,9 @@ pub enum AppError {
         message: String,
         /// ログに原因までつなぐため。`message` はクライアントに返すので、原因の詳細は入れない。
         #[source]
-        cause: Option<crate::ocr::OcrError>,
+        cause: crate::ocr::OcrError,
     },
-    /// 一括登録・一括置換 (`POST /records/import` 等) で、1件以上の行が値域・整合性
+    /// 一括登録・一括置換 (`POST /records/import`) で、1件以上の行が値域・整合性
     /// チェックに違反した。通常の `Validation` (常に1件のみ) と異なり、不正な行をすべて `errors` に集めて返す
     /// (ユーザーがどの行を直せばよいか一度で分かるようにするため。PoC は最初の不正行で
     /// 打ち切っていたが、その改善として位置付ける)。

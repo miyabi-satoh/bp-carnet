@@ -155,20 +155,20 @@ impl OcrService {
         }
     }
 
-    /// 画像を Gemini に送り、血圧計液晶の読み取り結果を返す。
+    /// 写真を Gemini に送り、血圧計の液晶か手書きのメモの読み取り結果を返す。
     pub async fn extract(
         &self,
         image_bytes: &[u8],
         mime_type: &str,
-    ) -> Result<OcrResult, OcrError> {
-        let api_key = self.api_key.as_deref().ok_or(OcrError::Disabled)?;
-        let request_body = request_body(image_bytes, mime_type);
-        let raw_body = self.post_generate_content(api_key, &request_body).await?;
-        parse_gemini_response(&raw_body)
+    ) -> Result<(OcrResult, OcrUsage), OcrError> {
+        let (payload, usage) = self
+            .generate(photo_parts(image_bytes, mime_type), ocr_schema())
+            .await?;
+        Ok((ocr_result(payload, usage), usage))
     }
 
     /// `parts` を Gemini に送り、`schema` の構造化出力を `T` として返す。写真以外の読み取り
-    /// (`crate::ocr_files`) が使う。
+    /// (`crate::ocr_files`) も使う。
     pub(crate) async fn generate<T: serde::de::DeserializeOwned>(
         &self,
         parts: Vec<GeminiPart>,
@@ -225,15 +225,17 @@ impl OcrService {
     }
 }
 
-/// Gemini に送る本文。読み取り (`extract`) と、残したやりとりを探すとき (`reuse_dumped`) で同じものを使う。
+/// 写真の読み取りで Gemini に送る内容。
+fn photo_parts(image_bytes: &[u8], mime_type: &str) -> Vec<GeminiPart> {
+    vec![
+        GeminiPart::inline_data(mime_type, image_bytes),
+        GeminiPart::text(PROMPT_AUTO),
+    ]
+}
+
+/// 写真の読み取り (`extract`) で Gemini に送る本文。残したやりとりを探すとき (`reuse_dumped`) に使う。
 fn request_body(image_bytes: &[u8], mime_type: &str) -> GeminiRequest {
-    generate_request(
-        vec![
-            GeminiPart::inline_data(mime_type, image_bytes),
-            GeminiPart::text(PROMPT_AUTO),
-        ],
-        ocr_schema(),
-    )
+    generate_request(photo_parts(image_bytes, mime_type), ocr_schema())
 }
 
 /// 構造化出力を求める本文。生成の設定は、写真でもファイルでも同じにする。
@@ -650,8 +652,12 @@ fn parse_structured<T: serde::de::DeserializeOwned>(raw: &str) -> Result<(T, Ocr
 
 /// 写真の読み取りの応答を解釈する。
 fn parse_gemini_response(raw: &str) -> Result<OcrResult, OcrError> {
-    let (payload, usage): (OcrPayload, OcrUsage) = parse_structured(raw)?;
+    let (payload, usage) = parse_structured(raw)?;
+    Ok(ocr_result(payload, usage))
+}
 
+/// Gemini の構造化出力を、クライアントに返す形にする。
+fn ocr_result(payload: OcrPayload, usage: OcrUsage) -> OcrResult {
     let kind = if payload.kind.is_empty() {
         "unknown".to_string()
     } else {
@@ -672,14 +678,14 @@ fn parse_gemini_response(raw: &str) -> Result<OcrResult, OcrError> {
     // フロントエンド側で低信頼度の行の初期チェックを外すことで対応する。
     let readings = payload.readings;
 
-    Ok(OcrResult {
+    OcrResult {
         kind,
         raw_display: payload.raw_display,
         reading,
         readings,
         notes: payload.notes,
         usage,
-    })
+    }
 }
 
 /// Gemini が読み取った 1 行が「登録 API (`records.rs`) と共有する `validate_bp_values`

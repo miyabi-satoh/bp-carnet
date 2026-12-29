@@ -3,7 +3,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 
 	/** フォームのダイアログの見出し。見出しの右に丸い × を置く。
-	 * × を出すのはフォームのダイアログだけなので、確認のダイアログはこれを使わず `Dialog.Header` を置く。 */
+	 * 確認のダイアログには × を出さないので、これを使わず `Dialog.Header` を置く。 */
 	let {
 		title,
 		description,

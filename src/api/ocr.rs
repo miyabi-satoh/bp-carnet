@@ -1,4 +1,4 @@
-//! 血圧計の液晶を撮影した写真から血圧値を読み取る OCR (Gemini 連携)。
+//! 血圧計の液晶や手書きのメモの写真から血圧値を読み取る OCR (Gemini 連携)。
 
 use axum::Json;
 use axum::extract::multipart::MultipartError;
@@ -190,14 +190,7 @@ async fn ocr_extract(
 
     let _in_flight = begin_reading(&state, user.id).await?;
 
-    let result = state
-        .ocr
-        .extract(&image_bytes, &mime_type)
-        .await
-        .map(|result| {
-            let usage = result.usage;
-            (result, usage)
-        });
+    let result = state.ocr.extract(&image_bytes, &mime_type).await;
     Ok(Json(spend(&state, user.id, result).await?))
 }
 
@@ -311,7 +304,7 @@ impl From<OcrError> for AppError {
             | OcrError::ParseResponse { .. }
             | OcrError::Truncated { .. } => AppError::OcrUpstream {
                 message: err.to_string(),
-                cause: Some(err),
+                cause: err,
             },
         }
     }
@@ -319,9 +312,10 @@ impl From<OcrError> for AppError {
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
-        .routes(routes!(ocr_status))
         .routes(routes!(ocr_extract))
+        .layer(DefaultBodyLimit::max(OCR_BODY_LIMIT_BYTES))
+        // 上の上限は写真を受ける口だけに付ける。
+        .routes(routes!(ocr_status))
         // 同一パスの POST と DELETE なので1回の routes!() にまとめる。
         .routes(routes!(consent_ocr, withdraw_ocr_consent))
-        .layer(DefaultBodyLimit::max(OCR_BODY_LIMIT_BYTES))
 }

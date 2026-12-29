@@ -14,8 +14,8 @@ const LOG_FILE_PREFIX: &str = "bp-carnet.log";
 /// ロギングを初期化する。
 ///
 /// - フィルタは環境変数 `RUST_LOG` があればそれを、無ければ `config.filter` を使う。
-/// - 返り値の `WorkerGuard` は非同期書き込みワーカーの生存期間を握っている。drop すると
-///   バッファ中のログがフラッシュされずに消えるため、プロセス終了まで保持し続けること。
+/// - 返り値の `WorkerGuard` は非同期書き込みワーカーの生存期間を握っている。drop するとバッファ中のログを
+///   書き出してワーカーが止まるため、プロセスの終了まで保持し、終了の直前に drop すること。
 pub fn init(config: &LogConfig, log_dir: &Path) -> std::io::Result<WorkerGuard> {
     let (non_blocking, guard) = match config.output {
         LogOutput::Stdout => tracing_appender::non_blocking(std::io::stdout()),

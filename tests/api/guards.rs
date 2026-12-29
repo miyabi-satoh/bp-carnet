@@ -93,6 +93,12 @@ async fn admin_apis_reject_non_admins(pool: SqlitePool) {
         reset_password_request(&cookie, target_id, "new-password"),
         admin_delete_request(&cookie, target_id),
         admin_cancel_deletion_request(&cookie, scheduled_id),
+        get("/api/v1/admin/verification", Some(&cookie)),
+        post_json(
+            "/api/v1/admin/verification",
+            Some(&cookie),
+            json!({ "code": "123456" }),
+        ),
     ];
     for request in cases {
         let label = format!("{} {}", request.method(), request.uri());

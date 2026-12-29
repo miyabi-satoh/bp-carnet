@@ -131,7 +131,7 @@
 	);
 	/** 今使っている枠 (使う順で最初の、残りのある枠)。 */
 	let currentQuotaIndex = $derived(quotas?.findIndex((quota) => quota.remainingPercent > 0) ?? -1);
-	/** 読み取りが無効か、無料枠を使い切った後、写真を選ぶ前・読み取る前の段階で、数字で入力する導線を出すか。 */
+	/** 読み取りが無効か、全部の枠を使い切った後、写真を選ぶ前・読み取る前の段階で、数字で入力する導線を出すか。 */
 	let offerManualEntry = $derived(
 		(ocrDisabled || quotasExhausted(quotas)) && (stage === 'pick' || stage === 'confirm')
 	);
@@ -467,7 +467,7 @@
 				{m.photo_page_manual_entry_button()}
 			</Button>
 			{#if retry}
-				<Button type="button" onclick={pickPhoto}>{m.common_again_button()}</Button>
+				<Button type="button" onclick={pickPhoto}>{m.photo_page_again_button()}</Button>
 			{/if}
 		</ButtonRow>
 		<a
@@ -528,7 +528,7 @@
 					class={stage === 'confirm' ? 'mb-4 h-80' : 'mb-4 h-36'}
 					startZoomed={stage !== 'confirm'}
 					src={photoUrl}
-					alt={m.photo_page_preview_alt()}
+					alt={m.photo_preview_alt()}
 					onopen={(from) => lightbox?.show(from)}
 				/>
 			{/key}
@@ -762,7 +762,7 @@
 
 <!-- 読み取りの段階が変わっても外さない (開いたまま外すと、積んだ履歴だけが残るため)。 -->
 {#if photoUrl}
-	<PhotoLightbox bind:this={lightbox} src={photoUrl} alt={m.photo_page_preview_alt()} />
+	<PhotoLightbox bind:this={lightbox} src={photoUrl} alt={m.photo_preview_alt()} />
 {/if}
 
 <LeaveConfirmDialog {guard} />

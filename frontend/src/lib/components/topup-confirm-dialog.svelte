@@ -10,7 +10,6 @@
 	import { purchaseTopup, topupDisplayPrice } from '#lib/app-store-purchase.js';
 	import { fetchContactUrl } from '#lib/auth.js';
 	import { isNativeApp } from '#lib/native-app.js';
-	import { isTaxIncluded } from '#lib/tax.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import NewTabLink from '#lib/components/new-tab-link.svelte';
 
@@ -31,9 +30,6 @@
 	const TOPUP_PRICE_YEN = 300;
 	/** 特定商取引法に基づく表記。事業者の項目は全製品で共通なので、amiiby.com の1ページに置いている。 */
 	const TOKUSHOHO_URL = 'https://amiiby.com/tokushoho/';
-	/** 価格に添える消費税の書き方。インボイスの登録の日から税込み (→ docs/payments.md)。
-	 * 開いたまま日をまたいでも合うよう、開くたびに決める。 */
-	let taxLabel = $state('');
 
 	let open = $state(false);
 	/** Checkout の作成から遷移するまで (アプリでは購入が終わるまで)。二重送信・遷移中の再クリックを防ぐ。 */
@@ -46,7 +42,6 @@
 	let appPrice = $state<string | null | undefined>(undefined);
 
 	export function show() {
-		taxLabel = isTaxIncluded() ? m.topup_confirm_tax_included() : m.topup_confirm_tax_exempt();
 		open = true;
 		if (isNativeApp && !appPrice) {
 			appPrice = undefined;
@@ -134,7 +129,7 @@
 			{#if !isNativeApp}
 				<span class="text-3xl font-bold text-primary">{TOPUP_PRICE_YEN}</span>
 				<span class="text-base font-bold text-primary">{m.topup_confirm_yen()}</span>
-				<span class="ml-1 text-xs text-muted-foreground">({taxLabel})</span>
+				<span class="ml-1 text-xs text-muted-foreground">({m.topup_confirm_tax_included()})</span>
 			{:else if appPrice}
 				<span class="text-3xl font-bold text-primary">{appPrice}</span>
 			{:else if appPrice === null}

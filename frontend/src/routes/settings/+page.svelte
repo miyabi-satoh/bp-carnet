@@ -727,7 +727,7 @@
 					class="h-14 w-full justify-start rounded-lg px-4 text-base font-bold"
 					onclick={() => deleteAccountDialog?.show()}
 				>
-					{m.common_delete_account_button()}
+					{m.settings_delete_account_button()}
 				</Button>
 			{/if}
 		</section>

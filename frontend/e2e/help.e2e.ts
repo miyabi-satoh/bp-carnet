@@ -713,7 +713,7 @@ userTest.describe('手順', () => {
 
 	userTest('LINE のリンクなどから開いてログインできないとき', async ({ page }) => {
 		await clearLogin(page);
-		// 内蔵ブラウザは User-Agent の末尾の `Line/<版>` で見分ける (docs/authentication.md)。
+		// 内蔵ブラウザは User-Agent の末尾の `Line/<版>` で見分ける。
 		await page.addInitScript(() => {
 			Object.defineProperty(navigator, 'userAgent', {
 				value: `${navigator.userAgent} Line/15.0.0`,

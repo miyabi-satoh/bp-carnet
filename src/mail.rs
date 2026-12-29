@@ -12,7 +12,7 @@ use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 
 use crate::config::{MailConfig, SmtpTls};
 
-/// 1回限りのリンク (確認・再設定) の下に添える、リンクを開けないときの案内。
+/// 1回限りのリンク (サインアップの確認・パスワードの再設定・メールアドレスの変更) の下に添える、リンクを開けないときの案内。
 /// 長い URL はメールアプリによって折り返され、押せなくなることがあるため。
 pub const LINK_HELP: &str =
     "リンクを開けない場合は、URL をコピーしてブラウザーのアドレス欄に貼り付けてください。\n";
@@ -97,7 +97,7 @@ impl Mailer {
         })
     }
 
-    /// 送らずに記録する `Mailer`。統合テストで送った内容を確かめるために使う。
+    /// 送らずに記録する `Mailer`。テストで送った内容を確かめるために使う。
     pub fn recording(public_url: &str) -> (Self, Arc<Mutex<Vec<SentMail>>>) {
         let sent = Arc::new(Mutex::new(Vec::new()));
         let mailer = Self {

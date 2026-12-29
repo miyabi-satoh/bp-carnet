@@ -16,7 +16,7 @@ export class RecordFormSheet {
 		mode: 'add' | 'edit'
 	) {
 		this.root = page.getByRole('dialog', {
-			name: mode === 'add' ? ja.record_form_dialog_title : ja.record_form_dialog_edit_title
+			name: mode === 'add' ? ja.record_form_title : ja.record_form_edit_title
 		});
 		this.fields = new RecordFields(this.root);
 		this.photoPreview = new PhotoPreview(page, this.root);
@@ -24,14 +24,14 @@ export class RecordFormSheet {
 
 	get createButton(): Locator {
 		return this.root.getByRole('button', {
-			name: ja.record_form_dialog_create_button,
+			name: ja.record_form_create_button,
 			exact: true
 		});
 	}
 
 	get updateButton(): Locator {
 		return this.root.getByRole('button', {
-			name: ja.record_form_dialog_update_button,
+			name: ja.record_form_update_button,
 			exact: true
 		});
 	}

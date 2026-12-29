@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { ApiResult } from '#lib/api/errors.js';
 import * as m from '#lib/paraglide/messages.js';
 
-vi.mock('$app/state', () => ({ page: { data: { user: { timezone: 'Asia/Tokyo' } } } }));
+vi.mock('$app/state', () => ({ page: { data: {} } }));
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	refreshAll: vi.fn(() => Promise.resolve())

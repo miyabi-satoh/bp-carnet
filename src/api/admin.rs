@@ -96,7 +96,7 @@ async fn list_users(
     )
     .fetch_all(&mut *tx)
     .await?;
-    let mut paid = ocr_quota::summaries(&mut tx).await?;
+    let mut paid = ocr_quota::remaining_by_user(&mut tx).await?;
     tx.commit().await?;
 
     Ok(Json(AdminUsersResponse {
@@ -572,6 +572,20 @@ pub struct CreateUserResponse {
     username: String,
 }
 
+/// 新しく作るユーザーのユーザーIDとパスワードを検証し、保存する形のユーザーIDとパスワードのハッシュを返す。
+async fn validate_new_user(
+    state: &AppState,
+    username: &str,
+    password: String,
+) -> Result<(String, String), AppError> {
+    // 検証と保存で見ている文字列がずれないよう、保存される形で検証する。
+    let username = auth::normalize_username(username);
+    validation::validate_username(&username).map_err(super::username_error)?;
+    auth::validate_password(&state.password, &password)?;
+    let hash = auth::hash_password_async(password).await?;
+    Ok((username, hash))
+}
+
 /// ユーザーを作る (docs/authentication.md)。`--create-user` CLI と同じ経路
 /// (`auth::create_user`) を通すため、作られるユーザーは常にメール確認済みになる。
 /// 管理者が本人を確かめて登録する前提の機能なので、これでよい。
@@ -594,8 +608,7 @@ async fn create_user(
     State(state): State<AppState>,
     AppJson(payload): AppJson<CreateUserRequest>,
 ) -> Result<(StatusCode, Json<CreateUserResponse>), AppError> {
-    let (username, hash) =
-        super::validate_new_user(&state, &payload.username, payload.password).await?;
+    let (username, hash) = validate_new_user(&state, &payload.username, payload.password).await?;
     let role = payload.role.unwrap_or(Role::User);
 
     let mut tx = state.pool.begin().await?;
