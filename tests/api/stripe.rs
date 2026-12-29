@@ -401,6 +401,25 @@ async fn ocr_topup_checkout_is_refused_without_the_tax_rate(pool: SqlitePool) {
     assert!(lock(&mock.state.create_requests).is_empty());
 }
 
+/// Stripe を使わない構成では、署名が無くても、署名の誤りでなく使えないことを返す。
+#[sqlx::test]
+async fn stripe_webhook_is_disabled_without_stripe_configuration(pool: SqlitePool) {
+    let app = test_app(pool).await;
+
+    let response = send(
+        &app,
+        post_json("/api/v1/payments/stripe/webhook", None, json!({})),
+    )
+    .await;
+
+    assert_error(
+        response,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "payments_disabled",
+    )
+    .await;
+}
+
 #[sqlx::test]
 async fn stripe_webhook_rejects_an_invalid_signature(pool: SqlitePool) {
     let mock = start_stripe_mock().await;

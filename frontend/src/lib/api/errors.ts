@@ -16,6 +16,7 @@ const ERROR_CODES = [
 	'forbidden',
 	'account_frozen',
 	'app_update_required',
+	'login_provider_disabled',
 	'external_login_failed',
 	'line_email_required',
 	'google_email_untrusted',
@@ -72,7 +73,8 @@ const MESSAGES: Record<ErrorCode, () => string> = {
 	// `contactlessMessage` で元の文を取って問い合わせ先を出し分ける。
 	account_frozen: m.error_account_frozen,
 	app_update_required: m.error_app_update_required,
-	// 以下の4つはアプリの各社のログインだけが返す。ウェブは `?oauthError=` で受ける。
+	// 以下の5つはアプリの各社のログインだけが返す。ウェブは `?oauthError=` で受ける。
+	login_provider_disabled: m.error_login_provider_disabled,
 	external_login_failed: m.error_external_login_failed,
 	line_email_required: m.error_line_email_required,
 	google_email_untrusted: m.error_google_email_untrusted,
