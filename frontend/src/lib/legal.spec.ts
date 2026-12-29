@@ -5,6 +5,12 @@ import { legalDocumentComponent, type LegalDocument } from '#lib/legal.js';
 const DOCUMENTS: readonly LegalDocument[] = ['terms', 'privacy', 'pricing'];
 
 describe('legalDocumentComponent', () => {
+	it('題は画面の見出しが出すので、本文には入れない', () => {
+		for (const document of DOCUMENTS) {
+			expect(render(legalDocumentComponent(document, 'ja')).body, document).not.toContain('<h1');
+		}
+	});
+
 	it('本文の URL はどれもリンクにし、nofollow も付けない', () => {
 		for (const document of DOCUMENTS) {
 			const { body } = render(legalDocumentComponent(document, 'ja'));

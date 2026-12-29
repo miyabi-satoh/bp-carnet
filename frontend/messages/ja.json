@@ -430,7 +430,7 @@
 	"settings_change_password_submit_button": "変更",
 	"settings_change_password_error_title": "パスワードを変更できませんでした",
 	"settings_change_password_done_title": "パスワードを変更しました",
-	"settings_change_password_done_description": "他の端末では、ログインし直しが必要になります。",
+	"settings_change_password_done_description": "ほかのデバイスでは、ログインし直しが必要になります。",
 	"settings_change_email_button": "メールアドレスを変更",
 	"settings_change_email_current_label": "今のメールアドレス",
 	"settings_change_email_new_label": "新しいメールアドレス",
