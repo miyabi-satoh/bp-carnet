@@ -14,12 +14,9 @@ use crate::upstream::{self, http_client};
 pub const SECRET_KEY_ENV: &str = "STRIPE_SECRET_KEY";
 pub const WEBHOOK_SECRET_ENV: &str = "STRIPE_WEBHOOK_SECRET";
 pub const OCR_TOPUP_PRICE_ID_ENV: &str = "STRIPE_OCR_TOPUP_PRICE_ID";
-/// 手動の税率「消費税 10%・税込み」(Tax Rate)。Stripe のアカウントの設定で作る。
+/// 手動の税率「消費税 10%・税込み」(Tax Rate)。Stripe のアカウントの設定で作り、Checkout の項目に付ける
+/// (docs/payments.md)。
 pub const TAX_RATE_ID_ENV: &str = "STRIPE_TAX_RATE_ID";
-
-/// インボイスの登録で課税事業者になる日時 (2026-12-01 0時、日本時間)。これより後の Checkout は
-/// 項目に税率を付ける (docs/payments.md)。frontend の `$lib/tax.ts` と同じ日時にする。
-pub const TAX_INCLUDED_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_796_050_800, 0);
 
 /// ログで呼び出し元を見分けるための名前。
 const PROVIDER: &str = "stripe";
@@ -65,8 +62,6 @@ pub struct StripeClient {
     endpoints: Endpoints,
     success_url: String,
     cancel_url: String,
-    /// 税率を付け始める日時。本番は [`TAX_INCLUDED_FROM`]。
-    tax_included_from: jiff::Timestamp,
     http: reqwest::Client,
 }
 
@@ -83,7 +78,7 @@ impl StripeClient {
     /// `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_OCR_TOPUP_PRICE_ID`
     /// (空文字列は未設定扱い) と `config.payments.stripe` から構築する。いずれか欠けているか
     /// `enabled = false` なら無効化された状態になる。`STRIPE_TAX_RATE_ID` は有効になる条件ではないが、
-    /// [`TAX_INCLUDED_FROM`] からは無いと Checkout を作らない。
+    /// 無いと Checkout を作らない。
     pub fn from_env(config: &StripeConfig) -> Self {
         let secret_key = non_empty_env(SECRET_KEY_ENV);
         let webhook_secret = non_empty_env(WEBHOOK_SECRET_ENV);
@@ -111,29 +106,22 @@ impl StripeClient {
             Endpoints::default(),
             config.checkout_success_url.clone(),
             config.checkout_cancel_url.clone(),
-            TAX_INCLUDED_FROM,
         )
     }
 
     /// 常に無効化されたクライアント。統合テストのように、実行環境の環境変数に依存せず
     /// 「Stripe 決済無効時」の挙動を明示的に検証したい場合に使う。
     pub fn disabled() -> Self {
-        Self::new(
-            None,
-            Endpoints::default(),
-            String::new(),
-            String::new(),
-            TAX_INCLUDED_FROM,
-        )
+        Self::new(None, Endpoints::default(), String::new(), String::new())
     }
 
-    /// 統合テストから、モックサーバーの URL で有効化されたクライアントを作る。税率は付けない
-    /// (テストを走らせる日で結果が変わらないように。付けるときは [`Self::with_tax_rate`])。
+    /// 統合テストから、モックサーバーの URL で有効化されたクライアントを作る。
     /// 統合テスト (`tests/`) は別クレートで `cfg(test)` の項目を参照できないため、`#[cfg(test)]` は付けない。
     pub fn for_test(
         secret_key: impl Into<String>,
         webhook_secret: impl Into<String>,
         price_id: impl Into<String>,
+        tax_rate_id: Option<&str>,
         success_url: impl Into<String>,
         cancel_url: impl Into<String>,
         endpoints: Endpoints,
@@ -143,26 +131,12 @@ impl StripeClient {
                 secret_key: secret_key.into(),
                 webhook_secret: webhook_secret.into(),
                 price_id: price_id.into(),
-                tax_rate_id: None,
+                tax_rate_id: tax_rate_id.map(str::to_string),
             }),
             endpoints,
             success_url.into(),
             cancel_url.into(),
-            jiff::Timestamp::MAX,
         )
-    }
-
-    /// 統合テストから、税率と付け始める日時を差し替える。
-    pub fn with_tax_rate(
-        mut self,
-        tax_rate_id: Option<&str>,
-        tax_included_from: jiff::Timestamp,
-    ) -> Self {
-        if let Some(creds) = self.credentials.as_mut() {
-            creds.tax_rate_id = tax_rate_id.map(str::to_string);
-        }
-        self.tax_included_from = tax_included_from;
-        self
     }
 
     fn new(
@@ -170,14 +144,12 @@ impl StripeClient {
         endpoints: Endpoints,
         success_url: String,
         cancel_url: String,
-        tax_included_from: jiff::Timestamp,
     ) -> Self {
         Self {
             credentials,
             endpoints,
             success_url,
             cancel_url,
-            tax_included_from,
             http: http_client(),
         }
     }
@@ -201,28 +173,23 @@ impl StripeClient {
 
     /// Checkout Session を作成する。クライアントからは金額・Price ID・対象ユーザーを受け取らず、
     /// サーバー設定の Price ID とログイン中のユーザーだけで組み立てる。
-    /// 課税事業者になった後に税率が入っていなければ、適格簡易請求書にならない領収書を出さないよう作らない。
+    /// 税率が入っていなければ、適格簡易請求書にならない領収書を出さないよう作らない。
     pub async fn create_checkout_session(
         &self,
         user_id: i64,
         customer_email: Option<&str>,
     ) -> Result<CheckoutSession, StripeError> {
         let creds = self.credentials.as_ref().ok_or(StripeError::Disabled)?;
-        let tax_rate_id = if jiff::Timestamp::now() >= self.tax_included_from {
-            Some(
-                creds
-                    .tax_rate_id
-                    .as_deref()
-                    .ok_or(StripeError::TaxRateMissing)?,
-            )
-        } else {
-            None
-        };
+        let tax_rate_id = creds
+            .tax_rate_id
+            .as_deref()
+            .ok_or(StripeError::TaxRateMissing)?;
         let user_id_text = user_id.to_string();
         let mut form: Vec<(&str, &str)> = vec![
             ("mode", "payment"),
             ("line_items[0][price]", creds.price_id.as_str()),
             ("line_items[0][quantity]", "1"),
+            ("line_items[0][tax_rates][0]", tax_rate_id),
             ("success_url", self.success_url.as_str()),
             ("cancel_url", self.cancel_url.as_str()),
             ("client_reference_id", user_id_text.as_str()),
@@ -245,9 +212,6 @@ impl StripeClient {
                 STATEMENT_DESCRIPTOR_SUFFIX_KANA,
             ),
         ];
-        if let Some(tax_rate_id) = tax_rate_id {
-            form.push(("line_items[0][tax_rates][0]", tax_rate_id));
-        }
         if let Some(email) = customer_email {
             form.push(("customer_email", email));
         }
@@ -527,14 +491,6 @@ pub fn sign_webhook_for_test(webhook_secret: &str, payload: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn tax_is_included_from_the_invoice_registration_date_in_japan() {
-        let expected: jiff::Timestamp = "2026-12-01T00:00:00+09:00"
-            .parse()
-            .expect("timestamp should parse");
-        assert_eq!(TAX_INCLUDED_FROM, expected);
-    }
-
     fn now_seconds() -> u64 {
         u64::try_from(jiff::Timestamp::now().as_second())
             .expect("system clock should be after epoch")
@@ -545,6 +501,7 @@ mod tests {
             "sk_test_x",
             "whsec_test",
             "price_test",
+            Some("txr_test"),
             "https://example.test/success",
             "https://example.test/cancel",
             Endpoints::default(),

@@ -1,5 +1,5 @@
 import { render } from 'svelte/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { legalDocumentComponent, type LegalDocument } from '#lib/legal.js';
 
 const DOCUMENTS: readonly LegalDocument[] = ['terms', 'privacy', 'pricing'];
@@ -21,19 +21,9 @@ describe('legalDocumentComponent', () => {
 });
 
 describe('料金のページの販売価格', () => {
-	afterEach(() => {
-		vi.useRealTimers();
-	});
-
-	it('インボイスの登録の日から、免税事業者の表示を税込みに切り替える', () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date('2026-11-30T23:59:59+09:00'));
-		expect(render(legalDocumentComponent('pricing', 'ja')).body).toContain('免税事業者');
-
-		vi.setSystemTime(new Date('2026-12-01T00:00:00+09:00'));
+	it('税込みの価格を載せる', () => {
 		const { body } = render(legalDocumentComponent('pricing', 'ja'));
 		expect(body).toContain('300\u00a0円（税込み）');
-		expect(body).not.toContain('免税事業者');
 	});
 });
 

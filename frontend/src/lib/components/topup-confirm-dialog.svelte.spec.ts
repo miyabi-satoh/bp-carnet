@@ -10,42 +10,24 @@ vi.mock('#lib/app-store-purchase.js', () => ({
 	topupDisplayPrice: vi.fn()
 }));
 vi.mock('#lib/auth.js', () => ({ fetchContactUrl: vi.fn() }));
-vi.mock('#lib/tax.js', () => ({ isTaxIncluded: vi.fn() }));
 import { navigateTo } from '#lib/external-navigation.js';
 import { startOcrTopupCheckout } from '#lib/payments.js';
-import { isTaxIncluded } from '#lib/tax.js';
 import TopupConfirmDialog from './topup-confirm-dialog.svelte';
 import { openDialog } from './dialog.test-helpers';
 
 beforeEach(() => {
 	vi.mocked(startOcrTopupCheckout).mockReset();
 	vi.mocked(navigateTo).mockReset();
-	vi.mocked(isTaxIncluded).mockReturnValue(false);
 });
 
 describe('TopupConfirmDialog', () => {
-	it('インボイスの登録の日から、消費税なしを税込みに替えて出す', async () => {
-		const screen = await openDialog(TopupConfirmDialog);
-
-		await expect
-			.element(page.getByText(m.topup_confirm_tax_exempt(), { exact: false }))
-			.toBeVisible();
-
-		await page.getByRole('button', { name: m.common_cancel_button() }).click();
-		vi.mocked(isTaxIncluded).mockReturnValue(true);
-		await screen.getByRole('button', { name: 'open' }).click();
-		await expect
-			.element(page.getByText(m.topup_confirm_tax_included(), { exact: false }))
-			.toBeVisible();
-		await expect
-			.element(page.getByText(m.topup_confirm_tax_exempt(), { exact: false }))
-			.not.toBeInTheDocument();
-	});
-
 	it('価格・条件・規約類のリンクを出す', async () => {
 		await openDialog(TopupConfirmDialog);
 
 		await expect.element(page.getByText('300')).toBeVisible();
+		await expect
+			.element(page.getByText(m.topup_confirm_tax_included(), { exact: false }))
+			.toBeVisible();
 		await expect.element(page.getByText(m.topup_confirm_term_amount())).toBeVisible();
 		await expect.element(page.getByText(m.topup_confirm_term_no_refund())).toBeVisible();
 		await expect.element(page.getByText(m.topup_confirm_term_delete())).toBeVisible();
