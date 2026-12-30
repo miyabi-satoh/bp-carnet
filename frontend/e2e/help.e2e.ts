@@ -623,7 +623,7 @@ userTest.describe('手順', () => {
 		await page.waitForURL('/settings');
 	});
 
-	userTest('他のアプリの記録を取り込む', async ({ page, throwawayUser: user }) => {
+	userTest('ほかのアプリの記録を取り込む', async ({ page, throwawayUser: user }) => {
 		const today = await fetchToday(page.request);
 		// 血圧計のアプリが書き出す形の CSV (1行が1回の測定)。列の意味は Gemini を呼ばずに答える。
 		const csv = [
