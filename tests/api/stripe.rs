@@ -262,6 +262,7 @@ async fn ocr_status_reports_the_quotas_the_topup_and_whether_the_quota_is_low(po
     );
     assert_eq!(body["quotaLow"], true);
     assert_eq!(body["topupAvailable"], true);
+    assert_eq!(body["purchased"], false);
 
     // 少し残った購入の枠と足すと 20% を超える。
     insert_ocr_quota_grant(&pool, user_id, "cs_small", 1000).await;
@@ -274,6 +275,7 @@ async fn ocr_status_reports_the_quotas_the_topup_and_whether_the_quota_is_low(po
         ])
     );
     assert_eq!(body["quotaLow"], false);
+    assert_eq!(body["purchased"], true);
 }
 
 /// 買い足した枠を入れる。

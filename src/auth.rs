@@ -11,6 +11,7 @@ use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use serde::{Deserialize, Serialize};
 use sqlx::{SqliteConnection, SqliteExecutor, SqlitePool};
+use tokio::sync::Semaphore;
 use tower_sessions::Session;
 use utoipa::ToSchema;
 
@@ -380,6 +381,33 @@ pub fn validate_password(
     Ok(())
 }
 
+/// 同時に動かす Argon2 の計算の数。
+///
+/// ADR: 1回の計算が約 19 MiB を使う (`Argon2::default()`)。試行回数の制限 ([`AttemptRateLimiter`]) は1分あたりの
+/// 数しか見ないので、同時に送られた分だけメモリを使い、本番のマシン (512MB) を止められる。超えた分は順番を待つ。
+/// 本番の CPU は1個なので、これより増やしても速くならない。
+const MAX_CONCURRENT_PASSWORD_HASHES: usize = 4;
+
+static PASSWORD_HASH_SLOTS: Semaphore = Semaphore::const_new(MAX_CONCURRENT_PASSWORD_HASHES);
+
+/// Argon2 の計算を、非同期ランタイムのワーカースレッドの外で行う (CPU を使い続け、ほかのリクエストを
+/// 塞ぐため)。同時に動かす数は [`MAX_CONCURRENT_PASSWORD_HASHES`] まで。
+async fn run_password_hash<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<T, Error> {
+    let slot = PASSWORD_HASH_SLOTS
+        .acquire()
+        .await
+        .expect("the semaphore is never closed");
+    tokio::task::spawn_blocking(move || {
+        // 呼び出し側が途中で切れても計算は続くので、枠は計算が終わるまで持つ。
+        let _slot = slot;
+        work()
+    })
+    .await
+    .map_err(Error::Join)?
+}
+
 /// パスワードを Argon2id でハッシュ化する (salt は内部で生成される)。
 pub fn hash_password(password: &str) -> Result<String, Error> {
     Argon2::default()
@@ -388,12 +416,9 @@ pub fn hash_password(password: &str) -> Result<String, Error> {
         .map_err(Error::Hash)
 }
 
-/// [`hash_password`] をワーカースレッドの外で行う。Argon2id は CPU バウンドなため、非同期の
-/// ハンドラから直接呼ぶと他のリクエストを塞ぐ。
+/// [`hash_password`] を非同期のハンドラから呼ぶ (→ [`run_password_hash`])。
 pub async fn hash_password_async(password: String) -> Result<String, Error> {
-    tokio::task::spawn_blocking(move || hash_password(&password))
-        .await
-        .map_err(Error::Join)?
+    run_password_hash(move || hash_password(&password)).await
 }
 
 /// ID/PW ログインで絶対にマッチしない「使用不能」なパスワードハッシュを生成する
@@ -414,28 +439,25 @@ fn verify_password(password: &str, hash: &str) -> Result<bool, Error> {
     }
 }
 
-/// パスワードを検証する (`verify_password` を `spawn_blocking` で回す)。
+/// [`verify_password`] を非同期のハンドラから呼ぶ (→ [`run_password_hash`])。
 pub async fn verify_password_async(password: String, hash: String) -> Result<bool, Error> {
-    tokio::task::spawn_blocking(move || verify_password(&password, &hash))
-        .await
-        .map_err(Error::Join)?
+    run_password_hash(move || verify_password(&password, &hash)).await
 }
 
 /// 現在のパスワードを照合し、一致すれば新しいパスワードのハッシュを返す (不一致なら `None`)。
-/// Argon2 の検証とハッシュ化はどちらも CPU バウンドなため、まとめて `spawn_blocking` に寄せる。
+/// Argon2 の検証とハッシュ化は、まとめて1回の計算として行う (→ [`run_password_hash`])。
 pub async fn verify_and_hash_password(
     current_password: String,
     current_hash: String,
     new_password: String,
 ) -> Result<Option<String>, Error> {
-    tokio::task::spawn_blocking(move || {
+    run_password_hash(move || {
         if !verify_password(&current_password, &current_hash)? {
             return Ok(None);
         }
         hash_password(&new_password).map(Some)
     })
     .await
-    .map_err(Error::Join)?
 }
 
 /// ユーザーが存在しない場合の検証にも使うダミーハッシュ。
@@ -470,8 +492,7 @@ impl Authentication {
 /// ユーザー名・パスワードを検証する。ユーザーが存在しない場合もダミーハッシュと照合してから
 /// 返す (タイミング攻撃対策)。
 ///
-/// Argon2 の検証は CPU バウンドな処理のため `spawn_blocking` で非同期ランタイムをブロック
-/// しないようにする。
+/// Argon2 の検証は [`run_password_hash`] で行う。
 pub async fn authenticate(
     pool: &SqlitePool,
     username: &str,
@@ -489,7 +510,7 @@ pub async fn authenticate(
     .await?;
 
     let password = password.to_string();
-    let authentication = tokio::task::spawn_blocking(move || -> Result<Authentication, Error> {
+    let authentication = run_password_hash(move || {
         match row {
             Some(row) => {
                 if !verify_password(&password, &row.password_hash)? {
@@ -508,8 +529,7 @@ pub async fn authenticate(
             }
         }
     })
-    .await
-    .map_err(Error::Join)??;
+    .await?;
 
     Ok(authentication)
 }
@@ -962,6 +982,31 @@ mod tests {
         assert!(
             !verify_password("wrong password", &hash).expect("verify_password should not error")
         );
+    }
+
+    /// 同時に来ても、一度に計算するのは上限まで (1回ごとにメモリを使うため)。
+    #[tokio::test]
+    async fn password_hashes_are_computed_a_few_at_a_time() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        static RUNNING: AtomicUsize = AtomicUsize::new(0);
+        static PEAK: AtomicUsize = AtomicUsize::new(0);
+        let mut tasks = tokio::task::JoinSet::new();
+        for _ in 0..MAX_CONCURRENT_PASSWORD_HASHES * 4 {
+            tasks.spawn(run_password_hash(|| {
+                let running = RUNNING.fetch_add(1, Ordering::SeqCst) + 1;
+                PEAK.fetch_max(running, Ordering::SeqCst);
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                RUNNING.fetch_sub(1, Ordering::SeqCst);
+                Ok(())
+            }));
+        }
+        while let Some(result) = tasks.join_next().await {
+            result
+                .expect("the task should not panic")
+                .expect("the work should succeed");
+        }
+        assert!(PEAK.load(Ordering::SeqCst) <= MAX_CONCURRENT_PASSWORD_HASHES);
     }
 
     #[test]

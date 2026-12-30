@@ -110,7 +110,7 @@ async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: b
             .await?
             .is_some()
         {
-            return Ok::<_, sqlx::Error>(Some((TAKEN_SUBJECT, taken_body())));
+            return Ok::<_, sqlx::Error>(Some((TAKEN_SUBJECT, taken_body(), None)));
         }
         let Some(token) = email_token::issue_change_email(&state.pool, user_id, &new_email).await?
         else {
@@ -120,9 +120,10 @@ async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: b
         let link = state
             .mailer
             .link(&email_link::link_path(LINK_PATH, &token, from_app));
-        Ok(Some((LINK_SUBJECT, link_body(&link))))
+        Ok(Some((LINK_SUBJECT, link_body(&link), Some(token))))
     };
-    let (subject, body) = match mail.await {
+    // 確かめるリンクを送るときだけ、そのトークンを持つ。
+    let (subject, body, token) = match mail.await {
         Ok(Some(mail)) => mail,
         Ok(None) => return,
         Err(err) => {
@@ -133,6 +134,9 @@ async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: b
     slot.sent();
     if let Err(err) = state.mailer.send(&new_email, subject, body).await {
         tracing::error!(error = %crate::error_chain_line(&err), "メールアドレスの変更のメールを送れませんでした");
+        if let Some(token) = token {
+            email_link::allow_reissue(&state, &token).await;
+        }
     }
 }
 
@@ -235,7 +239,9 @@ const NOTICE_SUBJECT: &str = "【BP Carnet】メールアドレスが変更さ�
 fn notice_body(new_email: &str, contact_url: &str) -> String {
     format!(
         "BP Carnet のメールアドレスが、{new_email} に変更されました。\n\
-         これからは、新しいメールアドレスでログインしてください。このアドレスには、今後のお知らせは届きません。\n\
+         メールアドレスとパスワードでログインしている場合は、次から新しいメールアドレスを使ってください。\n\
+         Google・LINE・Apple でのログインは、これまでどおり使えます。\n\
+         このアドレスには、今後のお知らせは届きません。\n\
          \n\
          この変更に心当たりがない場合は、アカウントが第三者に使われているおそれがあります。\n\
          次のお問い合わせ先までご連絡ください。\n\

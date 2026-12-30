@@ -29,7 +29,7 @@
 		othersRemaining: boolean;
 		showTopup: boolean;
 		urgent: boolean;
-		/** 購入した枠があるか (`hasPurchasedQuota`)。使い切りの見出しを、購入した分も使い切ったと分かるものにする。 */
+		/** 読み取りを購入したことがあるか。使い切りの見出しを、購入した分も使い切ったと分かるものにする。 */
 		purchased?: boolean;
 	} = $props();
 </script>

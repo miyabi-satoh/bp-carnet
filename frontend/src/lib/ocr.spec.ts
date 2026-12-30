@@ -32,6 +32,7 @@ describe('fetchOcrStatus', () => {
 				enabled: true,
 				quotas: [{ kind: 'free', purchasedAt: null, remainingPercent: 15 }],
 				quotaLow: true,
+				purchased: true,
 				topupAvailable: true,
 				consented: true
 			})
@@ -40,6 +41,7 @@ describe('fetchOcrStatus', () => {
 			enabled: true,
 			quotas: [{ kind: 'free', purchasedAt: null, remainingPercent: 15 }],
 			quotaLow: true,
+			purchased: true,
 			topupAvailable: true,
 			consented: true
 		});
@@ -51,6 +53,7 @@ describe('fetchOcrStatus', () => {
 				enabled: false,
 				quotas: [{ kind: 'free', purchasedAt: null, remainingPercent: 15 }],
 				quotaLow: true,
+				purchased: true,
 				topupAvailable: true,
 				consented: true
 			})
@@ -59,6 +62,7 @@ describe('fetchOcrStatus', () => {
 			enabled: false,
 			quotas: null,
 			quotaLow: false,
+			purchased: false,
 			topupAvailable: false,
 			consented: true
 		});
@@ -70,6 +74,7 @@ describe('fetchOcrStatus', () => {
 			enabled: null,
 			quotas: null,
 			quotaLow: false,
+			purchased: false,
 			topupAvailable: false,
 			consented: null
 		});
@@ -90,7 +95,22 @@ describe('extractFromPhoto', () => {
 
 	it('読み取りの失敗は blocked にしない', async () => {
 		failWith(502, { code: 'ocr_upstream_error' });
-		expect(await extractFromPhoto(photo)).toMatchObject({ ok: false, blocked: false });
+		expect(await extractFromPhoto(photo)).toMatchObject({
+			ok: false,
+			blocked: false,
+			needsOtherPhoto: false
+		});
+	});
+
+	it('サーバーが写真を画像として読めない・大きすぎると答えたら、別の写真が要る (needsOtherPhoto)', async () => {
+		for (const code of ['ocr_unsupported_mime_type', 'ocr_image_too_large']) {
+			failWith(400, { code });
+			expect(await extractFromPhoto(photo)).toMatchObject({
+				ok: false,
+				blocked: false,
+				needsOtherPhoto: true
+			});
+		}
 	});
 
 	it('ブラウザが写真を読めない (HEIC など) ときは、送らずに対応する形式を案内する', async () => {
@@ -102,7 +122,8 @@ describe('extractFromPhoto', () => {
 		expect(await extractFromPhoto(photo)).toEqual({
 			ok: false,
 			message: m.error_ocr_unsupported_mime_type(),
-			blocked: false
+			blocked: false,
+			needsOtherPhoto: true
 		});
 		expect(client.POST).not.toHaveBeenCalled();
 	});
@@ -112,7 +133,8 @@ describe('extractFromPhoto', () => {
 		expect(await extractFromPhoto(photo)).toEqual({
 			ok: false,
 			message: m.error_generic(),
-			blocked: false
+			blocked: false,
+			needsOtherPhoto: false
 		});
 	});
 });
@@ -486,18 +508,11 @@ describe('carryOverMemos', () => {
 });
 
 describe('budgetExhaustedMessage', () => {
-	const free = { kind: 'free', purchasedAt: null, remainingPercent: 0 } as const;
-	const paid = {
-		kind: 'paid',
-		purchasedAt: '2026-12-01T00:00:00.000Z',
-		remainingPercent: 0
-	} as const;
-
-	it('購入した枠があれば、購入した分も使い切ったと伝える', () => {
-		expect(budgetExhaustedMessage([paid, free])).toBe(m.ocr_budget_exhausted_purchased());
+	it('購入したことがあれば、購入した分も使い切ったと伝える', () => {
+		expect(budgetExhaustedMessage({ purchased: true })).toBe(m.ocr_budget_exhausted_purchased());
 	});
 
-	it('無料の枠だけなら、無料の分を使い切ったと伝える', () => {
-		expect(budgetExhaustedMessage([free])).toBe(m.error_ocr_budget_exhausted());
+	it('購入したことがなければ、無料の分を使い切ったと伝える', () => {
+		expect(budgetExhaustedMessage({ purchased: false })).toBe(m.error_ocr_budget_exhausted());
 	});
 });

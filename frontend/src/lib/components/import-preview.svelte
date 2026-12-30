@@ -92,14 +92,21 @@
 	let groups = $derived(existing.status === 'ready' ? buildImportDiff(rows, existing.entries) : []);
 	let warning = $derived(deletionWarning(groups));
 
-	/** 一度に出す行の数 (日ごとにまとめた行の合計)。全期間のファイルなど行が多いと、全部を描くのが重いため
-	 * (ホームの記録の一覧と同じ、`RECORD_LIST_PAGE_SIZE`)。消える記録は上の警告がまとめて伝える。 */
+	/** 削除・上書きのある日を先に並べる。日付の順だけだと、何年分ものファイルでは変わらない日の後ろに隠れ、
+	 * どの記録が消えるかを見つけられないまま取り込んでしまうため。 */
+	let removalGroups = $derived(groups.filter((group) => group.hasRemoval));
+	let orderedGroups = $derived([...removalGroups, ...groups.filter((group) => !group.hasRemoval)]);
+	/** 並びが日付の順でなくなるときだけ、2つに分けた見出しを出す。 */
+	let sectioned = $derived(removalGroups.length > 0 && removalGroups.length < groups.length);
+
+	/** 一度に出す行の数 (日ごとにまとめた行の合計)。全期間のファイルなど行が多いと、全部を描くのが重いため。
+	 * 数はホームの記録の一覧と同じにする。 */
 	let rowLimit = $state(RECORD_LIST_PAGE_SIZE);
 	/** `rowLimit` に届くまでの日。日の途中では切らない。 */
 	let shownGroups = $derived.by(() => {
 		let count = 0;
 		const shown = [];
-		for (const group of groups) {
+		for (const group of orderedGroups) {
 			if (count >= rowLimit) break;
 			shown.push(group);
 			count += group.rows.length;
@@ -171,7 +178,12 @@
 		<LoadError message={existing.message} onretry={async () => (retryCount += 1)} />
 	{:else}
 		<div class="flex flex-col gap-3.5">
-			{#each shownGroups.groups as group (group.date)}
+			{#each shownGroups.groups as group, i (group.date)}
+				{#if sectioned && (i === 0 || i === removalGroups.length)}
+					<h2 class={['text-base font-bold', i > 0 && 'mt-2']}>
+						{i === 0 ? m.import_preview_removal_days_title() : m.import_preview_other_days_title()}
+					</h2>
+				{/if}
 				<section>
 					<h3
 						class={[

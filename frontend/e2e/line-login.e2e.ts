@@ -84,6 +84,18 @@ test('LINE のコールバックが失敗して戻ったときは、内蔵ブラ
 	await expect(page).toHaveURL('/help/trouble-in-app-browser');
 });
 
+// LINE の自動ログインは失敗を繰り返すことがあるため。
+test('LINE のコールバックが失敗して戻った後のやり直しでは、LINE の自動ログインを使わない', async ({
+	page
+}) => {
+	await mockLineOnlyProviders(page);
+	const login = new LoginPage(page);
+	await login.openWithOAuthError('line_failed');
+	await login.closeError();
+
+	await expect(login.lineButton).toHaveAttribute('href', /[?&]disableAutoLogin=true(&|$)/);
+});
+
 test('使い方では直せない失敗のダイアログには、使い方へのリンクを出さない', async ({ page }) => {
 	await mockLineOnlyProviders(page);
 	const login = new LoginPage(page);

@@ -69,6 +69,7 @@
 	 * その期間へ移り、一覧の「さらに表示」の後ろなら出す件数を広げる (一覧に見えないと「消えた」と
 	 * 思って入れ直してしまうため)。最新の日も変わりうるので、期間ナビの戻り先のために取り直す。 */
 	async function reloadAfterChange(savedOn?: string) {
+		if (savedOn) recordsView.reloadFailureMessage = m.home_reload_failed_after_save();
 		loadLatestDate();
 		const next = savedOn && periodToShow(savedOn, recordsView.from, recordsView.to, today);
 		await (next ? recordsView.changePeriod(next.from, next.to) : recordsView.load());
@@ -83,6 +84,7 @@
 	/** 記録を消した後は、押したゴミ箱がカードごと消えてフォーカスが行き場を失うので、一覧を
 	 * 取り直してから一覧の見出し (無ければ一覧を包む領域) へ移す。 */
 	async function reloadAfterDelete(deleted: boolean) {
+		if (deleted) recordsView.reloadFailureMessage = m.home_reload_failed_after_delete();
 		await reloadAfterChange();
 		if (!deleted) return;
 		await tick();

@@ -47,4 +47,10 @@ describe('externalLoginUrl', () => {
 		);
 		expect(externalLoginUrl('line', null)).toBe('/api/v1/auth/line/login');
 	});
+
+	it('LINE の自動ログインを使わないやり直しを、next と一緒に渡せる', () => {
+		expect(externalLoginUrl('line', '/report', { disableAutoLogin: true })).toBe(
+			'/api/v1/auth/line/login?next=%2Freport&disableAutoLogin=true'
+		);
+	});
 });

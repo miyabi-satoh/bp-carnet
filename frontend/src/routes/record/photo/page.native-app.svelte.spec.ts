@@ -25,6 +25,7 @@ vi.mock('#lib/native-app.js', async (importOriginal) => ({
 	isNativeApp: true
 }));
 vi.mock('#lib/app-store-purchase.js', () => ({
+	onTopupApplied: vi.fn(() => () => {}),
 	purchaseTopup: vi.fn(async () => ({ kind: 'granted' })),
 	topupDisplayPrice: vi.fn(async () => '¥300')
 }));
@@ -49,6 +50,7 @@ const status = (remainingPercent: number): OcrStatus => ({
 	enabled: true,
 	quotas: [{ kind: 'free', purchasedAt: null, remainingPercent }],
 	quotaLow: remainingPercent <= 20,
+	purchased: false,
 	topupAvailable: true,
 	consented: true
 });
@@ -61,7 +63,8 @@ beforeEach(() => {
 		ok: false,
 		code: 'ocr_budget_exhausted',
 		message: m.error_ocr_budget_exhausted(),
-		blocked: true
+		blocked: true,
+		needsOtherPhoto: false
 	});
 });
 

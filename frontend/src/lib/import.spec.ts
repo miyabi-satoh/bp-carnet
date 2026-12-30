@@ -75,6 +75,23 @@ describe('parseCsvImport', () => {
 		expect(rows[0].memo).toBe('朝');
 	});
 
+	it('メモの列があるかを返す', () => {
+		const parse = (csv: string) => parseCsvImport(csv, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
+		expect(parse(EXPORTER_CSV)).toMatchObject({ hasMemoColumn: true });
+		expect(parse('measuredAt,systolic,diastolic\n2026-09-01 08:30,120,80\n')).toMatchObject({
+			hasMemoColumn: false
+		});
+	});
+
+	// Excel で行の中身だけを消すと、区切りのカンマだけの行が残る。
+	it('すべての欄が空の行は読み飛ばす', () => {
+		const rows = parseRows(
+			'measuredAt,systolic,diastolic,pulse,memo\n,,,,\n2026-09-01 08:30,120,80,,\n, ,,,\n'
+		);
+		expect(rows).toHaveLength(1);
+		expect(rows[0].systolic).toBe('120');
+	});
+
 	it('errors when a required header is missing', () => {
 		const result = parseCsvImport(
 			'measuredAt,systolic\n2026-09-01T08:30:00Z,120\n',

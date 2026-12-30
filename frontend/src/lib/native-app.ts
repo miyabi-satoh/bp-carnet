@@ -106,23 +106,41 @@ function downloadFile(name: string, blob: Blob): void {
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** 共有シートに渡すファイルの置き場 (キャッシュの中)。 */
+const SHARED_FILES_DIR = 'shared-files';
+
+/** 共有シートに渡したファイルを消す。記録をキャッシュに残さないため、共有を終えたとき・次に書き出すとき・
+ * アプリの起動のときに呼ぶ。消せなくても、次に呼んだときに消える。 */
+export async function clearSharedFiles(): Promise<void> {
+	await Filesystem.rmdir({
+		path: SHARED_FILES_DIR,
+		directory: Directory.Cache,
+		recursive: true
+	}).catch(() => {});
+}
+
 /** 共有シートを閉じただけなら成功として扱う。 */
 async function shareFile(name: string, blob: Blob): Promise<void> {
+	await clearSharedFiles();
 	// 中身をそのまま書く (文字列にすると CSV の BOM が落ちる)。
 	const { uri } = await Filesystem.writeFile({
-		path: name,
+		path: `${SHARED_FILES_DIR}/${name}`,
 		data: await toBase64(blob),
-		directory: Directory.Cache
+		directory: Directory.Cache,
+		recursive: true
 	});
 	try {
 		await Share.share({ files: [uri] });
 	} catch (error) {
 		// 共有シートを閉じると、プラグインは "Share canceled" で失敗を返す。
-		if (!(error instanceof Error && error.message === 'Share canceled')) throw error;
-	} finally {
-		// 共有を終えたら (保存先へ写し終えている)、記録をキャッシュに残さない。消せなくても次の書き出しで上書きされる。
-		await Filesystem.deleteFile({ path: name, directory: Directory.Cache }).catch(() => {});
+		// FIX: 選んだ送り先 (メールなど) を取りやめたときも同じ失敗が返り、共有シートはまだ開いていて別の送り先を
+		// 選べる (@capacitor/share 9.0.3)。ここで消すと、選び直した送り先に渡せないので、残しておく。
+		if (error instanceof Error && error.message === 'Share canceled') return;
+		await clearSharedFiles();
+		throw error;
 	}
+	// 共有を終えたら、保存先へ写し終えている。
+	await clearSharedFiles();
 }
 
 async function toBase64(blob: Blob): Promise<string> {

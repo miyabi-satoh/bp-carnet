@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as m from '#lib/paraglide/messages.js';
 import {
 	DEFAULT_PERIOD_THRESHOLDS as defaults,
 	dayPeriodAt,
 	autoTimezoneLabel,
+	browserTimeZone,
 	periodThresholdErrors,
 	timezoneChoiceOptions,
 	timezoneLabel
@@ -107,5 +108,32 @@ describe('autoTimezoneLabel', () => {
 				`^${m.settings_timezone_auto_option({ zone: 'Asia/Tokyo .+' }).replace(/[()]/g, '\\$&')}$`
 			)
 		);
+	});
+});
+
+describe('browserTimeZone', () => {
+	const browserAnswers = (timeZone: string) =>
+		vi
+			.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+			.mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('ブラウザのタイムゾーンをそのまま返す', () => {
+		browserAnswers('America/New_York');
+		expect(browserTimeZone()).toBe('America/New_York');
+	});
+
+	// 端末のタイムゾーンが分からないブラウザの答え。日時の計算に渡すと例外になる。
+	it('日時の計算に使えない値 (Etc/Unknown) なら、東京にする', () => {
+		browserAnswers('Etc/Unknown');
+		expect(browserTimeZone()).toBe('Asia/Tokyo');
+	});
+
+	it('答えが空なら undefined', () => {
+		browserAnswers('');
+		expect(browserTimeZone()).toBeUndefined();
 	});
 });

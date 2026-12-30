@@ -8,6 +8,7 @@
 	import { currentYearIn, localToday } from '#lib/period.js';
 	import { LatestRequest } from '#lib/latest-request.js';
 	import {
+		fetchExistingEntries,
 		IMPORT_FILE_ACCEPT,
 		importDateRange,
 		importFileType,
@@ -21,6 +22,7 @@
 	} from '#lib/import.js';
 	import { parseTableImport, TABLE_MAX_BYTES, tableSample } from '#lib/import-table.js';
 	import {
+		carryOverMemos,
 		fetchOcrStatus,
 		memoRowNote,
 		memoRowStatus,
@@ -175,6 +177,21 @@
 		stage = 'rows';
 	}
 
+	/** 読み込んだ行に、置き換えられる既存の記録からメモを引き継いで一覧に出す。ほかのアプリのファイルには、このアプリで
+	 * 書いたメモが無く、そのまま置き換えると消えるため。ファイルにメモのある行は、ファイルのメモのままにする。
+	 * 既存の記録を取得できなければ引き継がない (メモが消える記録は、確認の段階の削除の警告で気づける)。 */
+	async function showRowsWithMemos(loaded: (ImportRow | MemoRow)[], isLatest: () => boolean) {
+		const range = importDateRange(loaded);
+		if (range !== null) {
+			const existing = await fetchExistingEntries(range);
+			if (!isLatest()) return;
+			if (existing.ok) {
+				carryOverMemos(loaded, existing.entries, periods, (row) => row.memo === '');
+			}
+		}
+		showRows(loaded);
+	}
+
 	/** Gemini の読み取りを今は使えない理由。使えるなら `undefined`。同意を求める前に確かめる
 	 * (同意して送った後に、使えないと断られないように)。`disabledMessage` は、読み取りが無効なときの文。 */
 	async function readBlockedReason(disabledMessage: string): Promise<string | undefined> {
@@ -182,7 +199,7 @@
 		// 状態を取れなかった (通信の失敗など) のは、無効とは違う。
 		if (status.enabled === null) return GENERIC_ERROR_MESSAGE();
 		if (!status.enabled) return disabledMessage;
-		if (quotasExhausted(status.quotas)) return budgetExhaustedMessage(status.quotas);
+		if (quotasExhausted(status.quotas)) return budgetExhaustedMessage(status);
 		return undefined;
 	}
 
@@ -197,7 +214,9 @@
 		if (!isLatest()) return;
 		const own = parseCsvImport(text, userTimeZone(), periods);
 		if (!('error' in own)) {
-			showRows(own.rows);
+			// メモの列があれば、メモを消した行も本人が書いたとおりにする。
+			if (own.hasMemoColumn) showRows(own.rows);
+			else await showRowsWithMemos(own.rows, isLatest);
 			return;
 		}
 		const sample = tableSample(text);
@@ -222,7 +241,12 @@
 			if (!isLatest()) return;
 			if (!result.ok) fail(result.message);
 			else if (!result.data.readable) fail(m.import_error_table_unreadable());
-			else showRows(parseTableImport(text, result.data, userTimeZone(), periods));
+			else {
+				await showRowsWithMemos(
+					parseTableImport(text, result.data, userTimeZone(), periods),
+					isLatest
+				);
+			}
 		});
 	}
 
@@ -250,7 +274,12 @@
 			const result = await readDocument(file);
 			if (!isLatest()) return;
 			if (!result.ok) fail(result.message);
-			else showRows(memoRowsFromReadings(result.data, periods, localToday(userTimeZone())));
+			else {
+				await showRowsWithMemos(
+					memoRowsFromReadings(result.data, periods, localToday(userTimeZone())),
+					isLatest
+				);
+			}
 		});
 	}
 
@@ -264,7 +293,7 @@
 		progress(0);
 		try {
 			const loaded = await readAppleHealthExport(file, userTimeZone(), progress);
-			if (isLatest()) showRows(loaded);
+			if (isLatest()) await showRowsWithMemos(loaded, isLatest);
 		} catch (error) {
 			if (!(error instanceof AppleHealthError)) throw error;
 			if (!isLatest()) return;

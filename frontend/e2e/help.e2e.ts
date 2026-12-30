@@ -727,23 +727,28 @@ userTest.describe('手順', () => {
 	});
 
 	userTest('写真が読み取れないとき', async ({ page }) => {
-		await mockOcrExtract(page, { json: noValuesResult() });
+		await mockOcrExtract(page, errorResponse(502, 'ocr_upstream_error'));
 		const home = new HomePage(page);
 		await home.open();
 		const photo = await samplePhoto(page, { kind: 'monitor' });
 		const photoPage = await home.pickPhoto(photo);
+		await expect(photoPage.againButton).toBeVisible();
+		await takeHelpShot(page, 'trouble-photo-1', [photoPage.againButton]);
+
+		await mockOcrExtract(page, { json: noValuesResult() });
+		await photoPage.againButton.click();
 		await expect(photoPage.noValuesMessage).toBeVisible();
-		await takeHelpShot(page, 'trouble-photo-1', [photoPage.retakeButton]);
+		await takeHelpShot(page, 'trouble-photo-2', [photoPage.retakeButton]);
 
 		await mockOcrExtract(page, errorResponse(429, 'ocr_budget_exhausted'));
 		await photoPage.retake(photo);
 		const limit = photoPage.quotaExhaustedTitle;
 		await expect(limit).toBeVisible();
-		await takeHelpShot(page, 'trouble-photo-2', [limit]);
+		await takeHelpShot(page, 'trouble-photo-3', [limit]);
 		await photoPage.back();
 
 		await blurFocus(page);
-		await takeHelpShot(page, 'trouble-photo-3', [home.addRecordButton]);
+		await takeHelpShot(page, 'trouble-photo-4', [home.addRecordButton]);
 	});
 
 	userTest('無料の読み取りを使い切ったとき', async ({ page }) => {

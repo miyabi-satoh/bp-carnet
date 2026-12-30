@@ -107,6 +107,19 @@
 		notified = { from, to };
 	});
 
+	/** 基準日を合わせた `defaultAnchor`。表示には使わないため `$state` にしない。 */
+	let anchoredDefault = untrack(() => defaultAnchor?.getTime());
+
+	// 記録を足して最新の記録の日が変わったら、表示中の週/月がその日を含むときは基準日にする
+	// (月をまたぐ週を見ているときに月タブを押すと、足した記録の無い前の月が出るため)。
+	$effect(() => {
+		if (defaultAnchor?.getTime() === anchoredDefault) return;
+		anchoredDefault = defaultAnchor?.getTime();
+		if (!defaultAnchor || periodMode === null) return;
+		const date = formatDateOnly(defaultAnchor);
+		if (from <= date && date <= to) periodAnchor = defaultAnchor;
+	});
+
 	/** from/to ピッカーの折りたたみ開閉状態。 */
 	let filterPanelOpen = $state(false);
 

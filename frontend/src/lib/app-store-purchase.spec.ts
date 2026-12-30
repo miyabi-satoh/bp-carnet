@@ -22,6 +22,7 @@ import { client } from '#lib/api/client.js';
 import { respond } from '#lib/api/client.test-helpers.js';
 import {
 	debugRefundAvailable,
+	onTopupApplied,
 	purchaseTopup,
 	requestDebugRefund,
 	startTopupSync,
@@ -175,6 +176,30 @@ describe('purchaseTopup', () => {
 		vi.mocked(client.POST).mockReturnValue(respond(500));
 		expect((await purchaseTopup()).kind).toBe('failed');
 		expect(plugin.purchase).not.toHaveBeenCalled();
+	});
+});
+
+describe('onTopupApplied', () => {
+	it('枠を足したときだけ知らせ、止めた後は知らせない', async () => {
+		const listener = vi.fn();
+		const stop = onTopupApplied(listener);
+		plugin.purchase.mockResolvedValue({
+			result: 'purchased',
+			transactionId: '2000000007',
+			environment: 'Production'
+		});
+
+		serverAnswers(respond(200, { status: 'already_granted' }));
+		await purchaseTopup();
+		expect(listener).not.toHaveBeenCalled();
+
+		serverAnswers(respond(200, { status: 'granted' }));
+		await purchaseTopup();
+		expect(listener).toHaveBeenCalledOnce();
+
+		stop();
+		await purchaseTopup();
+		expect(listener).toHaveBeenCalledOnce();
 	});
 });
 

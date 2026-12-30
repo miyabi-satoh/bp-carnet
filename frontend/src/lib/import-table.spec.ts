@@ -27,7 +27,23 @@ describe('tableSample', () => {
 	});
 
 	it('cuts long lines', () => {
-		expect(tableSample(`a,${'x'.repeat(1000)}`)).toHaveLength(400);
+		expect(tableSample(`2026-02-01,${'x'.repeat(1000)}`)).toHaveLength(400);
+	});
+
+	it('列の多い見出しの行は切らず、後ろにある血圧の列の名前も送る', () => {
+		const header = [...Array.from({ length: 60 }, (_, i) => `com.example.column${i}`), 'systolic'];
+		const sample = tableSample(`${header.join(',')}\n2026-02-01,120,80`);
+		expect(sample.split('\n')[0].endsWith(',systolic')).toBe(true);
+	});
+
+	it('切らない行があっても、サーバーが受け取る長さを超えない', () => {
+		const lines = Array.from({ length: 12 }, () => 'x'.repeat(1000));
+		expect(tableSample(lines.join('\n')).length).toBeLessThanOrEqual(8000);
+	});
+
+	it('引用符の中の改行は行の区切りにせず、行数の数え方を読み込みとそろえる', () => {
+		const sample = tableSample('"日付\n時刻","最高\r\n血圧"\n2026-02-01,120');
+		expect(sample).toBe('"日付 時刻","最高 血圧"\n2026-02-01,120');
 	});
 });
 

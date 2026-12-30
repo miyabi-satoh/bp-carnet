@@ -368,7 +368,7 @@ test('ホーム画面の「写真で記録...」は、読み取りの状態を�
 	await expect(home.photoButton).toBeVisible();
 	await reply(1, {
 		status: 200,
-		json: { enabled: false, quotas: null, quotaLow: false, topupAvailable: false }
+		json: { enabled: false, quotas: null, quotaLow: false, purchased: false, topupAvailable: false }
 	});
 	await expect(home.photoButton).toHaveCount(0);
 });
@@ -555,7 +555,7 @@ test('読み取りで無料枠の使い切り (429) を受けたら、使い切�
 	await expect(photoPage.manualEntryButton.first()).toBeVisible();
 });
 
-test('読み取りに失敗したら「もう一度」に加えて、「数字で入力」と使い方のページへのリンクを出す', async ({
+test('読み取りに失敗したら「もう一度」「別の写真を選択...」に加えて、「数字で入力」と使い方のページへのリンクを出す', async ({
 	page
 }) => {
 	await mockOcrStatus(page);
@@ -565,6 +565,7 @@ test('読み取りに失敗したら「もう一度」に加えて、「数字�
 	await photoPage.pickPhoto(await samplePhoto(page, { kind: 'monitor', values }));
 	await expect(photoPage.errorMessage(ja.error_ocr_upstream_error)).toBeVisible();
 	await expect(photoPage.againButton).toBeVisible();
+	await expect(photoPage.retakeButton).toBeVisible();
 	await expect(photoPage.troubleHelpLink).toHaveAttribute('href', '/help/trouble-photo');
 
 	await expect((await photoPage.enterManually()).addSheet.root).toBeVisible();

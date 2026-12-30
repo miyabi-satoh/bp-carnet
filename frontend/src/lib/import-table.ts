@@ -21,8 +21,13 @@ type DateOrder = components['schemas']['DateOrder'];
 /** 列を決めてもらうために送る行数。見出しと、日付の並び (月と日のどちらが先か) を値から決められる数行。
  * 記録そのものを送る量を抑えるため、これより多くは送らない。 */
 export const SAMPLE_LINES = 12;
-/** 送る1行の長さの上限。長いメモの列があっても、列を決めるのに要るのは先頭だけ。 */
+/** 送る記録の行の長さの上限。長いメモの列があっても、列を決めるのに要るのは先頭だけ。 */
 const SAMPLE_LINE_MAX_CHARS = 400;
+/** 送る見本の長さの上限。サーバーの `TABLE_SAMPLE_MAX_CHARS` (`src/ocr_files.rs`) と同じ。 */
+const SAMPLE_MAX_CHARS = 8000;
+/** 日付らしい値。見本の行のうち、記録の行を見出しの行と見分けるのに使う。 */
+const DATE_LIKE =
+	/\d{4}\s*[-/.年]\s*\d{1,2}|\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|(?<!\d)(?:19|20)\d{6}(?!\d)/;
 
 /** 読み込む表の形のファイルの大きさの上限。全体をメモリに載せて行に分けるので、大きすぎるファイルは読む前に断る。
  * 一度に取り込めるのは 10,000 件までで (`src/api/records.rs` の `MAX_IMPORT_RECORDS`)、長いメモが付いていても
@@ -35,21 +40,31 @@ const DELIMITERS: Record<TableColumns['delimiter'], string> = {
 	tab: '\t'
 };
 
-/** 空行を除いた行。見本の行数 (`headerLines`) と、表に分けた行 (`parseCsvTable` は空行を読み飛ばす) の
- * 数え方をそろえる。空白だけの行は `parseCsvTable` が行として残すので、ここでも除かない。 */
-function nonEmptyLines(text: string): string[] {
-	return text
-		.replace(/^\uFEFF/, '')
-		.split(/\r\n|\r|\n/)
-		.filter((line) => line !== '');
+/** 空行を除いた、先頭の `count` 行。見本の行数 (`headerLines`) と、表に分けた行 (`parseCsvTable`) の数え方を
+ * そろえる。`"` で囲んだセルの中の改行は、行の区切りにせず空白にする。空行は `parseCsvTable` が読み飛ばすので
+ * 除き、空白だけの行は行として残すので、ここでも除かない。 */
+function firstLines(text: string, count: number): string[] {
+	const lines: string[] = [];
+	let start = text.startsWith('\uFEFF') ? 1 : 0;
+	let inQuotes = false;
+	for (let i = start; i <= text.length && lines.length < count; i++) {
+		if (text[i] === '"') inQuotes = !inQuotes;
+		const ends = i === text.length || (!inQuotes && (text[i] === '\n' || text[i] === '\r'));
+		if (!ends) continue;
+		const line = text.slice(start, i);
+		start = i + 1;
+		if (line !== '') lines.push(line.replace(/\r\n|\r|\n/g, ' '));
+	}
+	return lines;
 }
 
-/** 列を決めてもらうために Gemini へ送る、ファイルの先頭の数行。 */
+/** 列を決めてもらうために Gemini へ送る、ファイルの先頭の数行。短くするのは記録の行だけにする。見出しの行を切ると、
+ * 列の多い表 (Samsung Health など) で、後ろにある血圧の列の名前が届かないため。 */
 export function tableSample(text: string): string {
-	return nonEmptyLines(text)
-		.slice(0, SAMPLE_LINES)
-		.map((line) => line.slice(0, SAMPLE_LINE_MAX_CHARS))
-		.join('\n');
+	const lines = firstLines(text, SAMPLE_LINES);
+	const shorten = (line: string) => line.slice(0, SAMPLE_LINE_MAX_CHARS);
+	const sample = lines.map((line) => (DATE_LIKE.test(line) ? shorten(line) : line)).join('\n');
+	return sample.length <= SAMPLE_MAX_CHARS ? sample : lines.map(shorten).join('\n');
 }
 
 const MONTH_NAMES = [

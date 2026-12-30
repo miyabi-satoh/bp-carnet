@@ -28,6 +28,10 @@ export class RecordsViewState {
 	 * 取り直したときは、見ていた位置が消えないよう戻さない。 */
 	listLimit = $state(RECORD_LIST_PAGE_SIZE);
 
+	/** 記録を保存・削除した後の取り直しに失敗したときに、エラーの代わりに出す文。ただのエラーを出すと、保存・削除に
+	 * 失敗したと思ってやり直してしまうため、取り直せるまで (「もう一度」に失敗しても) この文を出す。 */
+	reloadFailureMessage = '';
+
 	#fetchRecords: FetchRecords;
 	#loadRequest = new LatestRequest();
 
@@ -44,9 +48,10 @@ export class RecordsViewState {
 		if (!isLatest()) return;
 		this.loading = false;
 		if (!result.ok) {
-			this.errorMessage = result.message;
+			this.errorMessage = this.reloadFailureMessage || result.message;
 			return;
 		}
+		this.reloadFailureMessage = '';
 		this.records = result.records;
 		this.summary = result.summary;
 	};

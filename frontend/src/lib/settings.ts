@@ -170,12 +170,26 @@ export function timezoneChoiceOptions(
 		});
 }
 
-/** ブラウザのタイムゾーン (IANA 名)。取れなければ `undefined`。 */
+/** ブラウザが返したタイムゾーンを、日時の計算に使えないときの代わり (アカウントを作ったときの既定と同じ)。 */
+const FALLBACK_TIME_ZONE = 'Asia/Tokyo';
+
+/** ブラウザのタイムゾーン (IANA 名)。取れなければ `undefined`。
+ *
+ * 端末のタイムゾーンが分からないと `Etc/Unknown` を返すブラウザがあるが、日時の計算に渡すと例外になり画面が
+ * 開かなくなるので、代わりの値にする。 */
 export function browserTimeZone(): string | undefined {
+	let timeZone: string | undefined;
 	try {
-		return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+		timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
 	} catch {
 		return undefined;
+	}
+	if (timeZone === undefined) return undefined;
+	try {
+		new Intl.DateTimeFormat('en-US', { timeZone });
+		return timeZone;
+	} catch {
+		return FALLBACK_TIME_ZONE;
 	}
 }
 

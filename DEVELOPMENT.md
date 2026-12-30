@@ -638,13 +638,22 @@ fly deploy --ha=false --config deploy/cloud/fly.toml --image registry.fly.io/<ap
 
 - 検証用では `--config deploy/cloud/fly.staging.toml` にする。止まっていた Machine は載せた後も止まったままなので、`just staging-start` で起動する。
 
-マイグレーションを含むバージョンから戻す場合は、DB も更新前の時点に戻す必要がある (→「ある時点へ戻す」)。
+マイグレーションを含むバージョンから戻す場合は、DB も更新前の時点に戻す必要がある。古いイメージは、メンテナンス中に載せる。先に載せると、古いバージョンは適用済みのマイグレーションを知らないので起動しない。DB だけを戻してメンテナンスモードを抜けると、新しいバージョンがもう一度 DB を更新する。
+
+1. 「ある時点へ戻す」の 1〜5 を行う。戻す時点は、新しいバージョンを載せる直前にする。
+2. メンテナンスモードのまま、古いイメージに替える。アプリは起動していないので、ヘルスチェックは待たない。
+
+   ```sh
+   fly machine update <machine-id> --app <app> --image registry.fly.io/<app>:<戻したいバージョンのタグ> --skip-health-checks
+   ```
+
+3. 「ある時点へ戻す」の 6 でメンテナンスモードを抜ける。古いバージョンが、戻した DB で起動する。
 
 #### 稼働・利用状況を見る
 
 ```sh
 export BP_REPORT_USER=<管理者のユーザー ID> BP_REPORT_PASSWORD=<パスワード>
-just report              # 本番
+BP_REPORT_CODE=<認証アプリに出た6桁> just report   # 本番
 just report --no-wake    # Fly の状態だけ。Machine を起こさない
 just staging-start && just report --url https://<検証用の app>.fly.dev --app <検証用の app>   # 検証用 (アクセスでは起きない)
 ```
@@ -653,6 +662,7 @@ just staging-start && just report --url https://<検証用の app>.fly.dev --app
   - Fly: Machine の状態、起動・再開・一時停止・停止の回数、最後の終了。
   - アプリ: 起動を待った時間、確認済みのユーザー数、最終アクセスごとの人数、OCR の使用額、削除予約。
 - **アプリへの問い合わせは Machine を起動する** (本番だけ。検証用は起きない)。 起動する前の回数を見たいときは、先に `--no-wake` で見る。
+- 管理画面の確認コードを求める構成 (`ADMIN_TOTP_KEY`) では、認証アプリに出た6桁を `BP_REPORT_CODE` で渡す。コードは30秒ごとに変わるので、実行する直前に見る。渡さなければ、アプリの利用状況は省く。
 - パスワードは環境変数で渡す (引数に書くと `ps` に出るため)。管理者は ID/PW でログインできる必要がある (Google 専用のアカウントでは使えない)。
 - 日ごとの推移 (新規登録・記録件数) は出ない。管理 API が返さないため。必要なときは、集計用の管理 API を追加する。
 - Fly の Event Logs は直近の数件しか残らないので、回数は「見えた範囲」の数。

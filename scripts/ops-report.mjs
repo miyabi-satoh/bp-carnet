@@ -8,6 +8,8 @@
 //
 // 管理者の ID・パスワードは環境変数で渡す (引数に書くと `ps` に出るため)。
 //   BP_REPORT_USER / BP_REPORT_PASSWORD
+// 管理画面の確認コードを求める構成では、認証アプリに出た6桁も渡す。
+//   BP_REPORT_CODE
 // 日ごとの推移 (新規登録・記録件数など) は、管理 API が返さないため出せない。
 
 import { execFileSync } from 'node:child_process';
@@ -124,6 +126,37 @@ async function memorySection() {
 	}
 }
 
+/** 管理画面の確認コードを通す。求めない構成なら何もしない。通せなければ理由を出して `false`。 */
+async function passAdminVerification(cookie) {
+	const url = `${baseUrl}/api/v1/admin/verification`;
+	const status = await fetch(url, { headers: { cookie } });
+	if (!status.ok) {
+		console.log(`  確認コードの状態を取得できませんでした (${status.status}。管理者ではない?)`);
+		return false;
+	}
+	const { required, enrolled } = await status.json();
+	if (!required) return true;
+	if (!enrolled) {
+		console.log('  この管理者の認証アプリが未登録のため、利用状況は省きます。');
+		return false;
+	}
+	const code = process.env.BP_REPORT_CODE;
+	if (!code) {
+		console.log('  BP_REPORT_CODE (認証アプリに出た6桁) が未設定のため、利用状況は省きます。');
+		return false;
+	}
+	const res = await fetch(url, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json', origin: baseUrl, cookie },
+		body: JSON.stringify({ code })
+	});
+	if (!res.ok) {
+		console.log(`  確認コードを通せませんでした (${res.status})。新しいコードで実行し直してください。`);
+		return false;
+	}
+	return true;
+}
+
 async function appSection() {
 	heading(`アプリ (${baseUrl})`);
 	const started = Date.now();
@@ -155,6 +188,7 @@ async function appSection() {
 		.getSetCookie()
 		.map((c) => c.split(';')[0])
 		.join('; ');
+	if (!(await passAdminVerification(cookie))) return;
 	const res = await fetch(`${baseUrl}/api/v1/admin/users`, {
 		headers: { cookie }
 	});

@@ -333,7 +333,8 @@ function rowFromFields(
 
 const REQUIRED_CSV_HEADERS = ['measuredAt', 'systolic', 'diastolic'] as const;
 
-type ParseResult = { rows: ImportRow[] } | { error: string };
+/** `hasMemoColumn` は、ファイルにメモの列があるか。 */
+type ParseResult = { rows: ImportRow[]; hasMemoColumn: boolean } | { error: string };
 
 /** CSV (エクスポートが生成した形式、または同じ列名を持つもの) をパースする。列は名前で
  * マッピングする (余分な列は無視、順序も問わない)。`timeZone` は個人設定のタイムゾーン、
@@ -365,6 +366,8 @@ export function parseCsvImport(
 
 	const rows = table
 		.slice(1)
+		// Excel で中身を消した行は、区切りのカンマだけが残る。
+		.filter((cols) => cols.some((col) => col.trim() !== ''))
 		.map((cols) =>
 			rowFromFields(
 				timeZone,
@@ -378,7 +381,7 @@ export function parseCsvImport(
 
 	fillPlaceholderTimes(rows, periods);
 	settleNewRows(rows, importRowStatus);
-	return { rows };
+	return { rows, hasMemoColumn: idx.memo >= 0 };
 }
 
 // --- 対象の日付・範囲の算出 --------------------------------------------------

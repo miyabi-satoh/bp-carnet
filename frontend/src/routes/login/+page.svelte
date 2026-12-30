@@ -29,6 +29,7 @@
 	import AppStoreNotice from '#lib/components/app-store-notice.svelte';
 	import { isIosWebApp } from '#lib/ios-web-app.js';
 	import { isNativeApp } from '#lib/native-app.js';
+	import { holdReload } from '#lib/sw-update.svelte.js';
 	import BetaBadge from '#lib/components/beta-badge.svelte';
 	import AuthCard from '#lib/components/auth-card.svelte';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -52,6 +53,8 @@
 	let signingIn = $state(false);
 	/** ID/パスワード・各社の SDK のどちらかでログインしている間。 */
 	let signingInAny = $derived(loading || signingIn);
+	// 入力とログインの途中で、新しい版への読み込み直しをしない (パスワードの欄は `password-input.svelte` が待たせる)。
+	holdReload(() => username !== '' || signingInAny);
 	/** 各社の SDK でのログインを始めた回数。最後に始めたものだけが `signingIn` を戻し、ログインを進める。 */
 	let nativeSignInAttempt = 0;
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
@@ -92,6 +95,10 @@
 		apple: m.login_apple_button
 	};
 
+	/** LINE のログインに失敗して戻ってきたか。LINE の自動ログインはプライベートブラウズなどで失敗し、そのままやり直すと
+	 * 失敗を繰り返すので、やり直しでは使わない (docs/authentication.md)。 */
+	let lineFailed = $state(false);
+
 	/** コピーの結果。押すまでは `null`。 */
 	let copyResult = $state<'copied' | 'failed' | null>(null);
 
@@ -121,6 +128,7 @@
 		const code = page.url.searchParams.get('oauthError');
 		const message = oauthErrorMessage(code);
 		if (message === undefined) return;
+		if (code === 'line_failed') lineFailed = true;
 		showError(message, { helpSlug: errorHelpSlug(code), contact: needsContact(code) });
 		clearQuery();
 	});
@@ -270,6 +278,7 @@
 								<SignInButton
 									{provider}
 									label={SIGN_IN_LABELS[provider]()}
+									disableAutoLogin={provider === 'line' && lineFailed}
 									onclick={nativeSignIn && (() => handleNativeSignIn(provider, nativeSignIn))}
 									disabled={signingInAny}
 								/>

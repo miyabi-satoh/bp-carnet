@@ -149,8 +149,11 @@ pub enum PeriodThresholdsError {
 }
 
 /// 指定タイムゾーンが tzdb に存在するか。タイムゾーンを受け付ける際の検証に使う。
+///
+/// `Etc/Unknown` は jiff が受け付けるが、端末のタイムゾーンが分からない印で、画面 (`Intl`) が扱えず
+/// 開かなくなるので、受け付けない。
 pub fn is_known_timezone(name: &str) -> bool {
-    UserTimeZone::get(name).is_some()
+    !name.eq_ignore_ascii_case("Etc/Unknown") && UserTimeZone::get(name).is_some()
 }
 
 /// 朝/夜の閾値が統計・グラフの集計に使える形かを検証する。
@@ -336,6 +339,8 @@ mod tests {
         assert!(is_known_timezone(DEFAULT_TIMEZONE));
         assert!(is_known_timezone("America/New_York"));
         assert!(!is_known_timezone("Not/AZone"));
+        // 端末のタイムゾーンが分からないブラウザの答え。ブラウザの日時の計算では使えない。
+        assert!(!is_known_timezone("Etc/Unknown"));
     }
 
     #[test]

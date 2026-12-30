@@ -36,6 +36,7 @@ export async function mockOcrStatus(
 		enabled: true,
 		quotas: null,
 		quotaLow: false,
+		purchased: false,
 		topupAvailable: false,
 		appStoreTopupAvailable: false,
 		consented: true,

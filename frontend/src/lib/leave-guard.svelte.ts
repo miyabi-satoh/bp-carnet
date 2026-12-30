@@ -18,6 +18,16 @@ export async function gotoIgnoringBusy(...args: Parameters<typeof goto>): Promis
 	}
 }
 
+/** 確認を出さずに読み込み直しているか。 */
+let ignoringInput = false;
+
+/** 入力の途中でも、確認を出さずに読み込み直す。別のタブで違う人がログインし、この画面の入力を保存すると
+ * 違う人の記録になるときに使う。確認を出すと、とどまって保存できてしまうため。 */
+export function reloadIgnoringInput(): void {
+	ignoringInput = true;
+	window.location.reload();
+}
+
 /** 入力の途中でページを離れる前に確認する。コンポーネントの script で1つ作り、
  * `LeaveConfirmDialog` に渡す。
  *
@@ -45,7 +55,7 @@ export class LeaveGuard {
 		holdReload(() => !this.#allowed && (this.#isDirty() || this.#isBusy()));
 		beforeNavigate((navigation) => {
 			if (isShallowGoto(navigation)) return;
-			if (this.#allowed) return;
+			if (this.#allowed || ignoringInput) return;
 			if (this.#isBusy() && !ignoringBusy) {
 				navigation.cancel();
 				return;
