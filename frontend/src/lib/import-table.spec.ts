@@ -36,9 +36,25 @@ describe('tableSample', () => {
 		expect(sample.split('\n')[0].endsWith(',systolic')).toBe(true);
 	});
 
-	it('切らない行があっても、サーバーが受け取る長さを超えない', () => {
-		const lines = Array.from({ length: 12 }, () => 'x'.repeat(1000));
-		expect(tableSample(lines.join('\n')).length).toBeLessThanOrEqual(8000);
+	it.each(['24/01/05', '1月5日', 'R6.1.5', '5-Jan-24', 'Jan 5, 2024', '1704412800000'])(
+		'日付が %s の行も記録の行とみなし、長いメモを送らない',
+		(date) => {
+			expect(tableSample(`date,sys,memo\n${date},120,${'x'.repeat(1000)}`)).toHaveLength(
+				'date,sys,memo\n'.length + 400
+			);
+		}
+	);
+
+	it('サーバーが受け取る長さを超えるなら、見出しの行を残して後ろの行を減らす', () => {
+		const header = `${'x'.repeat(5000)},systolic`;
+		const records = Array.from({ length: 11 }, () => `2026-02-01,${'y'.repeat(1000)}`);
+		const lines = tableSample([header, ...records].join('\n')).split('\n');
+		expect(lines[0]).toBe(header);
+		expect(lines).toHaveLength(8);
+	});
+
+	it('見出しの行だけで長すぎても、サーバーが受け取る長さを超えない', () => {
+		expect(tableSample('x'.repeat(9000))).toHaveLength(8000);
 	});
 
 	it('引用符の中の改行は行の区切りにせず、行数の数え方を読み込みとそろえる', () => {

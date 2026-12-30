@@ -247,6 +247,10 @@ test('無いページを開いたら、見つからないことを伝え、ホ�
 	await page.goto('/no-such-page');
 	const errorPage = new ErrorPage(page);
 	await expect(errorPage.notFoundHeading).toBeVisible();
+	// 画面の高さに収まり、余分なスクロールが出ない。
+	expect(
+		await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+	).toBeLessThanOrEqual(0);
 
 	const home = await errorPage.goHome();
 	await expect(home.heading).toBeVisible();

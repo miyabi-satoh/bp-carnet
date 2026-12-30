@@ -52,6 +52,7 @@
 	let showHeader = $derived(
 		!appUpdate.required &&
 			!page.data.loadFailure &&
+			!page.error &&
 			!isPublicRoute(page.route.id) &&
 			!OWN_HEADER_ROUTES.includes(page.route.id ?? '')
 	);

@@ -15,6 +15,7 @@
 		importRowNote,
 		importRowStatus,
 		decodeCsvText,
+		memoDateRange,
 		parseCsvImport,
 		importFileHandoff,
 		type ImportRow,
@@ -181,7 +182,7 @@
 	 * 書いたメモが無く、そのまま置き換えると消えるため。ファイルにメモのある行は、ファイルのメモのままにする。
 	 * 既存の記録を取得できなければ引き継がない (メモが消える記録は、確認の段階の削除の警告で気づける)。 */
 	async function showRowsWithMemos(loaded: (ImportRow | MemoRow)[], isLatest: () => boolean) {
-		const range = importDateRange(loaded);
+		const range = memoDateRange(loaded);
 		if (range !== null) {
 			const existing = await fetchExistingEntries(range);
 			if (!isLatest()) return;

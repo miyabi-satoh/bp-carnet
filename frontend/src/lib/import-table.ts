@@ -23,11 +23,12 @@ type DateOrder = components['schemas']['DateOrder'];
 export const SAMPLE_LINES = 12;
 /** 送る記録の行の長さの上限。長いメモの列があっても、列を決めるのに要るのは先頭だけ。 */
 const SAMPLE_LINE_MAX_CHARS = 400;
-/** 送る見本の長さの上限。サーバーの `TABLE_SAMPLE_MAX_CHARS` (`src/ocr_files.rs`) と同じ。 */
+/** 送る見本の長さの上限。超える分は後ろの行を送らない。サーバーの `TABLE_SAMPLE_MAX_CHARS` (`src/ocr_files.rs`) と同じ。 */
 const SAMPLE_MAX_CHARS = 8000;
-/** 日付らしい値。見本の行のうち、記録の行を見出しの行と見分けるのに使う。 */
+/** 日付らしい値。見本の行のうち、記録の行を見出しの行と見分けるのに使う。記録の行を見出しとみなすと長いメモまで
+ * 送ることになるので、読み込めない書き方の日付 (`24/01/05`・`1月5日` など) も広く当てる。 */
 const DATE_LIKE =
-	/\d{4}\s*[-/.年]\s*\d{1,2}|\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|(?<!\d)(?:19|20)\d{6}(?!\d)/;
+	/\d\s*[-/.年月]\s*\d|\d[\s-]+[A-Za-z]{3,9}\.?,?[\s-]+\d{2}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2}|(?<!\d)(?:(?:19|20)\d{6}|\d{10}|\d{13})(?!\d)/;
 
 /** 読み込む表の形のファイルの大きさの上限。全体をメモリに載せて行に分けるので、大きすぎるファイルは読む前に断る。
  * 一度に取り込めるのは 10,000 件までで (`src/api/records.rs` の `MAX_IMPORT_RECORDS`)、長いメモが付いていても
@@ -61,10 +62,11 @@ function firstLines(text: string, count: number): string[] {
 /** 列を決めてもらうために Gemini へ送る、ファイルの先頭の数行。短くするのは記録の行だけにする。見出しの行を切ると、
  * 列の多い表 (Samsung Health など) で、後ろにある血圧の列の名前が届かないため。 */
 export function tableSample(text: string): string {
-	const lines = firstLines(text, SAMPLE_LINES);
-	const shorten = (line: string) => line.slice(0, SAMPLE_LINE_MAX_CHARS);
-	const sample = lines.map((line) => (DATE_LIKE.test(line) ? shorten(line) : line)).join('\n');
-	return sample.length <= SAMPLE_MAX_CHARS ? sample : lines.map(shorten).join('\n');
+	const lines = firstLines(text, SAMPLE_LINES).map((line) =>
+		DATE_LIKE.test(line) ? line.slice(0, SAMPLE_LINE_MAX_CHARS) : line
+	);
+	while (lines.length > 1 && lines.join('\n').length > SAMPLE_MAX_CHARS) lines.pop();
+	return lines.join('\n').slice(0, SAMPLE_MAX_CHARS);
 }
 
 const MONTH_NAMES = [

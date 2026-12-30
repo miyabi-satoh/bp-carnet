@@ -5,7 +5,7 @@
 	import { GENERIC_ERROR_MESSAGE, type ErrorCode } from '#lib/api/errors.js';
 	import { onTopupApplied } from '#lib/app-store-purchase.js';
 	import { userTimeZone } from '#lib/auth.js';
-	import { fetchExistingEntries, importDateRange } from '#lib/import.js';
+	import { fetchExistingEntries, importDateRange, memoDateRange } from '#lib/import.js';
 	import { ImportConfirmation } from '#lib/import-confirmation.svelte.js';
 	import {
 		atPreviewStep,
@@ -283,7 +283,7 @@
 	 * 既存の記録を取得できなければ引き継がない (メモが消える記録は、確認の段階の削除の警告で気づける)。 */
 	async function carryOver(rows: MemoRow[]) {
 		const isLatestCarry = carryRequest.begin();
-		const range = importDateRange(rows);
+		const range = memoDateRange(rows);
 		if (range === null) {
 			if (carryingOverRows === rows) carryingOverRows = null;
 			return;

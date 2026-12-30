@@ -3,6 +3,7 @@ import * as m from '#lib/paraglide/messages.js';
 import {
 	DEFAULT_PERIOD_THRESHOLDS as defaults,
 	dayPeriodAt,
+	autoTimeZone,
 	autoTimezoneLabel,
 	browserTimeZone,
 	periodThresholdErrors,
@@ -127,13 +128,28 @@ describe('browserTimeZone', () => {
 	});
 
 	// 端末のタイムゾーンが分からないブラウザの答え。日時の計算に渡すと例外になる。
-	it('日時の計算に使えない値 (Etc/Unknown) なら、東京にする', () => {
+	it('日時の計算に使えない値 (Etc/Unknown) なら undefined', () => {
 		browserAnswers('Etc/Unknown');
-		expect(browserTimeZone()).toBe('Asia/Tokyo');
+		expect(browserTimeZone()).toBeUndefined();
 	});
 
 	it('答えが空なら undefined', () => {
 		browserAnswers('');
 		expect(browserTimeZone()).toBeUndefined();
+	});
+
+	it('自動設定では、ブラウザのタイムゾーンを使う', () => {
+		browserAnswers('America/New_York');
+		expect(autoTimeZone('Asia/Tokyo')).toBe('America/New_York');
+	});
+
+	it('自動設定で、ブラウザから分からなければ保存された値のままにする', () => {
+		browserAnswers('Etc/Unknown');
+		expect(autoTimeZone('America/New_York')).toBe('America/New_York');
+	});
+
+	it('自動設定で、保存された値も日時の計算に使えなければ東京にする', () => {
+		browserAnswers('Etc/Unknown');
+		expect(autoTimeZone('Etc/Unknown')).toBe('Asia/Tokyo');
 	});
 });
