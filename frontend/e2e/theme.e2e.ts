@@ -38,6 +38,12 @@ test('ダーク・ライトを選ぶと表示が切り替わり、読み込み�
 	await expect(html).toHaveClass(/\bdark\b/);
 	await expectChosenTheme(page, ja.theme_dark);
 
+	// 紙はいつもライトの配色にする。ダークのままだと、Chrome が紙の余白を黒く塗る。
+	await expect(html).toHaveCSS('color-scheme', 'dark');
+	await page.emulateMedia({ media: 'print' });
+	await expect(html).toHaveCSS('color-scheme', 'light');
+	await page.emulateMedia({ media: null });
+
 	await chooseTheme(page, ja.theme_light);
 	await expect(html).not.toHaveClass(/\bdark\b/);
 	await expect.poll(() => bodyBackground(page)).toBe(lightBackground);
