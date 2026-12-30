@@ -48,6 +48,26 @@ describe('メールアドレスの変更の申し込み', () => {
 		await expect.element(newEmailInput).toHaveFocus();
 	});
 
+	it('今と同じアドレス (大文字・小文字の違いだけも) は送らず、欄の下で伝える', async () => {
+		const screen = await render(TooltipHost, { component: ChangeEmailPage });
+		const newEmailInput = screen.getByLabelText(requiredLabel(m.settings_change_email_new_label()));
+		const error = screen.getByText(m.settings_change_email_same_error());
+
+		await newEmailInput.fill('Kyoko@example.com');
+		await screen.getByLabelText(requiredLabel(m.common_current_password_label())).fill('password');
+		await expect.element(error).not.toBeInTheDocument();
+		await screen.getByRole('button', { name: m.settings_change_email_submit_button() }).click();
+
+		await expect.element(error).toBeVisible();
+		expect(requestEmailChange).not.toHaveBeenCalled();
+
+		// 直すとエラーが消え、送れる。
+		await newEmailInput.fill('new@example.com');
+		await expect.element(error).not.toBeInTheDocument();
+		await screen.getByRole('button', { name: m.settings_change_email_submit_button() }).click();
+		await expect.poll(() => requestEmailChange).toHaveBeenCalledWith('new@example.com', 'password');
+	});
+
 	it('パスワードを持たないアカウントには、パスワードの欄を出さない', async () => {
 		page.data = {
 			user: { username: 'google@example.com', passwordUsable: false }

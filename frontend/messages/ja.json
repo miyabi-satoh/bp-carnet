@@ -442,6 +442,7 @@
 	"settings_change_email_button": "メールアドレスを変更",
 	"settings_change_email_current_label": "今のメールアドレス",
 	"settings_change_email_new_label": "新しいメールアドレス",
+	"settings_change_email_same_error": "今のメールアドレスと同じです",
 	"settings_change_email_submit_button": "確認メールを送信",
 	"settings_change_email_error_title": "確認メールを送信できませんでした",
 	"settings_change_email_sent_title": "確認メールを送信しました",
