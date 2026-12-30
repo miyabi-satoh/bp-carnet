@@ -42,6 +42,25 @@ just hooks-install   # フックをセットアップ (clone したときに1回
 - rebase や、衝突なしのマージでは整形しない。崩れは push の前と CI の検査が止めるので、`just fmt` で整形してコミットする。
 - [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) は、バージョンを上げると整形の結果が変わることがあるので、`package.json` でバージョンを固定する。上げるとき (Dependabot が、ほかの依存と分けた PR を作成する) は、そのブランチで `pnpm install` と `just fmt` を実行し、変わったファイルも同じ PR に入れる。
 
+### GitHub Actions の部品
+
+ワークフローが `uses:` で使う部品 (アクション) は、部品が中で使う部品も含めて、`.github/workflows/actions.lock` に記録したコミットのものだけが動く ([ワークフローの lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles))。
+作者のアカウントが乗っ取られてタグが差し替えられても、別のコードを動かさないため。部品が実行中にダウンロードするもの (flyctl の本体など) は固定されない。
+
+`uses:` を追加・変更・削除するときと、ワークフローのファイルを追加・削除するときは、lockfile を作り直して一緒にコミットする。忘れると、PR の CI の確認 (`gh actions-lock --verify`) が失敗する。
+
+```sh
+gh extension install github/gh-actions-lock --pin v<バージョン>   # 初回だけ。バージョンは ci.yml の github/gh-actions-lock と揃える
+gh actions-lock                                                  # uses: と actions.lock を書き換える。actions.lock は手で直さない
+```
+
+- ci.yml の `github/gh-actions-lock` が上がったら、手元も `gh extension remove actions-lock` で外して、同じバージョンを入れ直す。
+- 公開から1日たっていないバージョンに固定されたら (`was released 12h ago` のように出る)、`uses:` を1つ前のバージョンに書き換えて、もう一度実行する。
+- バージョンのタグで指した部品は、Dependabot の月1回の PR が `uses:` と `actions.lock` を一緒に上げる。
+- `superfly/flyctl-actions` は、`@v1` でなく `@1.6` のように詳しいバージョンで指す。詳しいバージョンのタグに `v` が付かないので、`@v1` と書いても `gh actions-lock` が書き換えず、上流が新しくなっても固定したコミットのままになるため。
+- `dtolnay/rust-toolchain` は、`@stable` でなく `@master` と `toolchain: stable` で指す。`stable` のブランチは Rust のリリースのたびに作り直され、固定したコミットが履歴から外れると、ワークフローが動かなくなるため。
+- ブランチで指した `dtolnay/rust-toolchain@master` だけは、Dependabot が上げない。上げるときは `gh actions-lock --relock` を実行し、`actions.lock` の差分がこの部品だけであることを確認する。ほかの部品のコミットも変わっていたら、タグが差し替えられているので、コミットせずに理由を調べる。入る Rust は、上げなくても最新の stable になる。
+
 ## 開発
 
 ```sh

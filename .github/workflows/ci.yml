@@ -28,11 +28,11 @@ jobs:
     outputs:
       run: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' || steps.filter.outputs.read_md == 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       # just ci が読む .md は frontend の中のもの (mdsvex で画面にする規約類・使い方と、oxfmt の整形の検査) だけなので、
       # それ以外の .md だけが変わったなら just ci の結果は変わらない。
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@v4.0.3
         id: filter
         if: github.event_name == 'pull_request'
         with:
@@ -43,6 +43,14 @@ jobs:
               - '!**/*.md'
             read_md:
               - 'frontend/**'
+            workflows:
+              - '.github/workflows/**'
+
+      # 部品 (アクション) を追加・変更した後に、gh actions-lock を実行し忘れていないかを見る (DEVELOPMENT.md「GitHub Actions の部品」)。
+      # ワークフローを変えない PR では見ない。GitHub の API に問い合わせるので、部品の側の変化や API の不調で、関係のない PR まで止まるため。
+      # pull_request 以外では filter が走らず、出力が空になるので確認する。
+      - uses: github/gh-actions-lock@verify/v0.5.1
+        if: steps.filter.outputs.workflows != 'false'
 
   # `just ci` の2つの組を並べる。debug と release のビルドは互いに使い回せないので、1台で続けて流すと待つだけになる。
   # 重なるのは、準備と frontend のビルド (どちらの Rust のビルドにも要る) だけ。
@@ -61,27 +69,28 @@ jobs:
           - recipe: ci-e2e
             browsers: chromium firefox
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: stable
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2.9.3
         with:
           # キャッシュは main で作る (ci-cache.yml)。PR で作ったものはほかの PR から読めず、置き場の上限を使って
           # main のものを追い出すだけなので、ここでは読むだけにする。
           shared-key: ${{ matrix.recipe }}
           save-if: false
 
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@v4.0.0
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@v6.1.1
         with:
           package_json_file: frontend/package.json
 
       # pnpm のキャッシュは使わない。なくても数秒で入り、復元と保存に同じくらいかかるうえ、PR ごとに置き場の上限を使う。
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
 
@@ -98,7 +107,7 @@ jobs:
 
       # 落ちたテストの記録。流し直して通ったテストの、落ちた回の分も残る
       # (vitest の browser mode の画面は .vitest/attachments/、Playwright の trace と画面は test-results/)
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: test-failures-${{ matrix.recipe }}

@@ -16,7 +16,7 @@ jobs:
       name: production
       deployment: false
     steps:
-      - uses: superfly/flyctl-actions/setup-flyctl@v1
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
 
       - name: List the machines
         env:
