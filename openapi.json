@@ -1766,10 +1766,19 @@
           {
             "name": "next",
             "in": "query",
-            "description": "ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く\n([`safe_next`])。",
+            "description": "[`LoginStartParams`] の `next` と同じ。",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "disableAutoLogin",
+            "in": "query",
+            "description": "LINE の自動ログインを使わないか。自動ログインはプライベートブラウズなどで失敗し、使ったままだと\nやり直しても失敗を繰り返すので、失敗した後のやり直しで付ける (docs/authentication.md)。",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2550,7 +2559,7 @@
             }
           },
           "422": {
-            "description": "PDF でない (`ocr_unsupported_file`)、または記録が多すぎて読み取りが途中で切れた (`ocr_document_too_long`)",
+            "description": "PDF でない (`ocr_unsupported_file`)、または記録が多すぎて読み取りが途中で切れた・時間内に終わらなかった (`ocr_document_too_long`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5114,6 +5123,7 @@
           "enabled",
           "quotas",
           "quotaLow",
+          "purchased",
           "topupAvailable",
           "appStoreTopupAvailable",
           "consented"
@@ -5130,6 +5140,10 @@
           "enabled": {
             "type": "boolean",
             "description": "`false` の場合、フロントエンドは OCR 機能自体を隠す。"
+          },
+          "purchased": {
+            "type": "boolean",
+            "description": "読み取りを購入したことがあるか。残りのない購入の枠は `quotas` に並べないので、購入した分も\n使い切ったと伝えるのに使う。"
           },
           "quotaLow": {
             "type": "boolean",

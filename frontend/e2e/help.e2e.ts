@@ -17,6 +17,7 @@ import { addDays, hourIn, startOfWeek, todayIn } from './date-helpers';
 import { test, userTest, expect, NO_LOGIN } from './fixtures';
 import { exportCsv } from './export-helpers';
 import { clearLogin, countPrints, errorResponse, ja, waitForApiResponse } from './helpers';
+import { ErrorPage } from './pages/error-page';
 import { HelpIndexPage } from './pages/help-index-page';
 import { HelpTopicPage } from './pages/help-topic-page';
 import { HomePage } from './pages/home-page';
@@ -153,7 +154,7 @@ test.describe('ログインなし', () => {
 	test('無い項目は開けない', async ({ page }) => {
 		const topic = new HelpTopicPage(page);
 		await topic.open('no-such-topic');
-		await expect(topic.heading('404')).toBeVisible();
+		await expect(new ErrorPage(page).notFoundHeading).toBeVisible();
 	});
 });
 

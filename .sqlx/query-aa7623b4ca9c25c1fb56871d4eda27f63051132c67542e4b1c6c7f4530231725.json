@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM ocr_quota_grants WHERE user_id = ? AND revoked_milli_yen IS NULL\n           ) AS \"purchased!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "purchased!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "aa7623b4ca9c25c1fb56871d4eda27f63051132c67542e4b1c6c7f4530231725"
+}
