@@ -189,33 +189,97 @@ export function memoRowNote(row: MemoRow): string | undefined {
 	return undefined;
 }
 
-/** 手書きメモの "MM-DD" を、今日 (個人設定のタイムゾーンでの日付) を基準に年を補完した "YYYY-MM-DD" に変換する。
- * 手書きメモには年が書かれないことが多いため今年と仮定するが、それだと未来日になって
- * しまう場合 (例: 昨年12月分のメモを年明けに読み込んだ) は 1 年前だったとみなす。
- * 古い手帳なら、一覧の「年」の欄で直してもらう (`shiftMemoRowsYear`)。
- * "MM-DD" として解釈できない場合、または今年・去年のどちらとしても実在しない日付
- * (OCR誤読による "02-31" 等) の場合は空にする。行は「要確認」になり、日付を入れてもらう
- * (今日にすると、読めなかったことに気づかないまま今日の記録として取り込まれるため)。 */
-export function inferMeasuredOnYear(measuredOn: string | null | undefined, today: Date): string {
+/** 年の書かれていない月日。 */
+type MonthDay = { month: number; day: number };
+
+/** "MM-DD" を月日にする。形が違う・うるう年にも無い月日 (OCR 誤読による "02-31" 等) は `null`。 */
+function parseMonthDay(measuredOn: string | null | undefined): MonthDay | null {
 	const match = /^(\d{2})-(\d{2})$/.exec(measuredOn ?? '');
-	if (!match) return '';
+	if (!match) return null;
+	const [month, day] = [Number(match[1]), Number(match[2])];
+	const leapYear = 2024;
+	return isValidDateTime(leapYear, month, day) ? { month, day } : null;
+}
 
-	const month = Number(match[1]);
-	const day = Number(match[2]);
-	const dateIn = (year: number) =>
-		isValidDateTime(year, month, day) ? new Date(year, month - 1, day) : null;
-	const thisYear = dateIn(today.getFullYear());
+/** 隣の行と月がこれ以上離れていたら、間に年の変わり目がある (12月と1月は11離れる)。 */
+const YEAR_TURN_MONTHS = 6;
 
-	if (thisYear && thisYear.getTime() <= today.getTime()) return formatDateOnly(thisYear);
+/** 1ページの行の、最初の行の年からの差。手帳の行は続いた日付なので、年が変わるのは12月と1月の間を
+ * 折り返す所だけとみなす。古い順のページは折り返すと次の年、新しい順のページは前の年になる。
+ * 逆向きに離れる所は、折り返しを取り消すときだけ数える (月を1行だけ読み違えても、後ろの行の年は変わらない)。 */
+function yearOffsets(dates: readonly (MonthDay | null)[]): number[] {
+	const read = dates.filter((date) => date !== null);
+	const steps = read.slice(1).map((date, i) => ({
+		months: date.month - read[i].month,
+		days: date.day - read[i].day
+	}));
+	const turns = steps.filter(({ months }) => Math.abs(months) >= YEAR_TURN_MONTHS);
+	const direction = steps
+		.filter((step) => !turns.includes(step))
+		.reduce((sum, { months, days }) => sum + Math.sign(months || days), 0);
+	// 並びの分かる行が無ければ (1月と12月の2行だけなど)、離れ方で決める。
+	const newestFirst = direction < 0 || (direction === 0 && (turns[0]?.months ?? 0) > 0);
 
-	// 今年だと未来日になる (または今年としては実在しない) 場合、去年だったとみなす。
-	const lastYear = dateIn(today.getFullYear() - 1);
-	if (lastYear) return formatDateOnly(lastYear);
+	let offset = 0;
+	let previous: MonthDay | null = null;
+	return dates.map((date) => {
+		if (!date) return offset;
+		const months = previous ? date.month - previous.month : 0;
+		previous = date;
+		if (Math.abs(months) >= YEAR_TURN_MONTHS) {
+			const moved = offset - Math.sign(months);
+			if (newestFirst ? moved <= 0 : moved >= 0) offset = moved;
+		}
+		return offset;
+	});
+}
 
-	// 去年としても実在しない場合、今年の値がまだ使えるならそれを使う (例: うるう年の
-	// "02-29" を去年の同日として読んだが去年はうるう年でなかった場合)。それも無理なら
-	// (今年・去年のどちらとしても実在しない、真に不正な "MM-DD") 空にする。
-	return thisYear ? formatDateOnly(thisYear) : '';
+/** 手書きメモの1ページ分の "MM-DD" に、今日 (個人設定のタイムゾーンでの日付) を基準に年を補い、
+ * "YYYY-MM-DD" にする。手書きメモには年が書かれないことが多いため今年と仮定するが、それだと未来日に
+ * なる場合 (昨年12月分のメモを年明けに読み込んだなど) は去年とみなす。もっと古い手帳は、一覧の「年」の欄で
+ * 直してもらう (`shiftMemoRowsYear`)。
+ *
+ * 年は行ごとでなく、ページでまとめて決める。行ごとに決めると、去年の7月のページを7月15日に読んだときに
+ * 前半だけが今年になり、今年の記録を去年の値で置き換えてしまうため。合わない日付 (未来日・その年に無い
+ * うるう日) が1日だけなら、その行の読み違いとみなしてページの年は変えない。
+ *
+ * "MM-DD" として読めない行・決めた年に無い日付の行は空にする。行は「要確認」になり、日付を入れてもらう
+ * (今日にすると、読めなかったことに気づかないまま今日の記録として取り込まれるため)。 */
+export function inferMeasuredOnDates(
+	measuredOn: readonly (string | null | undefined)[],
+	today: Date
+): string[] {
+	const dates = measuredOn.map(parseMonthDay);
+	const offsets = yearOffsets(dates);
+	/** 最初の行の年を `firstYear` としたときの、各行の日付。 */
+	const datesFrom = (firstYear: number) =>
+		dates.map((date, i) => {
+			const year = firstYear + offsets[i];
+			return date && isValidDateTime(year, date.month, date.day)
+				? new Date(year, date.month - 1, date.day)
+				: null;
+		});
+	const candidates = [];
+	// 新しいほうから、最も新しい行が去年になる年まで。
+	const thisYear = today.getFullYear();
+	for (let year = thisYear; year >= thisYear - 1 - Math.max(0, ...offsets); year--) {
+		const page = datesFrom(year);
+		const fits = new Set<string>();
+		const misfits = new Set<string>();
+		page.forEach((date, i) => {
+			if (!dates[i]) return;
+			(date && date <= today ? fits : misfits).add(`${offsets[i]}/${measuredOn[i]}`);
+		});
+		candidates.push({ page, fits: fits.size, misfits: misfits.size });
+	}
+	const chosen =
+		candidates.find(({ fits, misfits }) => misfits === 0 || (misfits === 1 && fits >= 2)) ??
+		candidates.reduce((best, next) => (next.misfits < best.misfits ? next : best));
+	// 来年になるのは、月の読み違いを折り返しとみなした行だけなので、日付が読めなかったことにする
+	// (残すと「年」の欄が来年になる)。
+	return chosen.page.map((date) =>
+		date && date.getFullYear() <= thisYear ? formatDateOnly(date) : ''
+	);
 }
 
 /** 日付をアプリが決めたままの行 (本人がシートで日付を直していない行)。 */
@@ -267,11 +331,15 @@ export function memoRowsFromReadings(
 	periods: PeriodThresholds,
 	today: Date
 ): MemoRow[] {
-	const rows = readings.map((r): MemoRow => {
+	const inferredDates = inferMeasuredOnDates(
+		readings.map((r) => r.measuredOn),
+		today
+	);
+	const rows = readings.map((r, i): MemoRow => {
 		// PDF の読み取り (`#lib/ocr-files.js`) は、年が書かれていれば年まで返す。年はアプリが決めたものでないので、
 		// 「年」の欄では動かさない。
 		const fullDate = /^\d{4}-\d{2}-\d{2}$/.test(r.measuredOn ?? '') ? (r.measuredOn ?? '') : '';
-		const measuredOnDate = fullDate || inferMeasuredOnYear(r.measuredOn, today);
+		const measuredOnDate = fullDate || inferredDates[i];
 		return {
 			keep: true,
 			measuredOnDate,
