@@ -1,6 +1,7 @@
 <script lang="ts">
 	// ADR: 角丸は shadcn-svelte 既定の rounded-lg から rounded-sm に改変。既定の lg は 10px 前後を想定しているが、layout.css の角丸トークンはデザインの実寸 (lg=20px) のため、10px の sm にする。
 	// FIX: 中の {@const} を {const … = $derived(…)} に改変。{@const} は svelte 5.62 から非推奨の警告が出て、just check (svelte-check --fail-on-warnings) が止まる。
+	// FIX: 値が null の系列を除き、出す系列が無ければ吹き出しごと出さないように改変。元は undefined だけを除くので、線を途切れさせるための null (bp-chart.ts の ChartPoint) が残り、`item.value.toLocaleString()` で落ちる。
 	import { getChartContext, Tooltip as TooltipPrimitive } from "layerchart";
 	import { cn, type WithElementRef, type WithoutChildren } from "#lib/utils.js";
 	import { getPayloadConfigFromPayload, useChart, type TooltipPayload } from "./chart-utils.js";
@@ -52,10 +53,10 @@
 	const chart = useChart();
 	const chartCtx = getChartContext();
 
-	// Filter to series with defined values (important for item-based charts like Pie/Arc
+	// Filter to series with values (important for item-based charts like Pie/Arc
 	// where only the hovered item has a value)
 	const visibleSeries = $derived(
-		chartCtx.tooltip.series.filter((s: TooltipPayload) => s.value !== undefined)
+		chartCtx.tooltip.series.filter((s: TooltipPayload) => s.value != null)
 	);
 
 	const formattedLabel = $derived.by(() => {
@@ -105,75 +106,77 @@
 {/snippet}
 
 <TooltipPrimitive.Root variant="none">
-	<div
-		bind:this={ref}
-		class={cn(
-			"grid min-w-[9rem] items-start gap-1.5 rounded-sm border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
-			className
-		)}
-		{...restProps}
-	>
-		{#if !nestLabel}
-			{@render TooltipLabel()}
-		{/if}
-		<div class="grid gap-1.5">
-			{#each visibleSeries as item, i (item.key + i)}
-				{const key = $derived(`${nameKey || item.key || item.label || "value"}`)}
-				{const itemConfig = $derived(
-					getPayloadConfigFromPayload(chart.config, item, key, chartCtx.tooltip.data)
-				)}
-				{const indicatorColor = $derived(color || item.config?.color || item.color)}
-				<div
-					class={cn(
-						"flex w-full flex-wrap items-stretch gap-2 [&>svg]:size-2.5 [&>svg]:text-muted-foreground",
-						indicator === "dot" && "items-center"
+	{#if visibleSeries.length > 0}
+		<div
+			bind:this={ref}
+			class={cn(
+				"grid min-w-[9rem] items-start gap-1.5 rounded-sm border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
+				className
+			)}
+			{...restProps}
+		>
+			{#if !nestLabel}
+				{@render TooltipLabel()}
+			{/if}
+			<div class="grid gap-1.5">
+				{#each visibleSeries as item, i (item.key + i)}
+					{const key = $derived(`${nameKey || item.key || item.label || "value"}`)}
+					{const itemConfig = $derived(
+						getPayloadConfigFromPayload(chart.config, item, key, chartCtx.tooltip.data)
 					)}
-				>
-					{#if formatter && item.value !== undefined && item.label}
-						{@render formatter({
-							value: item.value,
-							name: item.label,
-							item,
-							index: i,
-							payload: visibleSeries,
-						})}
-					{:else}
-						{#if itemConfig?.icon}
-							<itemConfig.icon />
-						{:else if !hideIndicator}
-							<div
-								style="--color-bg: {indicatorColor}; --color-border: {indicatorColor};"
-								class={cn("shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)", {
-									"size-2.5": indicator === "dot",
-									"h-full w-1": indicator === "line",
-									"w-0 border-[1.5px] border-dashed bg-transparent": indicator === "dashed",
-									"my-0.5": nestLabel && indicator === "dashed",
-								})}
-							></div>
-						{/if}
-						<div
-							class={cn(
-								"flex flex-1 shrink-0 justify-between leading-none",
-								nestLabel ? "items-end" : "items-center"
-							)}
-						>
-							<div class="grid gap-1.5">
-								{#if nestLabel}
-									{@render TooltipLabel()}
-								{/if}
-								<span class="text-muted-foreground">
-									{itemConfig?.label || item.label}
-								</span>
-							</div>
-							{#if item.value !== undefined}
-								<span class="font-mono font-medium text-foreground tabular-nums">
-									{item.value.toLocaleString()}
-								</span>
+					{const indicatorColor = $derived(color || item.config?.color || item.color)}
+					<div
+						class={cn(
+							"flex w-full flex-wrap items-stretch gap-2 [&>svg]:size-2.5 [&>svg]:text-muted-foreground",
+							indicator === "dot" && "items-center"
+						)}
+					>
+						{#if formatter && item.value != null && item.label}
+							{@render formatter({
+								value: item.value,
+								name: item.label,
+								item,
+								index: i,
+								payload: visibleSeries,
+							})}
+						{:else}
+							{#if itemConfig?.icon}
+								<itemConfig.icon />
+							{:else if !hideIndicator}
+								<div
+									style="--color-bg: {indicatorColor}; --color-border: {indicatorColor};"
+									class={cn("shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)", {
+										"size-2.5": indicator === "dot",
+										"h-full w-1": indicator === "line",
+										"w-0 border-[1.5px] border-dashed bg-transparent": indicator === "dashed",
+										"my-0.5": nestLabel && indicator === "dashed",
+									})}
+								></div>
 							{/if}
-						</div>
-					{/if}
-				</div>
-			{/each}
+							<div
+								class={cn(
+									"flex flex-1 shrink-0 justify-between leading-none",
+									nestLabel ? "items-end" : "items-center"
+								)}
+							>
+								<div class="grid gap-1.5">
+									{#if nestLabel}
+										{@render TooltipLabel()}
+									{/if}
+									<span class="text-muted-foreground">
+										{itemConfig?.label || item.label}
+									</span>
+								</div>
+								{#if item.value != null}
+									<span class="font-mono font-medium text-foreground tabular-nums">
+										{item.value.toLocaleString()}
+									</span>
+								{/if}
+							</div>
+						{/if}
+					</div>
+				{/each}
+			</div>
 		</div>
-	</div>
+	{/if}
 </TooltipPrimitive.Root>
