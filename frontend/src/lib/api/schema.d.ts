@@ -1702,6 +1702,11 @@ export interface components {
             consented: boolean;
             /** @description `false` の場合、フロントエンドは OCR 機能自体を隠す。 */
             enabled: boolean;
+            /**
+             * @description 読み取りを購入したことがあるか。残りのない購入の枠は `quotas` に並べないので、購入した分も
+             *     使い切ったと伝えるのに使う。
+             */
+            purchased: boolean;
             /** @description 全部の枠を足した残りが、買い足し1回分の20%以下か (使い切りを含む。無制限なら `false`)。 */
             quotaLow: boolean;
             /**
@@ -3570,11 +3575,13 @@ export interface operations {
     line_login: {
         parameters: {
             query?: {
-                /**
-                 * @description ログインの後に開く、サイトの中のパス (クエリを含んでよい)。開いてよくないものは無視してホームを開く
-                 *     ([`safe_next`])。
-                 */
+                /** @description [`LoginStartParams`] の `next` と同じ。 */
                 next?: string;
+                /**
+                 * @description LINE の自動ログインを使わないか。自動ログインはプライベートブラウズなどで失敗し、使ったままだと
+                 *     やり直しても失敗を繰り返すので、失敗した後のやり直しで付ける (docs/authentication.md)。
+                 */
+                disableAutoLogin?: boolean;
             };
             header?: never;
             path?: never;
@@ -4341,7 +4348,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description PDF でない (`ocr_unsupported_file`)、または記録が多すぎて読み取りが途中で切れた (`ocr_document_too_long`) */
+            /** @description PDF でない (`ocr_unsupported_file`)、または記録が多すぎて読み取りが途中で切れた・時間内に終わらなかった (`ocr_document_too_long`) */
             422: {
                 headers: {
                     [name: string]: unknown;

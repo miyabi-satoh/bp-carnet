@@ -35,8 +35,17 @@ export function nextFrom(url: {
 	return safeNext(url.searchParams.get(NEXT_PARAM));
 }
 
-/** 外部のログインを始める API の URL。`next` があれば渡し、ログインの後にサーバーがそこへ戻す。 */
-export function externalLoginUrl(provider: string, next: string | null): string {
+/** 外部のログインを始める API の URL。`next` があれば渡し、ログインの後にサーバーがそこへ戻す。
+ * `disableAutoLogin` は LINE だけで使う (LINE の自動ログインに失敗した後のやり直し、docs/authentication.md)。 */
+export function externalLoginUrl(
+	provider: string,
+	next: string | null,
+	{ disableAutoLogin = false }: { disableAutoLogin?: boolean } = {}
+): string {
+	const params = new URLSearchParams({
+		...(next !== null && { [NEXT_PARAM]: next }),
+		...(disableAutoLogin && { disableAutoLogin: 'true' })
+	});
 	const start = `/api/v1/auth/${provider}/login`;
-	return next === null ? start : `${start}?${new URLSearchParams({ [NEXT_PARAM]: next })}`;
+	return params.size === 0 ? start : `${start}?${params}`;
 }

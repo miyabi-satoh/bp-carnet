@@ -11,17 +11,20 @@
 	let {
 		provider,
 		label,
+		disableAutoLogin = false,
 		onclick,
 		disabled = false
 	}: {
 		provider: LinkedProvider;
 		label: string;
+		/** LINE の自動ログインを使わない (失敗した後のやり直し。リンクのときだけ)。 */
+		disableAutoLogin?: boolean;
 		onclick?: () => void;
 		disabled?: boolean;
 	} = $props();
 
 	/** ログインの後に開く画面 (ログイン画面の `next`) を渡し、ログインの後にサーバーがそこへ戻す。 */
-	const href = $derived(externalLoginUrl(provider, nextFrom(page.url)));
+	const href = $derived(externalLoginUrl(provider, nextFrom(page.url), { disableAutoLogin }));
 
 	const classes = $derived([
 		'relative isolate flex h-11 w-full items-center overflow-hidden rounded-md border font-sign-in text-sm font-medium before:pointer-events-none before:absolute before:inset-0 before:bg-black/0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',

@@ -14,6 +14,7 @@ use crate::error::{AppError, AppMultipart, ErrorResponse};
 use crate::ocr::{OcrError, OcrResult, OcrUsage};
 use crate::ocr_consent;
 use crate::ocr_usage;
+use crate::payments::ocr_quota;
 use crate::state::AppState;
 
 /// アップロード画像の上限。クライアント側で ~1600px にリサイズする前提だが、
@@ -45,6 +46,9 @@ pub struct OcrStatusResponse {
     quotas: Option<Vec<OcrQuotaResponse>>,
     /// 全部の枠を足した残りが、買い足し1回分の20%以下か (使い切りを含む。無制限なら `false`)。
     quota_low: bool,
+    /// 読み取りを購入したことがあるか。残りのない購入の枠は `quotas` に並べないので、購入した分も
+    /// 使い切ったと伝えるのに使う。
+    purchased: bool,
     /// 読み取りを買い足せるか。Stripe 決済が有効で、無料の枠に上限があるとき `true`。
     topup_available: bool,
     /// アプリで、アプリ内課金で読み取りを買い足せるか。App Store Server API の鍵の設定があり、
@@ -133,6 +137,7 @@ async fn ocr_status(
         app_store_topup_available: state.app_store.enabled() && quotas.is_some(),
         quotas: quotas.map(|quotas| quotas.iter().map(OcrQuotaResponse::from).collect()),
         quota_low,
+        purchased: ocr_quota::has_purchased(&state.pool, user.id).await?,
         consented: ocr_consent::is_consented(&state.pool, user.id).await?,
     }))
 }

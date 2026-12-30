@@ -21,10 +21,10 @@ const printWebView = vi.hoisted(() => vi.fn());
 vi.mock('@capgo/capacitor-printer', () => ({ Printer: { printWebView } }));
 
 const writeFile = vi.hoisted(() => vi.fn());
-const deleteFile = vi.hoisted(() => vi.fn());
+const rmdir = vi.hoisted(() => vi.fn());
 vi.mock('@capacitor/filesystem', () => ({
 	Directory: { Cache: 'CACHE' },
-	Filesystem: { writeFile, deleteFile }
+	Filesystem: { writeFile, rmdir }
 }));
 const share = vi.hoisted(() => vi.fn());
 vi.mock('@capacitor/share', () => ({ Share: { share } }));
@@ -35,7 +35,7 @@ beforeEach(() => {
 	native.value = false;
 	writeFile.mockReset().mockResolvedValue({ uri: 'file:///cache/a.csv' });
 	share.mockReset().mockResolvedValue(undefined);
-	deleteFile.mockReset().mockResolvedValue(undefined);
+	rmdir.mockReset().mockResolvedValue(undefined);
 	printWebView.mockReset();
 	getInfo.mockReset().mockResolvedValue({ version: '1.2', build: '7' });
 	keychain.clear();
@@ -97,26 +97,36 @@ describe('saveFile (アプリ)', () => {
 	it('中身をそのまま (BOM も) 書いて、共有シートに渡す', async () => {
 		const blob = new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), 'a,b\r\n']);
 		await (await import('./native-app')).saveFile('a.csv', blob);
-		const { data } = writeFile.mock.calls[0][0];
+		const { path, data } = writeFile.mock.calls[0][0];
+		expect(path).toBe('shared-files/a.csv');
 		expect(atob(data)).toBe('\xef\xbb\xbfa,b\r\n');
 		expect(share).toHaveBeenCalledWith({ files: ['file:///cache/a.csv'] });
-		expect(deleteFile).toHaveBeenCalledWith({ path: 'a.csv', directory: 'CACHE' });
+		expect(rmdir).toHaveBeenCalledWith({
+			path: 'shared-files',
+			directory: 'CACHE',
+			recursive: true
+		});
+		// 前の書き出しの残りと、共有を終えた分を消す。
+		expect(rmdir).toHaveBeenCalledTimes(2);
 	});
 
 	it('共有に失敗しても、書いたファイルを消す', async () => {
 		share.mockRejectedValue(new Error('boom'));
-		deleteFile.mockRejectedValue(new Error('gone'));
+		rmdir.mockRejectedValue(new Error('gone'));
 		await expect((await import('./native-app')).saveFile('a.csv', new Blob(['x']))).rejects.toThrow(
 			'boom'
 		);
-		expect(deleteFile).toHaveBeenCalled();
+		expect(rmdir).toHaveBeenCalledTimes(2);
 	});
 
-	it('共有シートを閉じただけなら成功', async () => {
+	it('共有シートを閉じただけなら成功で、選び直した送り先に渡せるようファイルを残す', async () => {
 		share.mockRejectedValue(new Error('Share canceled'));
 		await expect(
 			(await import('./native-app')).saveFile('a.csv', new Blob(['x']))
 		).resolves.toBeUndefined();
+		// 消すのは、書く前の1回 (前の書き出しの残り) だけ。
+		expect(rmdir).toHaveBeenCalledTimes(1);
+		expect(rmdir.mock.invocationCallOrder[0]).toBeLessThan(writeFile.mock.invocationCallOrder[0]);
 	});
 
 	it('それ以外の失敗は伝える', async () => {

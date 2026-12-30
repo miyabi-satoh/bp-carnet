@@ -37,6 +37,9 @@ export type OcrStatus = {
 	quotas: OcrQuota[] | null;
 	/** 全部の枠を足した残りが、買い足し1回分の20%以下か (使い切りを含む)。 */
 	quotaLow: boolean;
+	/** 読み取りを購入したことがあるか。使い切ったときの見出し・文を分けるのに使う。購入した人には、購入した分も
+	 * 使い切ったと伝える (購入が効いていないと思わせないため)。 */
+	purchased: boolean;
 	/** 読み取りを買い足せるか (無料の枠に上限があり、ウェブは Stripe、アプリはアプリ内課金が有効)。 */
 	topupAvailable: boolean;
 	/** 写真を Gemini API に送ることに同意しているか。取得できなければ `null` (分からない)。 */
@@ -48,17 +51,9 @@ export function quotasExhausted(quotas: OcrQuota[] | null): boolean {
 	return quotas !== null && quotas.every((quota) => quota.remainingPercent === 0);
 }
 
-/** 購入した枠があるか。使い切ったときの見出し・文を分けるのに使う。無料の枠は最後に使うので、ふつうの使い切りは
- * 無料の枠の使い切りだが、購入した人には購入した分も使い切ったと伝える (購入が効いていないと思わせないため)。 */
-export function hasPurchasedQuota(quotas: OcrQuota[] | null): boolean {
-	return quotas?.some((quota) => quota.kind === 'paid') ?? false;
-}
-
 /** 全部の枠を使い切ったときの文。 */
-export function budgetExhaustedMessage(quotas: OcrQuota[] | null): string {
-	return hasPurchasedQuota(quotas)
-		? m.ocr_budget_exhausted_purchased()
-		: m.error_ocr_budget_exhausted();
+export function budgetExhaustedMessage({ purchased }: Pick<OcrStatus, 'purchased'>): string {
+	return purchased ? m.ocr_budget_exhausted_purchased() : m.error_ocr_budget_exhausted();
 }
 
 /** 写真を選ぶ `<input type="file">` の `accept`。撮影もできるかは OS に任せ、`capture` は付けない。 */
@@ -73,6 +68,7 @@ export const UNKNOWN_OCR_STATUS: Readonly<OcrStatus> = {
 	enabled: null,
 	quotas: null,
 	quotaLow: false,
+	purchased: false,
 	topupAvailable: false,
 	consented: null
 };
@@ -88,6 +84,7 @@ export async function fetchOcrStatus(): Promise<OcrStatus> {
 		enabled: result.data.enabled,
 		quotas: result.data.quotas ?? null,
 		quotaLow: result.data.quotaLow,
+		purchased: result.data.purchased,
 		// アプリはアプリ内課金で売る (docs/payments.md)。`topupAvailable` は Stripe のもの。
 		topupAvailable: isNativeApp ? result.data.appStoreTopupAvailable : result.data.topupAvailable,
 		consented: result.data.consented
@@ -104,9 +101,10 @@ export function withdrawOcrConsent(): Promise<ApiResult> {
 	return ensureOkRequest(client.DELETE('/api/v1/ocr/consent'));
 }
 
-/** 写真の読み取りの失敗。`blocked` は、写真を選び直しても読み取れない失敗
- * (枠を使い切った、読み取りが無効)。このとき画面は「もう一度」を出さない。 */
-export type PhotoReadFailure = ApiFailure & { blocked: boolean };
+/** 写真の読み取りの失敗。`blocked` は、写真を選び直しても読み取れない失敗 (枠を使い切った、読み取りが無効)。
+ * `needsOtherPhoto` は、同じ写真では読み取れない失敗 (画像として読めない・大きすぎる)。
+ * どちらかなら、画面は同じ写真を読み取り直す「もう一度」を出さない。 */
+export type PhotoReadFailure = ApiFailure & { blocked: boolean; needsOtherPhoto: boolean };
 
 /** 写真を Gemini に送って血圧計液晶の読み取りを依頼する。アップロード前にブラウザ側で
  * リサイズする (`resizeImage`)。リサイズできないのは、ブラウザが画像を読めないとき (HEIC を読めない
@@ -118,10 +116,21 @@ export async function extractFromPhoto(
 	try {
 		resized = await resizeImage(file);
 	} catch {
-		return { ok: false, message: m.error_ocr_unsupported_mime_type(), blocked: false };
+		return {
+			ok: false,
+			message: m.error_ocr_unsupported_mime_type(),
+			blocked: false,
+			needsOtherPhoto: true
+		};
 	}
 	const result = await unwrapRequest(postPhoto(resized));
-	return result.ok ? result : { ...result, blocked: blocksReading(result.code) };
+	if (result.ok) return result;
+	return {
+		...result,
+		blocked: blocksReading(result.code),
+		needsOtherPhoto:
+			result.code === 'ocr_unsupported_mime_type' || result.code === 'ocr_image_too_large'
+	};
 }
 
 function blocksReading(code: ErrorCode | undefined): boolean {
@@ -364,44 +373,48 @@ export function memoRowsFromReadings(
 	return rows;
 }
 
-/** 読み直しで置き換えられる既存の記録から、メモを行に引き継ぐ。
+/** 取り込みで置き換えられる既存の記録から、メモを行に引き継ぐ。
  * 同じ日・同じ朝/夜の枠で収縮期・拡張期が一致する記録があれば、そのメモで行のメモを上書きする
  * (手帳から読み取った文章より、画面から書いたメモを優先する)。記録1件は1行にだけ引き継ぎ、
  * 時刻まで一致する記録を先に対応づける。メモの無い記録は対象にしない。
  * `canCarry` が `false` の行 (取得を待つ間にメモが編集された行など) には引き継がない。 */
-export function carryOverMemos(
-	rows: MemoRow[],
+export function carryOverMemos<Row extends ImportRow>(
+	rows: Row[],
 	existing: ImportEntry[],
 	periods: PeriodThresholds,
-	canCarry: (row: MemoRow) => boolean = () => true
+	canCarry: (row: Row) => boolean = () => true
 ): void {
-	const remaining = existing.filter((entry) => entry.memo !== '');
-	const matchIndex = (row: MemoRow, sameTime: boolean) => {
-		// 取り込めない行 (値域違反・整数でない値など) には引き継がない。
-		if (row.rowError) return -1;
-		const period = dayPeriodAt(row.time, periods);
-		if (period === undefined) return -1;
-		const systolic = parseStrictInt(row.systolic);
-		const diastolic = parseStrictInt(row.diastolic);
-		return remaining.findIndex((entry) => {
-			const { measuredOnDate, time } = splitMeasuredAt(entry.measuredAtLocal);
-			return (
-				measuredOnDate === row.measuredOnDate &&
-				(sameTime ? time === row.time : dayPeriodAt(time, periods) === period) &&
-				entry.systolic === systolic &&
-				entry.diastolic === diastolic
-			);
-		});
-	};
-	const carried = new Set<MemoRow>();
+	// 何年分ものファイルでも待たせないよう、日付と血圧値で引けるようにしておく。
+	const remaining = new Map<string, { time: string; memo: string }[]>();
+	const keyOf = (date: string, systolic: number | null, diastolic: number | null) =>
+		`${date} ${systolic} ${diastolic}`;
+	for (const entry of existing) {
+		if (entry.memo === '') continue;
+		const { measuredOnDate, time } = splitMeasuredAt(entry.measuredAtLocal);
+		const key = keyOf(measuredOnDate, entry.systolic, entry.diastolic);
+		const candidates = remaining.get(key);
+		if (candidates) candidates.push({ time, memo: entry.memo });
+		else remaining.set(key, [{ time, memo: entry.memo }]);
+	}
+
+	const carried = new Set<Row>();
 	for (const sameTime of [true, false]) {
 		for (const row of rows) {
-			if (carried.has(row) || !canCarry(row)) continue;
-			const index = matchIndex(row, sameTime);
-			if (index < 0) continue;
-			row.memo = remaining[index].memo;
+			// 取り込めない行 (値域違反・整数でない値など) には引き継がない。
+			if (row.rowError || carried.has(row) || !canCarry(row)) continue;
+			const period = dayPeriodAt(row.time, periods);
+			if (period === undefined) continue;
+			const candidates = remaining.get(
+				keyOf(row.measuredOnDate, parseStrictInt(row.systolic), parseStrictInt(row.diastolic))
+			);
+			const index =
+				candidates?.findIndex(({ time }) =>
+					sameTime ? time === row.time : dayPeriodAt(time, periods) === period
+				) ?? -1;
+			if (!candidates || index < 0) continue;
+			row.memo = candidates[index].memo;
 			carried.add(row);
-			remaining.splice(index, 1);
+			candidates.splice(index, 1);
 		}
 	}
 }

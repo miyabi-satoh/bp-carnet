@@ -333,7 +333,8 @@ function rowFromFields(
 
 const REQUIRED_CSV_HEADERS = ['measuredAt', 'systolic', 'diastolic'] as const;
 
-type ParseResult = { rows: ImportRow[] } | { error: string };
+/** `hasMemoColumn` は、ファイルにメモの列があるか。 */
+type ParseResult = { rows: ImportRow[]; hasMemoColumn: boolean } | { error: string };
 
 /** CSV (エクスポートが生成した形式、または同じ列名を持つもの) をパースする。列は名前で
  * マッピングする (余分な列は無視、順序も問わない)。`timeZone` は個人設定のタイムゾーン、
@@ -365,6 +366,8 @@ export function parseCsvImport(
 
 	const rows = table
 		.slice(1)
+		// Excel で中身を消した行は、区切りのカンマだけが残る。
+		.filter((cols) => cols.some((col) => col.trim() !== ''))
 		.map((cols) =>
 			rowFromFields(
 				timeZone,
@@ -378,7 +381,7 @@ export function parseCsvImport(
 
 	fillPlaceholderTimes(rows, periods);
 	settleNewRows(rows, importRowStatus);
-	return { rows };
+	return { rows, hasMemoColumn: idx.memo >= 0 };
 }
 
 // --- 対象の日付・範囲の算出 --------------------------------------------------
@@ -401,10 +404,22 @@ export function includedRowCount(rows: ImportRow[]): number {
  *
  * これは置き換える範囲ではない。置き換えるのは対象行がある日だけで (docs/import-export.md)、この範囲は
  * 既存レコードの取得と、送った行がその中に収まっているかのサーバー側の検証に使う。 */
-export function importDateRange(rows: ImportRow[]): { from: string; to: string } | null {
+export function importDateRange(rows: ImportRow[]): DateRange | null {
+	return dateRangeOf(includedRows(rows));
+}
+
+/** メモを引き継ぐために既存の記録を取得する、日付の範囲。後からチェックを入れた行にもメモが付いているよう、
+ * チェックの無い行も含める。値にエラーの無い行が1件も無ければ `null`。 */
+export function memoDateRange(rows: ImportRow[]): DateRange | null {
+	return dateRangeOf(rows.filter((row) => !row.rowError));
+}
+
+type DateRange = { from: string; to: string };
+
+function dateRangeOf(rows: ImportRow[]): DateRange | null {
 	let from: string | null = null;
 	let to: string | null = null;
-	for (const row of includedRows(rows)) {
+	for (const row of rows) {
 		const date = row.measuredOnDate;
 		if (from === null || date < from) from = date;
 		if (to === null || date > to) to = date;

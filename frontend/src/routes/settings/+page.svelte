@@ -55,7 +55,11 @@
 	import { takeImportResult } from '#lib/import-step.js';
 	import { withdrawOcrConsent } from '#lib/ocr.js';
 	import { OcrStatusState } from '#lib/ocr-status.svelte.js';
-	import { debugRefundAvailable, requestDebugRefund } from '#lib/app-store-purchase.js';
+	import {
+		debugRefundAvailable,
+		onTopupApplied,
+		requestDebugRefund
+	} from '#lib/app-store-purchase.js';
 
 	let loading = $state(true);
 	let loadErrorMessage = $state('');
@@ -400,6 +404,8 @@
 				m.settings_import_done_description({ count: imported.created })
 			);
 		}
+		// 承認を待っていた購入などが後から付いたときも、残りを取り直す。
+		return onTopupApplied(() => void ocrStatus.refresh());
 	});
 </script>
 

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE email_tokens SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', expires_at, ?)\n         WHERE token_hash = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "b3a9a5ee4ca866dab1d14251cdaadad954b56a9a7bd0104b752329790dbb6eab"
+}

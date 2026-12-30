@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
 vi.mock('#lib/api/client.js', () => ({ client: { GET: vi.fn() } }));
 vi.mock('#lib/settings.js', () => ({
-	browserTimeZone: () => undefined,
+	autoTimeZone: (saved: string) => saved,
 	saveDetectedTimezone: vi.fn()
 }));
 

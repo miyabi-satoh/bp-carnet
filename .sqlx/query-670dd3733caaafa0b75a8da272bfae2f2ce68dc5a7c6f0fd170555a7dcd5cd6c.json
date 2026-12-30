@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ocr_quota_grants SET revoked_milli_yen = 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "670dd3733caaafa0b75a8da272bfae2f2ce68dc5a7c6f0fd170555a7dcd5cd6c"
+}

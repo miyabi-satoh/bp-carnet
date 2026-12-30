@@ -111,14 +111,16 @@ export function buildChartConfig(chartSeries: ChartSeries[]): ChartConfig {
 	return Object.fromEntries(chartSeries.map(({ key, label, color }) => [key, { label, color }]));
 }
 
-/** 折れ線グラフ用データ。サマリーAPIの日別系列 (日付の昇順) をそのまま点に変換する。 */
+/** 折れ線グラフ用データ。サマリーAPIの日別系列 (日付の昇順) を点に変換する。1日に何回か測った日の平均は端数が
+ * 付くので、平均のカードと同じ整数にする (吹き出しに値がそのまま出るため)。 */
 export function buildChartData(days: DailyAverages[]): ChartPoint[] {
+	const rounded = (value: number | undefined) => (value === undefined ? null : Math.round(value));
 	return days.map((day) => ({
 		date: parseLocalDate(day.date),
-		morningSystolic: day.morning?.systolic ?? null,
-		morningDiastolic: day.morning?.diastolic ?? null,
-		eveningSystolic: day.evening?.systolic ?? null,
-		eveningDiastolic: day.evening?.diastolic ?? null
+		morningSystolic: rounded(day.morning?.systolic),
+		morningDiastolic: rounded(day.morning?.diastolic),
+		eveningSystolic: rounded(day.evening?.systolic),
+		eveningDiastolic: rounded(day.evening?.diastolic)
 	}));
 }
 
@@ -132,6 +134,20 @@ export function latestPointOf(
 		if (chartData[i][key] !== null) return chartData[i];
 	}
 	return undefined;
+}
+
+/** 前後の点のどちらにも値が無い点 (最新の点は除く。`latestPointOf` で別に描くため)。線は値の無い点で
+ * 途切れるので、こうした点は印を付けないと何も描かれない。 */
+export function isolatedPointsOf(chartData: ChartPoint[], key: ChartSeriesKey): ChartPoint[] {
+	const latest = latestPointOf(chartData, key);
+	const hasValue = (point: ChartPoint | undefined) => point !== undefined && point[key] !== null;
+	return chartData.filter(
+		(point, i) =>
+			point !== latest &&
+			hasValue(point) &&
+			!hasValue(chartData[i - 1]) &&
+			!hasValue(chartData[i + 1])
+	);
 }
 
 /** グラフのY軸ドメイン (10刻みで丸め、上下に余白を持たせる)。0始まりのままだと

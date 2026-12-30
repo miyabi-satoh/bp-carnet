@@ -5,6 +5,7 @@ import {
 	buildChartYDomain,
 	DEFAULT_VISIBLE_SERIES_KEYS,
 	formatSeriesParam,
+	isolatedPointsOf,
 	latestPointOf,
 	parseSeriesParam,
 	toggleSeriesKey,
@@ -48,6 +49,38 @@ describe('buildChartData', () => {
 		expect(point.date.getFullYear()).toBe(2026);
 		expect(point.date.getMonth()).toBe(8);
 		expect(point.date.getDate()).toBe(8);
+	});
+});
+
+describe('1日に何回か測った日の平均', () => {
+	it('平均のカードと同じ整数に丸める', () => {
+		const [point] = buildChartData([day('2026-09-08', [130.5, 85.333], null)]);
+		expect(point.morningSystolic).toBe(131);
+		expect(point.morningDiastolic).toBe(85);
+	});
+});
+
+describe('isolatedPointsOf', () => {
+	const chartData = (mornings: (number | null)[]) =>
+		buildChartData(
+			mornings.map((value, i) =>
+				day(`2026-09-0${i + 1}`, value === null ? null : [value, 80], [120, 80])
+			)
+		);
+	const isolated = (mornings: (number | null)[]) =>
+		isolatedPointsOf(chartData(mornings), 'morningSystolic').map((point) => point.morningSystolic);
+
+	it('前後の日のどちらにも値が無く、線が引かれない点を返す', () => {
+		expect(isolated([131, null, 132, null, 133, 134])).toEqual([131, 132]);
+	});
+
+	it('最新の点は、別に印を付けるので返さない', () => {
+		expect(isolated([null, 131, null, 132])).toEqual([131]);
+		expect(isolated([131])).toEqual([]);
+	});
+
+	it('隣の日に値があれば返さない', () => {
+		expect(isolated([131, 132, null, 133, 134])).toEqual([]);
 	});
 });
 

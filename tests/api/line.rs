@@ -66,6 +66,19 @@ async fn line_login_redirects_to_line_and_sets_its_own_state_cookie(pool: Sqlite
     assert!(find_set_cookie(&cookies, "oauth_state").is_none());
 }
 
+/// 失敗した後のやり直しでは、LINE の自動ログインを使わない。`next` も一緒に受け取る。
+#[sqlx::test]
+async fn line_login_can_disable_the_auto_login(pool: SqlitePool) {
+    let mock = start_line_mock(line_id_token("U1", Some("user@example.com"))).await;
+    let app = test_app_with_line_login(pool, &mock).await;
+
+    let uri = "/api/v1/auth/line/login?next=%2Fsettings&disableAutoLogin=true";
+    let response = send(&app, get(uri, None)).await;
+
+    let location = location_header(&response);
+    assert_eq!(query_param(&location, "disable_auto_login"), "true");
+}
+
 /// コールバックで、ログインの開始時の `code_verifier` をトークンの交換に、`nonce` を ID トークンの
 /// 検証に送る。チャネルシークレットもトークンの交換に要る。
 #[sqlx::test]

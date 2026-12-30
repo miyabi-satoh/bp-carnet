@@ -95,6 +95,8 @@ impl OcrService {
             // Gemini 側の生成に時間がかかりうる。PoC の値 (90s) を踏襲して余裕を持たせる。
             reqwest::Client::builder()
                 .timeout(Duration::from_secs(90))
+                // つながらないまま 90s が過ぎると、答えが遅いのと見分けられない (→ `OcrError::is_answer_timeout`)。
+                .connect_timeout(Duration::from_secs(10))
                 .build()
                 .expect("failed to build reqwest client"),
         )
@@ -273,6 +275,11 @@ pub enum OcrError {
 }
 
 impl OcrError {
+    /// Gemini の答えが時間内に終わらなかったか。接続できなかったのは含まない。
+    pub(crate) fn is_answer_timeout(&self) -> bool {
+        matches!(self, Self::Request(err) if err.is_timeout() && !err.is_connect())
+    }
+
     /// 応答が届いて課金された失敗の使用量。足さないと、毎回その失敗になる入力で累計が進まないまま
     /// 費用がかかり続ける (docs/ocr.md)。
     pub(crate) fn billed_usage(&self) -> Option<&OcrUsage> {
@@ -435,8 +442,9 @@ kind が \"monitor_bp\" のとき:
 kind が \"memo\" のとき、readings の各要素について:
 - measuredOn は \"MM-DD\" 形式に正規化する。日付の記載が無い行は直前の行の日付を引き継ぐ
   (メモは日付ごとにまとめて書かれることが多い)
-- time は \"HH:MM\" 形式。明示的な時刻表記が無い行 (\"朝\"「起床時」等の曖昧語のみ) は
-  空文字列のままにし、でっち上げない
+- time は 24時間の \"HH:MM\" 形式。「夜」「晩」「就寝前」の欄・行に 12時間の書き方で
+  書かれた時刻は午後に直す (夜の「9:15」→ \"21:15\")。明示的な時刻表記が無い行
+  (\"朝\"「起床時」等の曖昧語のみ) は空文字列のままにし、でっち上げない
 - period には、その行に朝・夜の区別が書かれていれば \"morning\" / \"evening\" を入れる
   (「朝」「起床時」「朝食前」→ morning、「夜」「晩」「就寝前」→ evening。表の列見出しで
   分かれている場合も同じ)。書かれていない・どちらとも取れない行は \"none\"。時刻がある行も埋める。
@@ -721,6 +729,31 @@ struct OcrPayload {
 mod tests {
     use super::*;
     use crate::test_support::TempDir;
+
+    /// 答えを待つ間の時間切れだけを、記録が多すぎるとみなす。つながらなかったのは、通信の失敗のまま。
+    #[tokio::test]
+    async fn is_answer_timeout_only_when_the_answer_did_not_come_in_time() {
+        async fn request_error(address: std::net::SocketAddr) -> OcrError {
+            let err = reqwest::Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_millis(200))
+                .build()
+                .expect("client should build")
+                .get(format!("http://{address}/"))
+                .send()
+                .await
+                .expect_err("the request should fail");
+            OcrError::Request(err)
+        }
+
+        // 接続は受けるが答えない相手と、だれも待っていない相手。
+        let silent = std::net::TcpListener::bind("127.0.0.1:0").expect("port should bind");
+        let silent_address = silent.local_addr().expect("address should be known");
+        assert!(request_error(silent_address).await.is_answer_timeout());
+
+        drop(silent);
+        assert!(!request_error(silent_address).await.is_answer_timeout());
+    }
 
     #[test]
     fn request_body_asks_for_low_thinking() {

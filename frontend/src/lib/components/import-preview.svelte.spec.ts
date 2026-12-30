@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { ImportRow } from '#lib/import.js';
+import type { ExistingEntry, ImportRow } from '#lib/import.js';
 import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('#lib/import.js', async (importOriginal) => ({
@@ -42,5 +42,47 @@ describe('ImportPreview', () => {
 
 		await expect.element(confirm).toBeEnabled();
 		expect(fetchExistingEntries).toHaveBeenCalledTimes(2);
+	});
+
+	const DAYS = [m.import_preview_removal_days_title(), m.import_preview_other_days_title()];
+
+	async function renderPreview(existing: ExistingEntry[]) {
+		vi.mocked(fetchExistingEntries).mockResolvedValue({ ok: true, entries: existing });
+		const rows = [ROW, { ...ROW, measuredOnDate: '2026-09-08' }];
+		const screen = await render(TooltipHost, {
+			component: ImportPreview,
+			componentProps: { rows, importing: false, onback: vi.fn(), onconfirm: vi.fn() }
+		});
+		await expect
+			.element(screen.getByRole('button', { name: m.import_preview_confirm_button() }))
+			.toBeEnabled();
+		return screen;
+	}
+	const existingOn = (date: string): ExistingEntry => ({
+		id: Number(date.replaceAll('-', '')),
+		version: 1,
+		measuredAtLocal: `${date}T21:00`,
+		systolic: 111,
+		diastolic: 71,
+		pulse: undefined,
+		memo: ''
+	});
+
+	it('消える記録のある日を、日付が後でも先に出し、見出しで分ける', async () => {
+		const screen = await renderPreview([existingOn('2026-09-08')]);
+		const text = screen.container.textContent ?? '';
+		const positions = [DAYS[0], '111', DAYS[1]].map((part) => text.indexOf(part));
+		expect(positions).not.toContain(-1);
+		expect(positions).toEqual([...positions].sort((a, b) => a - b));
+	});
+
+	it('消える記録が無い・すべての日にあるときは、見出しで分けない', async () => {
+		for (const existing of [[], [existingOn('2026-09-07'), existingOn('2026-09-08')]]) {
+			const screen = await renderPreview(existing);
+			for (const title of DAYS) {
+				await expect.element(screen.getByRole('heading', { name: title })).not.toBeInTheDocument();
+			}
+			await screen.unmount();
+		}
 	});
 });

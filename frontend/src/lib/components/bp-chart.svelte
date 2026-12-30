@@ -6,12 +6,13 @@
 		buildChartConfig,
 		buildChartSeries,
 		buildChartYDomain,
+		isolatedPointsOf,
 		latestPointOf,
 		visibleChartSeries,
 		type ChartPoint,
 		type ChartSeriesKey
 	} from '#lib/bp-chart.js';
-	import { formatDateTime, formatMonthDay } from '#lib/period.js';
+	import { formatDateLabel, formatMonthDay } from '#lib/period.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import BpChartLegend from '#lib/components/bp-chart-legend.svelte';
 	import * as m from '#lib/paraglide/messages.js';
@@ -76,9 +77,9 @@
 			highlight: { points: { r: 4 } }
 		}}
 	>
-		<!-- 既定の marks は系列ごとに Spline を描くだけなので、最新点の円マークを足すために
-		     差し替える。1日分しか値が無い系列は Spline が長さ0のパス (`M…Z`) になり、
-		     stroke-linecap では点として描かれないため、円が無いと画面上に何も出ない。
+		<!-- 既定の marks は系列ごとに Spline を描くだけなので、円マークを足すために差し替える。
+		     前後に値が無い点は Spline が長さ0のパス (`M…Z`) になり、stroke-linecap では点として
+		     描かれないため、円が無いと画面上に何も出ない。最新の点はほかより大きい円にする。
 		     `context.series.visibleSeries` ではなく自前の `series` を回す: 表示の切り替えは
 		     `series` 自体を絞る形で行い、layerchart 内部の表示状態は使わないので差が無く、
 		     内部APIに寄りかからずに済む。 -->
@@ -90,6 +91,7 @@
 					motion={animate && !size ? 'tween' : 'none'}
 					strokeWidth={2}
 				/>
+				<Points seriesKey={s.key} data={isolatedPointsOf(data, s.key)} r={3} fill={s.color} />
 				{const latest = $derived(latestPointOf(data, s.key))}
 				{#if latest}
 					<Points seriesKey={s.key} data={[latest]} r={4.5} fill={s.color} />
@@ -97,7 +99,8 @@
 			{/each}
 		{/snippet}
 		{#snippet tooltip()}
-			<Chart.Tooltip labelFormatter={formatDateTime} />
+			<!-- 1点は1日の平均なので、時刻は出さない。 -->
+			<Chart.Tooltip labelFormatter={(date: Date) => formatDateLabel(date)} />
 		{/snippet}
 	</LineChart>
 {/snippet}

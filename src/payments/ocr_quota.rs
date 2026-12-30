@@ -36,6 +36,19 @@ pub async fn available(pool: &SqlitePool, user_id: i64) -> Result<Vec<Grant>, Ap
     Ok(rows)
 }
 
+/// 読み取りを購入したことがあるか (使い切った分も含む。返金・取り消しの分は除く)。
+pub async fn has_purchased(pool: &SqlitePool, user_id: i64) -> Result<bool, AppError> {
+    let purchased = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM ocr_quota_grants WHERE user_id = ? AND revoked_milli_yen IS NULL
+           ) AS "purchased!: bool""#,
+        user_id
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(purchased)
+}
+
 /// 残りのある購入の枠を持つユーザーごとの、残りの合計 (1/1000円)。
 pub async fn remaining_by_user(conn: &mut SqliteConnection) -> Result<HashMap<i64, i64>, AppError> {
     let rows = sqlx::query!(
@@ -412,6 +425,23 @@ mod tests {
         .await
         .expect("読めるはず");
         assert_eq!(left, vec!["recent".to_string(), "owned".to_string()]);
+    }
+
+    /// 使い切った購入は数え、返金・取り消しの購入だけなら数えない。
+    #[sqlx::test]
+    async fn has_purchased_counts_used_up_purchases_but_not_revoked_ones(pool: SqlitePool) {
+        let user_id = insert_user(&pool, "kyoko").await;
+        let purchased = async || has_purchased(&pool, user_id).await.expect("読めるはず");
+        assert!(!purchased().await);
+
+        insert_ocr_quota_grant(&pool, user_id, "used_up", 0).await;
+        assert!(purchased().await);
+
+        sqlx::query!("UPDATE ocr_quota_grants SET revoked_milli_yen = 0")
+            .execute(&pool)
+            .await
+            .expect("取り消しを書けるはず");
+        assert!(!purchased().await);
     }
 
     /// 読み取りに使った額の記録は、使った年の翌年の初めから8年を過ぎたものだけ消す。

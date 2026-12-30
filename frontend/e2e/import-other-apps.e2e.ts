@@ -2,6 +2,7 @@
 // Gemini は呼ばず、列の意味と PDF の読み取りの応答を差し替える。取り込みは日付を丸ごと置き換えるので、使い捨てユーザーで流す。
 import type { Page, Request } from '@playwright/test';
 import { exportXml, record, zip } from '../src/lib/apple-health.test-data';
+import { createRecordByApi } from './api-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import { errorResponse, ja, waitForApiResponse } from './helpers';
 import {
@@ -246,6 +247,28 @@ test('「ヘルスケア」の書き出し (zip) は、どこにも送らずに�
 	await expect(importPage.rows.row('132')).toContainText('21:40');
 	await expect(importPage.fileReadConsent.root).toBeHidden();
 	expect(requests).toHaveLength(0);
+});
+
+// 書き出したファイルにはこのアプリで書いたメモが無く、そのまま置き換えると消えるため。
+test('置き換えられる記録に付けたメモは、同じ値の行に引き継ぐ', async ({ page }) => {
+	await createRecordByApi(page.request, {
+		localMeasuredAt: '2025-02-05T07:08',
+		systolic: 140,
+		diastolic: 106,
+		memo: '薬を飲み忘れた'
+	});
+	const measuredAt = '2025-02-05 07:08:33 +0900';
+	const xml = exportXml(
+		record('BloodPressureSystolic', measuredAt, '140') +
+			record('BloodPressureDiastolic', measuredAt, '106')
+	);
+	const importPage = await new SettingsPage(page).openImport({
+		name: '書き出したデータ.zip',
+		mimeType: 'application/zip',
+		buffer: Buffer.from(zip([{ name: 'apple_health_export/書き出したデータ.xml', content: xml }]))
+	});
+
+	await expect(importPage.rows.row('140')).toContainText('薬を飲み忘れた');
 });
 
 test('「ヘルスケア」の書き出しでない zip は、選び直すよう伝える', async ({ page }) => {

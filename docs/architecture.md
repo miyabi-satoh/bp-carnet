@@ -52,7 +52,7 @@
 | ログインの失敗の運営者への通知 | `[alerts] to` (→ docs/authentication.md「ログインの記録と通知」)                                                                            |
 | 管理画面の確認コード             | `ADMIN_TOTP_KEY` (→ docs/authentication.md「管理者の確認コード」)                                                                             |
 
-- 画面は、未ログインで叩ける `GET /api/v1/auth/providers` (ログイン方式・β表示) と `GET /api/v1/ocr/status` (読み取り・買い足し) で、どれが使えるかを知る。
+- 画面は、`GET /api/v1/auth/providers` (ログイン方式・β表示。未ログインで叩ける) と `GET /api/v1/ocr/status` (読み取り・買い足し。ログインが必要) で、どれが使えるかを知る。
 - ログインには常にパスワードか外部の提供元の確認が必要。パスワードなしで入れるモードはない。
 
 ## 検索エンジンへの見せ方

@@ -15,6 +15,7 @@ function status(changes: Partial<OcrStatus> = {}): OcrStatus {
 		enabled: true,
 		quotas: null,
 		quotaLow: false,
+		purchased: false,
 		topupAvailable: false,
 		consented: true,
 		...changes

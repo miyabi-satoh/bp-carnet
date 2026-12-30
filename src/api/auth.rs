@@ -344,6 +344,20 @@ struct LoginStartParams {
     next: Option<String>,
 }
 
+/// LINE のログインを始めるときに受け取る値。
+#[derive(Debug, Deserialize, IntoParams)]
+#[serde(rename_all = "camelCase")]
+#[into_params(parameter_in = Query)]
+struct LineLoginStartParams {
+    /// [`LoginStartParams`] の `next` と同じ。
+    #[serde(default)]
+    next: Option<String>,
+    /// LINE の自動ログインを使わないか。自動ログインはプライベートブラウズなどで失敗し、使ったままだと
+    /// やり直しても失敗を繰り返すので、失敗した後のやり直しで付ける (docs/authentication.md)。
+    #[serde(default)]
+    disable_auto_login: bool,
+}
+
 /// `next` の長さの上限 (バイト)。state の Cookie に入れるので、Cookie の大きさ (4KB) に収める。
 const MAX_NEXT_LEN: usize = 1024;
 
@@ -364,10 +378,8 @@ fn safe_next(next: &str) -> Option<&str> {
 
 /// `next` を state の Cookie に入れる形にする。Cookie の値は `.` で区切るので、base64url にする。
 /// 開いてよくないものと、無いときは空。
-fn pack_next(params: Result<Query<LoginStartParams>, QueryRejection>) -> String {
-    let next = params.ok().and_then(|Query(params)| params.next);
-    next.as_deref()
-        .and_then(safe_next)
+fn pack_next(next: Option<&str>) -> String {
+    next.and_then(safe_next)
         .map(|next| URL_SAFE_NO_PAD.encode(next))
         .unwrap_or_default()
 }
@@ -455,6 +467,7 @@ async fn google_login(
     State(state): State<AppState>,
     params: Result<Query<LoginStartParams>, QueryRejection>,
 ) -> Response {
+    let next = params.ok().and_then(|Query(params)| params.next);
     let errors = CallbackErrors::of(Provider::Google);
     if !state.google_login.enabled() {
         return Redirect::to(&login_error_url(errors.disabled)).into_response();
@@ -475,7 +488,7 @@ async fn google_login(
     redirect_with_state_cookie(
         &auth_url,
         Provider::Google,
-        &oauth_cookie::pack(&[&oauth_state, &code_verifier, &pack_next(params)]),
+        &oauth_cookie::pack(&[&oauth_state, &code_verifier, &pack_next(next.as_deref())]),
         state.secure_cookie,
     )
 }
@@ -485,13 +498,16 @@ async fn google_login(
 #[utoipa::path(
     get,
     path = "/auth/line/login",
-    params(LoginStartParams),
+    params(LineLoginStartParams),
     responses((status = 303, description = "LINE の認可画面、または /login (無効時・エラー時) へのリダイレクト")),
 )]
 async fn line_login(
     State(state): State<AppState>,
-    params: Result<Query<LoginStartParams>, QueryRejection>,
+    params: Result<Query<LineLoginStartParams>, QueryRejection>,
 ) -> Response {
+    let (next, disable_auto_login) = params
+        .map(|Query(params)| (params.next, params.disable_auto_login))
+        .unwrap_or_default();
     let errors = CallbackErrors::of(Provider::Line);
     if !state.line_login.enabled() {
         return Redirect::to(&login_error_url(errors.disabled)).into_response();
@@ -502,10 +518,12 @@ async fn line_login(
     let code_challenge = external_login::code_challenge_s256(&code_verifier);
     let nonce = external_login::generate_nonce();
 
-    let Some(auth_url) = state
-        .line_login
-        .authorization_url(&oauth_state, &code_challenge, &nonce)
-    else {
+    let Some(auth_url) = state.line_login.authorization_url(
+        &oauth_state,
+        &code_challenge,
+        &nonce,
+        disable_auto_login,
+    ) else {
         // enabled() を確認済みなので通常は到達しない。
         return Redirect::to(&login_error_url(errors.failed)).into_response();
     };
@@ -513,7 +531,12 @@ async fn line_login(
     redirect_with_state_cookie(
         &auth_url,
         Provider::Line,
-        &oauth_cookie::pack(&[&oauth_state, &code_verifier, &nonce, &pack_next(params)]),
+        &oauth_cookie::pack(&[
+            &oauth_state,
+            &code_verifier,
+            &nonce,
+            &pack_next(next.as_deref()),
+        ]),
         state.secure_cookie,
     )
 }
@@ -530,6 +553,7 @@ async fn apple_login(
     State(state): State<AppState>,
     params: Result<Query<LoginStartParams>, QueryRejection>,
 ) -> Response {
+    let next = params.ok().and_then(|Query(params)| params.next);
     let errors = CallbackErrors::of(Provider::Apple);
     if !state.apple_login.enabled() {
         return Redirect::to(&login_error_url(errors.disabled)).into_response();
@@ -545,7 +569,7 @@ async fn apple_login(
     redirect_with_state_cookie(
         &auth_url,
         Provider::Apple,
-        &oauth_cookie::pack(&[&oauth_state, &nonce, &pack_next(params)]),
+        &oauth_cookie::pack(&[&oauth_state, &nonce, &pack_next(next.as_deref())]),
         state.secure_cookie,
     )
 }

@@ -16,7 +16,7 @@ use crate::email_token::Purpose;
 use crate::error::{AppError, AppJson, ErrorResponse};
 use crate::forwarded::ClientIp;
 use crate::login_events::{self, Attempt, Client, Method};
-use crate::mail::{self, LINK_HELP};
+use crate::mail::LINK_HELP;
 use crate::signup::{self, Registration};
 use crate::state::AppState;
 use crate::terms;
@@ -88,37 +88,43 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
             return;
         }
     };
-    let sent = async {
-        let (subject, body) = match registration {
-            Registration::Unverified { token } => {
-                let link = state
-                    .mailer
-                    .link(&email_link::link_path(VERIFY_PATH, &token, from_app));
-                (
-                    VERIFY_SUBJECT,
-                    verify_body("BP Carnet のアカウント作成を受け付けました。", &link),
+    // 確認リンクを送るときだけ、そのトークンを持つ。
+    let (subject, body, token) = match registration {
+        Registration::Unverified { token } => {
+            let link = state
+                .mailer
+                .link(&email_link::link_path(VERIFY_PATH, &token, from_app));
+            (
+                VERIFY_SUBJECT,
+                verify_body("BP Carnet のアカウント作成を受け付けました。", &link),
+                Some(token),
+            )
+        }
+        // 同じリンクは送り直せない (トークンはハッシュしか持たない)。
+        Registration::LinkRecentlyIssued => return,
+        Registration::AlreadyRegistered => {
+            // アプリからの申し込みなら、ブラウザのログイン画面ではなくアプリへ戻す。
+            let login = if from_app {
+                APP_LOGIN_GUIDE.to_string()
+            } else {
+                format!(
+                    "次のリンクからログインしてください。\n\n{}\n",
+                    state.mailer.link("/login")
                 )
-            }
-            // 同じリンクは送り直せない (トークンはハッシュしか持たない)。
-            Registration::LinkRecentlyIssued => return Ok::<_, mail::Error>(()),
-            Registration::AlreadyRegistered => {
-                // アプリからの申し込みなら、ブラウザのログイン画面ではなくアプリへ戻す。
-                let login = if from_app {
-                    APP_LOGIN_GUIDE.to_string()
-                } else {
-                    format!(
-                        "次のリンクからログインしてください。\n\n{}\n",
-                        state.mailer.link("/login")
-                    )
-                };
-                (ALREADY_REGISTERED_SUBJECT, already_registered_body(&login))
-            }
-        };
-        slot.sent();
-        state.mailer.send(&username, subject, body).await
+            };
+            (
+                ALREADY_REGISTERED_SUBJECT,
+                already_registered_body(&login),
+                None,
+            )
+        }
     };
-    if let Err(err) = sent.await {
+    slot.sent();
+    if let Err(err) = state.mailer.send(&username, subject, body).await {
         tracing::error!(error = %crate::error_chain_line(&err), "サインアップのメールを送れませんでした");
+        if let Some(token) = token {
+            email_link::allow_reissue(&state, &token).await;
+        }
     }
 }
 

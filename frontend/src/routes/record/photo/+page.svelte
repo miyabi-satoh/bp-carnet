@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { GENERIC_ERROR_MESSAGE, type ErrorCode } from '#lib/api/errors.js';
+	import { onTopupApplied } from '#lib/app-store-purchase.js';
 	import { userTimeZone } from '#lib/auth.js';
-	import { fetchExistingEntries, importDateRange } from '#lib/import.js';
+	import { fetchExistingEntries, importDateRange, memoDateRange } from '#lib/import.js';
 	import { ImportConfirmation } from '#lib/import-confirmation.svelte.js';
 	import {
 		atPreviewStep,
@@ -27,7 +28,6 @@
 		memoRowsYear,
 		PHOTO_FILE_ACCEPT,
 		pulseFromReading,
-		hasPurchasedQuota,
 		quotasExhausted,
 		shiftMemoRowsYear,
 		photoFileHandoff,
@@ -120,6 +120,8 @@
 	let errorText = $state('');
 	let errorCode = $state<ErrorCode | undefined>(undefined);
 	let errorBlocksReading = $state(false);
+	/** 同じ写真では読み取れない失敗か (`PhotoReadFailure.needsOtherPhoto`)。このときは「もう一度」を出さない。 */
+	let errorNeedsOtherPhoto = $state(false);
 	/** 読み取りに失敗し、写真を選び直しても読み取れない (`PhotoReadFailure.blocked`、または残りが 0%)。
 	 * このときは「もう一度」を出さず、数字で入力する導線だけを出す (docs/mobile-app.md)。 */
 	let readingBlocked = $derived(
@@ -209,10 +211,14 @@
 
 	onMount(() => {
 		refreshOcrStatus();
+		// 承認を待っていた購入などが後から付いたときも、使い切りの表示のまま残さない。
+		const stopListening = onTopupApplied(afterTopup);
 		const file = photoFileHandoff.take();
-		if (!file) return;
-		fromHome = true;
-		selectPhoto(file);
+		if (file) {
+			fromHome = true;
+			selectPhoto(file);
+		}
+		return stopListening;
 	});
 
 	onDestroy(() => {
@@ -224,6 +230,18 @@
 
 	function pickPhoto() {
 		filePicker?.show();
+	}
+
+	/** 離れる前の確認を、写真の選び直しのために出しているか。題とボタンを替える。 */
+	let retaking = $state(false);
+	beforeNavigate(() => {
+		retaking = false;
+	});
+
+	/** 「別の写真を選択...」。選び直すと直した値が消えるので、離れるときと同じく確認する。 */
+	function retakePhoto() {
+		retaking = true;
+		guard.confirm(pickPhoto);
 	}
 
 	/** 選んだ写真を見せ、「読み取り」を待つ。前の読み取り結果は捨てる。 */
@@ -265,7 +283,7 @@
 	 * 既存の記録を取得できなければ引き継がない (メモが消える記録は、確認の段階の削除の警告で気づける)。 */
 	async function carryOver(rows: MemoRow[]) {
 		const isLatestCarry = carryRequest.begin();
-		const range = importDateRange(rows);
+		const range = memoDateRange(rows);
 		if (range === null) {
 			if (carryingOverRows === rows) carryingOverRows = null;
 			return;
@@ -378,6 +396,7 @@
 				errorText = result.message;
 				errorCode = result.code;
 				errorBlocksReading = result.blocked;
+				errorNeedsOtherPhoto = result.needsOtherPhoto;
 				stage = 'error';
 				return;
 			}
@@ -413,6 +432,7 @@
 			errorText = GENERIC_ERROR_MESSAGE();
 			errorCode = undefined;
 			errorBlocksReading = false;
+			errorNeedsOtherPhoto = false;
 			stage = 'error';
 		}
 	}
@@ -458,17 +478,13 @@
 
 <FilePicker bind:this={filePicker} accept={PHOTO_FILE_ACCEPT} onpick={selectPhoto} />
 
-<!-- 読み取れない・読み取りに失敗したときの次の一手 (数字で入力する・使い方のページ)。
-     `retry` なら「もう一度」を主な操作として右に並べる。 -->
-{#snippet fallbackLinks(retry: boolean)}
+<!-- 読み取れない・読み取りに失敗したときの次の一手 (数字で入力する・使い方のページ)。 -->
+{#snippet fallbackLinks()}
 	<div class="flex flex-col items-center gap-2 text-center text-sm">
 		<ButtonRow class="w-full">
 			<Button type="button" variant="outline" onclick={enterManually}>
 				{m.photo_page_manual_entry_button()}
 			</Button>
-			{#if retry}
-				<Button type="button" onclick={pickPhoto}>{m.photo_page_again_button()}</Button>
-			{/if}
 		</ButtonRow>
 		<a
 			href={resolve('/help/[slug]', { slug: 'trouble-photo' })}
@@ -485,7 +501,7 @@
 		variant={primary ? 'default' : 'outline'}
 		class={['flex-1', !primary && 'text-muted-foreground']}
 		disabled={submitting}
-		onclick={pickPhoto}
+		onclick={retakePhoto}
 	>
 		{m.photo_page_retake_button()}
 	</Button>
@@ -519,8 +535,14 @@
 			onback={back}
 			title={previewing ? m.import_preview_title() : m.photo_page_title()}
 		/>
+		<!-- 失敗したときも、写真から数字を読めるように出す。画像として読めない写真は出さない。 -->
 		{#if
-			!previewing && photoUrl && (stage === 'confirm' || stage === 'reading' || stage === 'result')
+			!previewing &&
+			photoUrl &&
+			(stage === 'confirm' ||
+				stage === 'reading' ||
+				stage === 'result' ||
+				(stage === 'error' && !errorNeedsOtherPhoto))
 		}
 			<!-- 確かめる段階では、写真の全体が見えるよう大きな枠で縮めて出す。 -->
 			{#key `${photoUrl}:${stage === 'confirm'}`}
@@ -566,7 +588,7 @@
 						}
 						showTopup={topupAvailable}
 						urgent={stage === 'error'}
-						purchased={hasPurchasedQuota(quotas)}
+						purchased={ocrStatus.status.purchased}
 					/>
 				{/key}
 			{/if}
@@ -607,7 +629,7 @@
 				{#if readingBlocked}
 					{@render exhaustedActions()}
 				{:else}
-					{@render fallbackLinks(true)}
+					{@render fallbackLinks()}
 				{/if}
 			{:else if reading}
 				<OcrConfidence
@@ -713,13 +735,17 @@
 				{#if emptyResultNote}
 					<p class="text-sm text-muted-foreground">{emptyResultNote}</p>
 				{/if}
-				{@render fallbackLinks(false)}
+				{@render fallbackLinks()}
 			{/if}
 		</div>
 
 		<!-- 読み取り中は押せる操作が無いため、下端のボタン列ごと出さない。
 		     使い切った後は、読み取っても選び直しても読み取れないので、読み取る前の段階でも出さない。 -->
-		{#if (stage === 'confirm' && !offerManualEntry) || stage === 'result'}
+		{#if
+			(stage === 'confirm' && !offerManualEntry) ||
+			(stage === 'error' && !readingBlocked) ||
+			stage === 'result'
+		}
 			<ScreenFooter>
 				{#if stage === 'confirm'}
 					<!-- 誤って選んだ写真で読み取りの枠を使わないよう、押すまで読み取らない。 -->
@@ -732,6 +758,19 @@
 					>
 						{m.photo_page_read_button()}
 					</LoadingButton>
+				{:else if stage === 'error'}
+					<!-- 「もう一度」は同じ写真を読み取り直す。その場で撮った写真は、撮り直せないことがあるため。 -->
+					{@render retakeButton(errorNeedsOtherPhoto)}
+					{#if !errorNeedsOtherPhoto}
+						<LoadingButton
+							type="button"
+							class={['flex-1', FOOTER_PRIMARY_CLASS]}
+							loading={checkingConsent}
+							onclick={requestOcr}
+						>
+							{m.photo_page_again_button()}
+						</LoadingButton>
+					{/if}
 				{:else if reading}
 					{@render retakeButton(false)}
 					<LoadingButton
@@ -765,7 +804,11 @@
 	<PhotoLightbox bind:this={lightbox} src={photoUrl} alt={m.photo_preview_alt()} />
 {/if}
 
-<LeaveConfirmDialog {guard} />
+<LeaveConfirmDialog
+	{guard}
+	title={retaking ? m.photo_page_retake_confirm_title() : undefined}
+	leaveLabel={retaking ? m.photo_page_retake_button() : undefined}
+/>
 
 <ImportRowSheet
 	bind:this={memoSheet}

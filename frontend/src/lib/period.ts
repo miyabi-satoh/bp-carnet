@@ -44,11 +44,6 @@ export function localToday(timeZone: string, now = new Date()): Date {
 	return parseLocalDate(toLocalDateTime(now, timeZone).slice(0, 10));
 }
 
-/** 日時を表示用文字列にする。グラフのツールチップに使う。 */
-export function formatDateTime(date: Date): string {
-	return date.toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 /** `YYYY-MM-DDTHH:MM` がちょうどその形 (時・分もゼロ埋め) で、暦として実在するか。 */
 export function isLocalDateTime(local: string): boolean {
 	const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);

@@ -1,6 +1,5 @@
 // 使い捨ての backend (既定は `target/debug/bp-carnet`) を起動・停止する。
-// `just spec` (generate-spec.ts・shots.ts)、`just e2e-local`・`just ci`・`just help-shots` (run-e2e.ts)、
-// `just app-e2e` (run-ios-e2e.ts) で共有する。
+// `just e2e-local`・`just ci`・`just help-shots` (run-e2e.ts) と `just app-e2e` (run-ios-e2e.ts) で共有する。
 //
 // 一時 BP_CARNET_HOME と空きポートで起動するので、開発用 DB にも、並行して動いている
 // 開発サーバーにも影響しない (single_instance のロックも一時ディレクトリに置かれる)。
@@ -62,7 +61,7 @@ jpy_per_usd = 100.0
 `;
 }
 
-/** 使い捨ての backend に入れるユーザーのパスワード (frontend/scripts/seed.sql のユーザーとも同じ)。 */
+/** 使い捨ての backend に入れるユーザーのパスワード。 */
 export const SEED_PASSWORD = 'zxcvbnm1';
 const SEED_PASSWORD_HASH =
 	'$argon2id$v=19$m=19456,t=2,p=1$DVh8jbYfZupLwm4WFaKGYw$BSbp7sIUyZd4k5ClS8Rf8Z8hn+J20Fl5mwHt06+uaf8';
@@ -83,7 +82,7 @@ export function seedUser(dbPath: string, username: string, role: 'admin' | 'user
  * sqlite3 の CLI ではなく node:sqlite を使うのは、Windows の実機に CLI を入れなくて済むようにするため。
  * backend が起動直後に期限切れセッションを消していることがあるので、ロックは待つ。
  */
-export function withDatabase(dbPath: string, run: (db: DatabaseSync) => void): void {
+function withDatabase(dbPath: string, run: (db: DatabaseSync) => void): void {
 	const db = new DatabaseSync(dbPath, { timeout: 5000 });
 	try {
 		run(db);

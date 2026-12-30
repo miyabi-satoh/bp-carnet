@@ -170,13 +170,33 @@ export function timezoneChoiceOptions(
 		});
 }
 
-/** ブラウザのタイムゾーン (IANA 名)。取れなければ `undefined`。 */
+/** 日時の計算に渡せるタイムゾーンか。渡せない値だと例外になり、画面が開かなくなる。 */
+function isUsableTimeZone(timeZone: string): boolean {
+	try {
+		new Intl.DateTimeFormat('en-US', { timeZone });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** ブラウザのタイムゾーン (IANA 名)。取れないときと、端末のタイムゾーンが分からず `Etc/Unknown` が返ったときは
+ * `undefined`。 */
 export function browserTimeZone(): string | undefined {
 	try {
-		return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		return timeZone && isUsableTimeZone(timeZone) ? timeZone : undefined;
 	} catch {
 		return undefined;
 	}
+}
+
+/** 保存されたタイムゾーンを日時の計算に使えないときの代わり (アカウントを作ったときの既定と同じ)。 */
+const FALLBACK_TIME_ZONE = 'Asia/Tokyo';
+
+/** 自動設定のユーザーに使うタイムゾーン。ブラウザから分からなければ、保存された値 (`saved`) のままにする。 */
+export function autoTimeZone(saved: string): string {
+	return browserTimeZone() ?? (isUsableTimeZone(saved) ? saved : FALLBACK_TIME_ZONE);
 }
 
 /** 自動設定のユーザーのタイムゾーンを、ブラウザのタイムゾーンに揃える。手動設定ならサーバーは変えない。 */

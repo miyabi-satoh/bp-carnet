@@ -9,10 +9,9 @@ import {
 	type Route
 } from '@playwright/test';
 import ja from '../messages/ja.json' with { type: 'json' };
-// `.ts` まで書くのは、ocr-mocks.ts 経由で scripts/shots.ts が Node で直接読むため。
 import { requiredLabel } from '../src/lib/required-label.test-helpers.ts';
 
-/** `ja` は画面の文言。文言の変更に追随するよう messages/ja.json から読む (scripts/shots.ts と同じ)。
+/** `ja` は画面の文言。文言の変更に追随するよう messages/ja.json から読む。
  * `requiredLabel` は単体テストと共用 (→ src/lib/required-label.test-helpers.ts)。 */
 export { ja, requiredLabel };
 

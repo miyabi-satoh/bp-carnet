@@ -135,15 +135,18 @@ impl LineLoginClient {
     }
 
     /// LINE の認可エンドポイントへの URL。`enabled() == false` なら `None`。
+    /// `disable_auto_login` は、自動ログインに失敗した後のやり直しで付ける
+    /// (https://developers.line.biz/en/docs/line-login/how-to-handle-auto-login-failure/)。
     pub fn authorization_url(
         &self,
         state: &str,
         code_challenge: &str,
         nonce: &str,
+        disable_auto_login: bool,
     ) -> Option<String> {
         let channel = self.channel.as_ref()?;
         let redirect_uri = self.redirect_uri.as_deref()?;
-        let url = reqwest::Url::parse_with_params(
+        let mut url = reqwest::Url::parse_with_params(
             &self.endpoints.authorize,
             &[
                 ("response_type", "code"),
@@ -157,6 +160,10 @@ impl LineLoginClient {
             ],
         )
         .ok()?;
+        if disable_auto_login {
+            url.query_pairs_mut()
+                .append_pair("disable_auto_login", "true");
+        }
         Some(url.to_string())
     }
 
@@ -347,7 +354,7 @@ mod tests {
         assert!(!client.enabled());
         assert!(
             client
-                .authorization_url("state", "challenge", "nonce")
+                .authorization_url("state", "challenge", "nonce", false)
                 .is_none()
         );
         assert!(client.seal_token("token").is_none());
@@ -362,11 +369,12 @@ mod tests {
             Endpoints::default(),
         );
         let url = client
-            .authorization_url("state1", "challenge1", "nonce1")
+            .authorization_url("state1", "challenge1", "nonce1", false)
             .expect("有効なクライアントは URL を作れるはず");
         let url = reqwest::Url::parse(&url).expect("URL として読めるはず");
         let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
         assert_eq!(query["client_id"], "1234");
+        assert!(!query.contains_key("disable_auto_login"));
         assert_eq!(
             query["redirect_uri"],
             "https://bp.example.com/api/v1/auth/line/callback"

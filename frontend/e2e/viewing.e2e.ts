@@ -17,6 +17,7 @@ import {
 } from './date-helpers';
 import { userTest as test, expect, NO_LOGIN } from './fixtures';
 import { ja } from './helpers';
+import { ErrorPage } from './pages/error-page';
 import { HomePage } from './pages/home-page';
 
 test.use({ storageState: NO_LOGIN });
@@ -240,4 +241,17 @@ test('朝・夜の平均が、設定の時間帯どおりに分かれる', async
 	await expect(daytimeCard).toContainText('13:00');
 	await expect(daytimeCard).not.toContainText(ja.record_day_period_morning_label);
 	await expect(daytimeCard).not.toContainText(ja.record_day_period_evening_label);
+});
+
+test('無いページを開いたら、見つからないことを伝え、ホームへ戻れる', async ({ page }) => {
+	await page.goto('/no-such-page');
+	const errorPage = new ErrorPage(page);
+	await expect(errorPage.notFoundHeading).toBeVisible();
+	// 画面の高さに収まり、余分なスクロールが出ない。
+	expect(
+		await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+	).toBeLessThanOrEqual(0);
+
+	const home = await errorPage.goHome();
+	await expect(home.heading).toBeVisible();
 });

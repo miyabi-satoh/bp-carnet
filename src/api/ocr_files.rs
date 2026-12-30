@@ -89,7 +89,7 @@ async fn table_columns(
         (status = 401, description = "未ログイン", body = ErrorResponse),
         (status = 409, description = "同じユーザーの読み取りがまだ終わっていない (`ocr_in_progress`)", body = ErrorResponse),
         (status = 413, description = "ファイルが10MBを超える (`ocr_file_too_large`)", body = ErrorResponse),
-        (status = 422, description = "PDF でない (`ocr_unsupported_file`)、または記録が多すぎて読み取りが途中で切れた (`ocr_document_too_long`)", body = ErrorResponse),
+        (status = 422, description = "PDF でない (`ocr_unsupported_file`)、または記録が多すぎて読み取りが途中で切れた・時間内に終わらなかった (`ocr_document_too_long`)", body = ErrorResponse),
         (status = 429, description = "全部の読み取りの枠を使い切った (`ocr_budget_exhausted`)", body = ErrorResponse),
         (status = 502, description = "Gemini の呼び出し、またはレスポンスの解釈に失敗", body = ErrorResponse),
         (status = 503, description = "GEMINI_API_KEY 未設定でOCR機能が無効", body = ErrorResponse),
@@ -119,8 +119,10 @@ async fn read_document(
         .await
         .map(Json)
         .map_err(|err| match err {
-            // 記録の数を減らせば読めるので、Gemini の失敗 (502) と分けて伝える。
+            // 記録の数を減らせば読めるので、Gemini の失敗 (502) と分けて伝える。答えの長さの上限より先に、
+            // 時間切れになることもある (答えは記録の数だけ長くなる)。
             OcrError::Truncated { .. } => AppError::OcrDocumentTooLong,
+            err if err.is_answer_timeout() => AppError::OcrDocumentTooLong,
             err => err.into(),
         })
 }

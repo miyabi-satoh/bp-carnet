@@ -131,16 +131,6 @@ sqlx-prepare: ensure-frontend-build
 db-migrate:
     cargo sqlx database setup --no-dotenv -D "{{ dev_database_url }}"
 
-# 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する。ブラウザは開かない (要: mo)。
-# 仕様書の原稿はこのリポジトリの外にあり、その置き場を `dir` で渡す
-[doc('画面ごとの仕様書を作り、mo に出す (原稿の置き場を渡す)')]
-[group('生成')]
-[unix]
-spec dir: frontend-build
-    cargo build
-    cd {{ frontend_dir }} && SPEC_SRC_DIR="{{ join(invocation_directory(), dir) }}" node scripts/generate-spec.ts
-    mo -R docs/generated/spec/ --target bp-carnet-spec --no-open
-
 # E2Eブラウザテスト (Playwright) を、起動済みの環境に対して実行する。backend は事前に起動しておくこと
 # (`just dev-backend`・検証用の app 等)。管理者アカウントでログインするため、その
 # ユーザーID・パスワードを渡す (ユーザーID省略時は"admin")。
@@ -209,12 +199,6 @@ licenses-check:
 [group('検査')]
 ios-packages-check: ensure-frontend-build
     cd {{ frontend_dir }} && pnpm exec cap update ios && node scripts/check-ios-packages.ts
-
-[doc('仕様書に書き漏れた画面が無いかを見る (原稿の置き場を渡す)')]
-[group('検査')]
-[unix]
-spec-coverage dir:
-    cd {{ frontend_dir }} && SPEC_SRC_DIR="{{ join(invocation_directory(), dir) }}" node scripts/check-spec-coverage.ts
 
 [doc('コードを整形する (cargo fmt + oxfmt)')]
 [group('生成')]

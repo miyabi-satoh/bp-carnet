@@ -22,6 +22,27 @@ test('ログインするとメイン画面が出て、ログアウトすると�
 	await expect(login.submitButton).toBeVisible();
 });
 
+// 残ったタブから保存すると、次にログインした人の記録になるため。
+test('ログアウトすると、同じブラウザのほかのタブも、入力の途中でもログイン画面に変わる', async ({
+	page,
+	context
+}) => {
+	const home = await new LoginPage(page).logIn(ADMIN_USERNAME, ADMIN_PASSWORD);
+	const otherPage = await context.newPage();
+	const otherHome = new HomePage(otherPage);
+	await otherHome.open();
+	await expect(otherHome.heading).toBeVisible();
+	// 入力の途中でも、離れるかを聞かない (とどまると、その入力を保存できてしまう)。
+	const sheet = await otherHome.openAddSheet();
+	await sheet.fields.systolic.fill('120');
+	otherPage.on('dialog', (dialog) => dialog.dismiss());
+
+	const logout = await home.header.openLogout();
+	await logout.confirm();
+
+	await expect(new LoginPage(otherPage).submitButton).toBeVisible();
+});
+
 test('ログアウトに失敗したら、確認のダイアログを開いたまま知らせ、その場でやり直せる', async ({
 	page
 }) => {

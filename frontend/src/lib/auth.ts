@@ -15,6 +15,7 @@ import {
 	lineTokens
 } from '#lib/native-login.js';
 import * as m from '#lib/paraglide/messages.js';
+import { announceSignedOut } from '#lib/session-tabs.js';
 
 /**
  * 未ログインでもアクセスできるページの route id。`+layout.ts` と `+layout.svelte` で共有する。
@@ -293,7 +294,9 @@ export async function logout(): Promise<boolean> {
 		}
 		return true;
 	}
-	return (await ensureOkRequest(client.POST('/api/v1/auth/logout'))).ok;
+	const { ok } = await ensureOkRequest(client.POST('/api/v1/auth/logout'));
+	if (ok) announceSignedOut();
+	return ok;
 }
 
 /** アカウントの削除を予約する。即時には削除されず、猶予期間中にログインし直すと取り消される

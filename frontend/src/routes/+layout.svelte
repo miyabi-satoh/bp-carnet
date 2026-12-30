@@ -11,7 +11,7 @@
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { fetchBetaNotice, isPublicRoute, userInitial } from '#lib/auth.js';
-	import { isNativeApp, setStatusBarDark } from '#lib/native-app.js';
+	import { clearSharedFiles, isNativeApp, setStatusBarDark } from '#lib/native-app.js';
 	import { startTopupSync } from '#lib/app-store-purchase.js';
 	import { isAnalyticsRoute, startWebAnalytics } from '#lib/web-analytics.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
@@ -27,6 +27,8 @@
 	import LogoutDialog from '#lib/components/logout-dialog.svelte';
 	import NavigationProgress from '#lib/components/navigation-progress.svelte';
 	import { pageTitle } from '#lib/page-title.js';
+	import { reloadIgnoringInput } from '#lib/leave-guard.svelte.js';
+	import { watchOtherTabs } from '#lib/session-tabs.js';
 	import * as m from '#lib/paraglide/messages.js';
 
 	let { children } = $props();
@@ -50,6 +52,7 @@
 	let showHeader = $derived(
 		!appUpdate.required &&
 			!page.data.loadFailure &&
+			!page.error &&
 			!isPublicRoute(page.route.id) &&
 			!OWN_HEADER_ROUTES.includes(page.route.id ?? '')
 	);
@@ -88,12 +91,21 @@
 		if (isNativeApp && page.data.user) startTopupSync();
 	});
 
+	// 別のタブで違う人がログインし直したら (ログアウトも)、前の人の画面を残さない。
+	const userId = $derived(page.data.user?.id);
+	$effect(() => {
+		if (isNativeApp || userId === undefined) return;
+		return watchOtherTabs(userId, reloadIgnoringInput);
+	});
+
 	let logoutDialog = $state<ReturnType<typeof LogoutDialog> | null>(null);
 
 	// docs/architecture.md: Service Worker はセキュアコンテキストでだけ登録する (URL を自前で判定しない)。
 	// セキュアコンテキストでないときは登録処理ごと読み込まないよう、動的に import する。
 	// アプリは画面を同梱しているので登録しない (docs/mobile-app.md)。
 	onMount(() => {
+		// 前の起動で共有シートを閉じたときに残した、書き出しのファイルを消す。
+		if (isNativeApp) void clearSharedFiles();
 		if (isNativeApp || !window.isSecureContext || !('serviceWorker' in navigator)) return;
 		import('virtual:pwa-register').then(({ registerSW }) =>
 			registerSW({ immediate: true, onNeedReload: requestReload })

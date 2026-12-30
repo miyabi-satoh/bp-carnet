@@ -94,6 +94,16 @@ function reconcile(transaction: StoreTransaction): Promise<AppleTransactionStatu
 	return pending;
 }
 
+/** 枠を足した後に呼ぶもの (`onTopupApplied`)。 */
+const appliedListeners = new Set<() => void>();
+
+/** 枠を足したときに `listener` を呼ぶ。承認を待っていた購入や、前に送れなかった購入は、画面を開いている間に
+ * 後から付くので、残りを出している画面が取り直すのに使う。返した関数で止める。 */
+export function onTopupApplied(listener: () => void): () => void {
+	appliedListeners.add(listener);
+	return () => void appliedListeners.delete(listener);
+}
+
 async function send(transaction: StoreTransaction): Promise<AppleTransactionStatus | null> {
 	const result = await unwrapRequest(
 		client.POST('/api/v1/payments/apple/transactions', {
@@ -104,6 +114,7 @@ async function send(transaction: StoreTransaction): Promise<AppleTransactionStat
 	if (!result.ok) return null;
 	// 終えられなくても、サーバーの答えは出ている。残った取引は次に送ったとき、足し済みとして終える。
 	await AppStorePurchase.finish({ transactionId: transaction.transactionId }).catch(() => {});
+	if (result.data.status === 'granted') for (const listener of appliedListeners) listener();
 	return result.data.status;
 }
 

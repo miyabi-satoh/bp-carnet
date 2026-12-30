@@ -115,6 +115,27 @@ async fn issue_with<'e, E: SqliteExecutor<'e>>(
     Ok((result.rows_affected() > 0).then_some(token))
 }
 
+/// メールを送れなかったトークンを、すぐに発行し直せるようにする (発行日時を間隔の分だけ前にずらす)。
+/// 送れなかったのに間隔を待たせると、申し込み直しても黙って送られないため。
+///
+/// ADR: 消さずに残す。送信の失敗は、相手に届いた後の通信の切断でも起き、そのリンクは使えたほうがよい。
+/// 有効期限も同じだけ早まるが、メールに書いた期限との差は間隔の分だけ。
+pub async fn allow_reissue<'e, E: SqliteExecutor<'e>>(
+    executor: E,
+    token: &str,
+) -> Result<(), sqlx::Error> {
+    let token_hash = sha256_url_safe(token);
+    sqlx::query!(
+        "UPDATE email_tokens SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', expires_at, ?)
+         WHERE token_hash = ?",
+        REISSUE_COOLDOWN,
+        token_hash
+    )
+    .execute(executor)
+    .await?;
+    Ok(())
+}
+
 /// トークンを使用済みにし、紐付くユーザーの id を返す。未知・用途違い・期限切れ・使用済みなら
 /// `None`。
 ///
@@ -424,6 +445,36 @@ mod tests {
                 ("reset_password".to_string(), 1),
                 ("verify_email".to_string(), 24)
             ]
+        );
+    }
+
+    /// メールを送れなかったトークン。間隔を待たずに発行し直せ、発行し直すまでは使える (相手に届いた後の失敗もあるため)。
+    #[sqlx::test]
+    async fn a_token_whose_mail_failed_can_be_reissued_at_once(pool: SqlitePool) {
+        let user_id = insert_user(&pool, "kyoko").await;
+        let mut conn = conn(&pool).await;
+        let token = first_token(&mut conn, user_id, Purpose::ResetPassword).await;
+        assert_eq!(
+            issue(&mut *conn, user_id, Purpose::ResetPassword)
+                .await
+                .expect("発行を試せるはず"),
+            None
+        );
+
+        allow_reissue(&mut *conn, &token)
+            .await
+            .expect("発行し直せるようにできるはず");
+
+        assert!(
+            is_usable(&mut *conn, &token, Purpose::ResetPassword)
+                .await
+                .expect("照合できるはず")
+        );
+        assert!(
+            issue(&mut *conn, user_id, Purpose::ResetPassword)
+                .await
+                .expect("発行を試せるはず")
+                .is_some()
         );
     }
 }

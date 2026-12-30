@@ -24,6 +24,13 @@ export class LoginPage {
 		return this.page.getByRole('alertdialog', { name: ja.login_error_title });
 	}
 
+	/** 失敗を知らせるダイアログを閉じる。 */
+	async closeError(): Promise<void> {
+		await this.errorDialog
+			.getByRole('button', { name: ja.common_close_button, exact: true })
+			.click();
+	}
+
 	/** ユーザーIDの欄。ユーザーIDはメールアドレスなので、「メールアドレス」と書かれる。 */
 	get username(): Locator {
 		return this.page.getByLabel(ja.common_email_label, { exact: true });

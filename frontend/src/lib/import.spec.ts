@@ -5,6 +5,7 @@ import {
 	deletionWarning,
 	fetchExistingEntries,
 	importDateRange,
+	memoDateRange,
 	importFileType,
 	importRows,
 	applyEditedRow,
@@ -73,6 +74,23 @@ describe('parseCsvImport', () => {
 		const rows = parseRows(csv);
 		expect(rows[0].rowError).toBeUndefined();
 		expect(rows[0].memo).toBe('朝');
+	});
+
+	it('メモの列があるかを返す', () => {
+		const parse = (csv: string) => parseCsvImport(csv, TIME_ZONE, DEFAULT_PERIOD_THRESHOLDS);
+		expect(parse(EXPORTER_CSV)).toMatchObject({ hasMemoColumn: true });
+		expect(parse('measuredAt,systolic,diastolic\n2026-09-01 08:30,120,80\n')).toMatchObject({
+			hasMemoColumn: false
+		});
+	});
+
+	// Excel で行の中身だけを消すと、区切りのカンマだけの行が残る。
+	it('すべての欄が空の行は読み飛ばす', () => {
+		const rows = parseRows(
+			'measuredAt,systolic,diastolic,pulse,memo\n,,,,\n2026-09-01 08:30,120,80,,\n, ,,,\n'
+		);
+		expect(rows).toHaveLength(1);
+		expect(rows[0].systolic).toBe('120');
 	});
 
 	it('errors when a required header is missing', () => {
@@ -447,6 +465,17 @@ describe('importDateRange', () => {
 			validRow({ measuredAtLocal: '2026-09-10T07:00', rowError: 'x' })
 		];
 		expect(importDateRange(rows)).toEqual({ from: '2026-09-01', to: '2026-09-05' });
+	});
+});
+
+describe('memoDateRange', () => {
+	it('チェックの無い行の日も含め、値にエラーのある行の日は含めない', () => {
+		const rows = [
+			validRow({ measuredAtLocal: '2026-09-05T07:00' }),
+			validRow({ measuredAtLocal: '2026-09-01T21:00', keep: false }),
+			validRow({ measuredAtLocal: '2026-09-10T07:00', rowError: 'x' })
+		];
+		expect(memoDateRange(rows)).toEqual({ from: '2026-09-01', to: '2026-09-05' });
 	});
 });
 

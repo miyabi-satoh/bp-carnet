@@ -113,7 +113,7 @@ iOS 27 では、キーボードが出るときなどに、始まりが2回・終
 WebView のままでは動かないものを、`frontend/src/lib/native-app.ts` で呼び分ける。
 
 - 印刷: `window.print()` は何もしないので、iOS の印刷を呼ぶ `@capgo/capacitor-printer` の `printWebView` に替える。
-- CSV の書き出し: ダウンロード (`a[download]`) は何もしないので、キャッシュのディレクトリにファイルを書き、共有シートで渡す。渡したらファイルを消す。
+- CSV の書き出し: ダウンロード (`a[download]`) は何もしないので、キャッシュのディレクトリにファイルを書き、共有シートで渡す。渡したらファイルを消す。取りやめたときは、共有シートで別の送り先を選び直せるので、次の書き出しかアプリの起動のときに消す (`clearSharedFiles`)。
 - Google・LINE・Apple のログイン: ウェブのリダイレクトだとアプリの外の Safari が開いて戻れないので、上のネイティブの入口を使う。
 - ステータスバー: 既定は端末の外観に従うので、画面のライト・ダークに合わせて `SystemBars.setStyle` で文字色を変える。
 - 言語: `Info.plist` の `CFBundleDevelopmentRegion`・`CFBundleLocalizations` を `ja` だけにする。iOS はアプリが対応する言語から OS の部品 (写真の選択・共有シート・日付のピッカーなど) の言語を選ぶため。

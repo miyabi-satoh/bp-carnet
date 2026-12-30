@@ -7,6 +7,7 @@
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import EmailSentNotice from '#lib/components/email-sent-notice.svelte';
 	import * as m from '#lib/paraglide/messages.js';
+	import { holdReload } from '#lib/sw-update.svelte.js';
 	import RequiredMark from '#lib/components/required-mark.svelte';
 
 	type Props = {
@@ -25,6 +26,9 @@
 	let loading = $state(false);
 	let sent = $state(false);
 	let emailInput = $state<HTMLInputElement | null>(null);
+
+	// 入力も、送った後の案内も、新しい版への読み込み直しで消えないようにする。
+	holdReload(() => email !== '');
 
 	/** 送った後の表示から入力に戻す。押したボタンが消えるので、メール欄に移る。 */
 	async function editEmail() {

@@ -39,4 +39,25 @@ describe('RecordsViewState', () => {
 		view.revealDate('d999');
 		expect(view.listLimit).toBe(RECORD_LIST_PAGE_SIZE * 2);
 	});
+
+	it('保存の後の取り直しに失敗したら、取り直せるまで、保存できたことを伝える文を出す', async () => {
+		let ok = false;
+		const view = new RecordsViewState(async () =>
+			ok
+				? { ok: true, records: [], summary: { days: [] } }
+				: { ok: false, message: '通信エラーが発生しました' }
+		);
+		view.reloadFailureMessage = '記録は保存しました。';
+
+		await view.load();
+		expect(view.errorMessage).toBe('記録は保存しました。');
+		await view.load();
+		expect(view.errorMessage).toBe('記録は保存しました。');
+
+		ok = true;
+		await view.load();
+		ok = false;
+		await view.load();
+		expect(view.errorMessage).toBe('通信エラーが発生しました');
+	});
 });

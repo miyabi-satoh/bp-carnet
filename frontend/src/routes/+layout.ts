@@ -4,7 +4,7 @@ import { resolve } from '$app/paths';
 import { client } from '#lib/api/client.js';
 import { isPublicRoute, type LoadFailure } from '#lib/auth.js';
 import { loginUrlFrom, nextFrom } from '#lib/login-next.js';
-import { browserTimeZone, saveDetectedTimezone } from '#lib/settings.js';
+import { autoTimeZone, saveDetectedTimezone } from '#lib/settings.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { LayoutLoad } from './$types';
 
@@ -59,9 +59,9 @@ export const load: LayoutLoad = async ({ route, url, untrack }) => {
 	if (!response.ok || !data) return { user: null, loadFailure: 'server' as LoadFailure };
 
 	// 自動設定なら、ブラウザのタイムゾーンに揃える。揃えられなくても保存値のまま開く。
-	const detected = browserTimeZone();
+	const detected = autoTimeZone(data.timezone);
 	const syncKey = `${data.id}:${detected}`;
-	if (data.timezoneAuto && detected && detected !== data.timezone && syncKey !== failedSync) {
+	if (data.timezoneAuto && detected !== data.timezone && syncKey !== failedSync) {
 		const result = await saveDetectedTimezone(detected);
 		if (result.ok) {
 			data = { ...data, timezone: result.data.timezone, timezoneAuto: result.data.timezoneAuto };

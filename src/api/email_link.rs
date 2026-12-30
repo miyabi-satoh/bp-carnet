@@ -99,6 +99,13 @@ pub fn username_from_email(email: &str) -> Result<String, AppError> {
     Ok(username)
 }
 
+/// メールを送れなかったリンクを、待たずに申し込み直せるようにする ([`email_token::allow_reissue`])。
+pub async fn allow_reissue(state: &AppState, token: &str) {
+    if let Err(err) = email_token::allow_reissue(&state.pool, token).await {
+        tracing::error!(error = %crate::error_chain_line(&err), "送れなかったリンクを、発行し直せるようにできませんでした");
+    }
+}
+
 /// リンクの先で設定する新しいパスワード (確認完了・再設定) を検証し、トークンを使い済みにして、
 /// 紐付くユーザーの id とパスワードのハッシュを返す。
 ///
