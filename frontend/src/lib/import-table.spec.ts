@@ -36,7 +36,7 @@ describe('tableSample', () => {
 		expect(sample.split('\n')[0].endsWith(',systolic')).toBe(true);
 	});
 
-	it.each(['24/01/05', '1月5日', 'R6.1.5', '5-Jan-24', 'Jan 5, 2024', '1704412800000'])(
+	it.each(['24/01/05', '1月5日', 'R6.1.5', '5-Jan-24', 'Jan 5, 24', '1704412800000'])(
 		'日付が %s の行も記録の行とみなし、長いメモを送らない',
 		(date) => {
 			expect(tableSample(`date,sys,memo\n${date},120,${'x'.repeat(1000)}`)).toHaveLength(
