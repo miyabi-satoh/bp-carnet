@@ -12,7 +12,7 @@ import {
 	confidenceLevel,
 	extractFromPhoto,
 	fetchOcrStatus,
-	inferMeasuredOnYear,
+	inferMeasuredOnDates,
 	memoRowNote,
 	memoRowStatus,
 	memoRowsFromReadings,
@@ -156,52 +156,115 @@ describe('confidenceLevel', () => {
 	});
 });
 
-describe('inferMeasuredOnYear', () => {
+describe('inferMeasuredOnDates', () => {
+	const infer = (measuredOn: string | null | undefined, today: Date) =>
+		inferMeasuredOnDates([measuredOn], today)[0];
 	const now = new Date(2026, 8, 7); // 2026-09-07 (ローカル時刻)
 
 	it('assumes the current year when the resulting date is not in the future', () => {
-		expect(inferMeasuredOnYear('09-05', now)).toBe('2026-09-05');
+		expect(infer('09-05', now)).toBe('2026-09-05');
 	});
 
 	it('treats today as not-yet-future (does not roll back)', () => {
-		expect(inferMeasuredOnYear('09-07', now)).toBe('2026-09-07');
+		expect(infer('09-07', now)).toBe('2026-09-07');
 	});
 
 	it('rolls back one year when the current-year date would be in the future', () => {
 		// 12月分のメモを年明けに読み込んだケースを想定。
-		expect(inferMeasuredOnYear('12-31', now)).toBe('2025-12-31');
+		expect(infer('12-31', now)).toBe('2025-12-31');
 	});
 
 	it('今年・去年のどちらにも無い月日は、今日にせず空にする (行を「要確認」にするため)', () => {
 		// "02-31" は Date コンストラクタに渡すと繰り上がって 3/2 や 3/3 になってしまうが、
 		// そもそも実在しない日付なので OCR の誤読とみなす。
 		// 2026年・2025年 (今年・去年) はどちらもうるう年ではないため "02-29" もここに含まれる。
-		expect(inferMeasuredOnYear('02-31', now)).toBe('');
-		expect(inferMeasuredOnYear('00-00', now)).toBe('');
-		expect(inferMeasuredOnYear('13-01', now)).toBe('');
-		expect(inferMeasuredOnYear('02-29', now)).toBe('');
+		expect(infer('02-31', now)).toBe('');
+		expect(infer('00-00', now)).toBe('');
+		expect(infer('13-01', now)).toBe('');
+		expect(infer('02-29', now)).toBe('');
 	});
 
 	it('resolves a leap day to last year when this year does not have one but last year does', () => {
 		const nonLeapNow = new Date(2025, 8, 7); // 2025-09-07 (2025年はうるう年でない、2024年はうるう年)
-		expect(inferMeasuredOnYear('02-29', nonLeapNow)).toBe('2024-02-29');
+		expect(infer('02-29', nonLeapNow)).toBe('2024-02-29');
 	});
 
 	it('"MM-DD" でなければ、今日にせず空にする', () => {
-		expect(inferMeasuredOnYear('', now)).toBe('');
-		expect(inferMeasuredOnYear(null, now)).toBe('');
-		expect(inferMeasuredOnYear(undefined, now)).toBe('');
+		expect(infer('', now)).toBe('');
+		expect(infer(null, now)).toBe('');
+		expect(infer(undefined, now)).toBe('');
 	});
 });
 
 describe('手帳の年', () => {
 	const now = new Date(2026, 8, 7);
-	const rowsFor = (measuredOn: (string | null)[]) =>
+	const rowsFor = (measuredOn: (string | null)[], today = now) =>
 		memoRowsFromReadings(
 			measuredOn.map((date) => reading({ measuredOn: date })),
 			DEFAULT_PERIOD_THRESHOLDS,
-			now
+			today
 		);
+	const datesFor = (measuredOn: (string | null)[], today: Date) =>
+		rowsFor(measuredOn, today).map((row) => row.measuredOnDate);
+
+	it('去年の同じ月のページは、今日より前の月日の行も含めて、1ページをまとめて去年にする', () => {
+		const july15 = new Date(2026, 6, 15);
+		const rows = rowsFor(['07-01', '07-15', '07-16', '07-31'], july15);
+
+		expect(rows.map((row) => row.measuredOnDate)).toEqual([
+			'2025-07-01',
+			'2025-07-15',
+			'2025-07-16',
+			'2025-07-31'
+		]);
+		expect(memoRowsYear(rows)).toBe(2025);
+	});
+
+	it('12月から1月へ折り返す所だけを、年の境にする', () => {
+		const january5 = new Date(2027, 0, 5);
+		expect(datesFor(['12-30', '12-31', '01-01', '01-02'], january5)).toEqual([
+			'2026-12-30',
+			'2026-12-31',
+			'2027-01-01',
+			'2027-01-02'
+		]);
+		// 去年の年末年始のページ。1月の後ろの行が先の日付になるので、1年前へまとめて移る。
+		expect(datesFor(['12-31', '01-01', '01-06', '01-07'], january5)).toEqual([
+			'2025-12-31',
+			'2026-01-01',
+			'2026-01-06',
+			'2026-01-07'
+		]);
+	});
+
+	it('新しい順に書いたページでも、1月から12月へ戻る所を年の境にする', () => {
+		expect(datesFor(['01-02', '01-01', '12-31', '12-30'], new Date(2027, 0, 5))).toEqual([
+			'2027-01-02',
+			'2027-01-01',
+			'2026-12-31',
+			'2026-12-30'
+		]);
+	});
+
+	it('月を読み違えた1行があっても、ほかの行の年は変えない', () => {
+		const july15 = new Date(2026, 6, 15);
+		// 7月を1月と読み違えた行。折り返したとみなした先は来年で、ありえないので、日付の無い「要確認」にする。
+		const rows = rowsFor(['07-08', '01-09', '07-10', '07-11'], july15);
+		expect(rows.map((row) => row.measuredOnDate)).toEqual([
+			'2026-07-08',
+			'',
+			'2026-07-10',
+			'2026-07-11'
+		]);
+		expect(memoRowsYear(rows)).toBe(2026);
+		// 7月を9月と読み違えた行。
+		expect(datesFor(['07-08', '09-09', '07-10', '07-11'], july15)).toEqual([
+			'2026-07-08',
+			'2026-09-09',
+			'2026-07-10',
+			'2026-07-11'
+		]);
+	});
 
 	it('年の変わり目をまたぐページは、新しいほうの年を欄に出す', () => {
 		expect(memoRowsYear(rowsFor(['12-30', '01-02']))).toBe(2026);
