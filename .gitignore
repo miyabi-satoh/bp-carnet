@@ -11,9 +11,6 @@
 # sqlx-cli / sqlx::query! マクロ用 (DATABASE_URL は各自ローカルで設定する)
 .env
 
-# `just spec` の生成物 (スクリーンショット込みの画面ごとの仕様書)
-/docs/generated
-
 # Added by cargo
 
 /target

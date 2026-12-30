@@ -49,7 +49,7 @@ export default defineConfig(
 		}
 	},
 	{
-		// e2e と画面の撮影 (scripts/shots.ts) で差し止めたリクエストは `fetchRoute` (e2e/helpers.ts) で送る。`route.fetch()` は、
+		// e2e で差し止めたリクエストは `fetchRoute` (e2e/helpers.ts) で送る。`route.fetch()` は、
 		// Firefox で検証用に当てると zstd の応答を圧縮されたままページに渡すため (→ fetchRoute のコメント)。
 		files: ['e2e/**/*.ts', 'scripts/**/*.ts'],
 		ignores: ['e2e/helpers.ts'],

@@ -777,7 +777,6 @@ just sqlx-prepare # sqlx::query! 系マクロのオフラインキャッシュ (
 just licenses    # iPhone アプリの部品のライセンス表示を作成し直す (要ネット。→ docs/third-party-licenses.md)
 just licenses-check # ライセンス表示が現在の依存と合っているかと、サーバーの依存に AGPL などがないかを検査 (書き換えない)
 just ios-packages-check # iPhone アプリの Swift のパッケージが Capacitor のプラグインと合っているかを検査 (cap update ios で Package.swift と symlinks は書き換える)
-just spec <dir>  # 画面ごとの仕様書に実写を差し込んで生成し、mo に追加する (要: mo。原稿はリポジトリの外)
 just fmt         # コード整形 (cargo fmt + oxfmt)
 just lint        # Lint (fmt-check + clippy + eslint + 自前の検査)
 just check       # 型検査 (cargo check + svelte-check)
