@@ -59,14 +59,19 @@ function firstLines(text: string, count: number): string[] {
 	return lines;
 }
 
+/** 先頭の `max` 文字。絵文字の途中で切れたら、その半分も落とす (残すと、サーバーが JSON として読めない)。 */
+function cut(text: string, max: number): string {
+	return text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+}
+
 /** 列を決めてもらうために Gemini へ送る、ファイルの先頭の数行。短くするのは記録の行だけにする。見出しの行を切ると、
  * 列の多い表 (Samsung Health など) で、後ろにある血圧の列の名前が届かないため。 */
 export function tableSample(text: string): string {
 	const lines = firstLines(text, SAMPLE_LINES).map((line) =>
-		DATE_LIKE.test(line) ? line.slice(0, SAMPLE_LINE_MAX_CHARS) : line
+		DATE_LIKE.test(line) ? cut(line, SAMPLE_LINE_MAX_CHARS) : line
 	);
 	while (lines.length > 1 && lines.join('\n').length > SAMPLE_MAX_CHARS) lines.pop();
-	return lines.join('\n').slice(0, SAMPLE_MAX_CHARS);
+	return cut(lines.join('\n'), SAMPLE_MAX_CHARS);
 }
 
 const MONTH_NAMES = [

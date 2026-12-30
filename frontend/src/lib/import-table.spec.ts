@@ -45,6 +45,12 @@ describe('tableSample', () => {
 		}
 	);
 
+	it('長いメモを、絵文字の途中で切らない', () => {
+		const record = `2026-02-01,120,${'😀'.repeat(400)}`;
+		expect(record.charCodeAt(399)).toBe('😀'.charCodeAt(0));
+		expect(tableSample(record)).toBe(record.slice(0, 399));
+	});
+
 	it('サーバーが受け取る長さを超えるなら、見出しの行を残して後ろの行を減らす', () => {
 		const header = `${'x'.repeat(5000)},systolic`;
 		const records = Array.from({ length: 11 }, () => `2026-02-01,${'y'.repeat(1000)}`);
