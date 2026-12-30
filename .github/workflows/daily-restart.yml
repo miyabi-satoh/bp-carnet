@@ -28,7 +28,7 @@ jobs:
       deployment: false
     steps:
       # 入るコマンドは flyctl だけ (fly の別名は無い)。
-      - uses: superfly/flyctl-actions/setup-flyctl@v1
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
 
       - name: Restart the machine
         # shell を書くと pipefail が付き、flyctl machine list の失敗 (トークンの失効など) がそこで止まる。
