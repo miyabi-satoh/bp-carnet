@@ -47,7 +47,7 @@
 	{#each cards as card (card.label)}
 		<!-- 紙面は影を出さず枠線で囲む。 -->
 		<div
-			class="min-w-36 flex-1 rounded-lg raised bg-card px-4 py-3.5 print:border print:p-3 print:shadow-none"
+			class="grow basis-36 rounded-lg raised bg-card px-4 py-3.5 print:border print:p-3 print:shadow-none"
 		>
 			<div class={['mb-1 text-sm font-bold', card.labelClass]}>{card.label}</div>
 			<div class="text-2xl font-bold">
