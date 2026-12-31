@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { halfWidthInput } from '#lib/half-width.js';
 	import AuthCard from '#lib/components/auth-card.svelte';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -11,6 +11,8 @@
 	import RequiredMark from '#lib/components/required-mark.svelte';
 
 	type Props = {
+		/** 欄に初めから入れておく値。 */
+		initialEmail?: string;
 		submitLabel: string;
 		/** 送信ボタンの直上に置くもの (サインアップの同意の文)。 */
 		beforeSubmit?: Snippet;
@@ -20,9 +22,16 @@
 		onsubmit: (email: string) => Promise<boolean>;
 	};
 
-	let { submitLabel, beforeSubmit, sentTitle, sentDescription, onsubmit }: Props = $props();
+	let {
+		initialEmail = '',
+		submitLabel,
+		beforeSubmit,
+		sentTitle,
+		sentDescription,
+		onsubmit
+	}: Props = $props();
 
-	let email = $state('');
+	let email = $state(untrack(() => initialEmail));
 	let loading = $state(false);
 	let sent = $state(false);
 	let emailInput = $state<HTMLInputElement | null>(null);

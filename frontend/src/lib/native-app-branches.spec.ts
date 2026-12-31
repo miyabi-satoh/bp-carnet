@@ -149,7 +149,7 @@ describe('loginWithApple', () => {
 describe('logout (アプリ)', () => {
 	it('アプリ用の入口を呼び、トークンを消す', async () => {
 		vi.mocked(client.POST).mockReturnValue(respond(204));
-		expect(await logout()).toBe(true);
+		expect(await logout()).toEqual({ ok: true });
 		expect(client.POST).toHaveBeenCalledWith('/api/v1/app/auth/logout');
 		expect(clearAppToken).toHaveBeenCalled();
 	});
@@ -157,13 +157,13 @@ describe('logout (アプリ)', () => {
 	it('キーチェーンから消せなくても、サーバーで失効していればログアウトできる', async () => {
 		vi.mocked(client.POST).mockReturnValue(respond(204));
 		vi.mocked(clearAppToken).mockRejectedValueOnce(new Error('keychain'));
-		expect(await logout()).toBe(true);
+		expect(await logout()).toEqual({ ok: true });
 	});
 
 	// サーバーのトークンが生きたまま手元だけ消すと、ログアウトしたつもりで有効なトークンが残る。
 	it('失敗したらトークンを消さない', async () => {
 		vi.mocked(client.POST).mockReturnValue(respond(500));
-		expect(await logout()).toBe(false);
+		expect(await logout()).toMatchObject({ ok: false });
 		expect(clearAppToken).not.toHaveBeenCalled();
 	});
 });

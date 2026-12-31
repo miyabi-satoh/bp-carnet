@@ -3,6 +3,7 @@ import * as m from '#lib/paraglide/messages.js';
 
 vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
 	goto: vi.fn(),
 	refreshAll: vi.fn()
 }));

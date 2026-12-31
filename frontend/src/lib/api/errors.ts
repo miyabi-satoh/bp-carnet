@@ -113,7 +113,7 @@ const MESSAGES: Record<ErrorCode, () => string> = {
 	app_store_unavailable: m.error_app_store_unavailable
 };
 
-/** 想定外の形のレスポンスや通信エラーに使う汎用文言。 */
+/** 想定外の形のレスポンスなどに使う汎用文言。 */
 export const GENERIC_ERROR_MESSAGE = m.error_generic;
 
 /**
@@ -243,6 +243,20 @@ function failure(body: unknown): ApiFailure {
 	return { ok: false, message: errorMessage(body), code: errorCode(body) };
 }
 
+/** サーバーから応答がなかった (通信が切れている・時間の上限で打ち切った)。`client.ts` が投げる。 */
+export class NoResponseError extends Error {
+	override name = 'NoResponseError';
+}
+
+/** 呼び出しが投げた例外を、表示用の文言つきの失敗にする。応答がなかったときは、待っても直らないので通信の
+ * 確認を促す。応答の本文が壊れているなど、ほかの例外は汎用文言にする。 */
+export function requestFailure(error: unknown): ApiFailure {
+	return {
+		ok: false,
+		message: error instanceof NoResponseError ? m.error_no_response() : GENERIC_ERROR_MESSAGE()
+	};
+}
+
 /** openapi-fetch の呼び出し結果を、成功か「表示用の文言つきの失敗」に畳む。
  *
  * `if (!response.ok || !data)` を書いてから `errorMessage(error)` を引く、という同じ4行が
@@ -275,16 +289,16 @@ export function ensureOk(result: { error?: unknown; response: Response }): ApiRe
 }
 
 /** `unwrap()` を、openapi-fetch の呼び出し (Promise) ごと受け取る版。通信エラー (fetch の例外) も
- * 汎用文言の失敗に畳む。
+ * 失敗に畳む (`requestFailure`)。
  *
- * `#lib` のラッパーごとに `try { ... } catch { return 汎用文言 }` を書く定型を集約する。 */
+ * `#lib` のラッパーごとに `try { ... } catch { ... }` を書く定型を集約する。 */
 export async function unwrapRequest<T>(
 	request: Promise<{ data?: T; error?: unknown; response: Response }>
 ): Promise<ApiResult<{ data: T }>> {
 	try {
 		return unwrap(await request);
-	} catch {
-		return { ok: false, message: GENERIC_ERROR_MESSAGE() };
+	} catch (error) {
+		return requestFailure(error);
 	}
 }
 
@@ -294,7 +308,7 @@ export async function ensureOkRequest(
 ): Promise<ApiResult> {
 	try {
 		return ensureOk(await request);
-	} catch {
-		return { ok: false, message: GENERIC_ERROR_MESSAGE() };
+	} catch (error) {
+		return requestFailure(error);
 	}
 }

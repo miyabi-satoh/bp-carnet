@@ -14,11 +14,15 @@
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
 	import PageResult from '#lib/components/page-result.svelte';
 	import * as m from '#lib/paraglide/messages.js';
+	import { takeResetEmail } from '#lib/reset-email.js';
 	import LockIcon from '@lucide/svelte/icons/lock';
 
 	/** 再設定のメールのリンク。`token` が無ければ再設定の申し込みを受け付ける。 */
 	const link = new EmailLinkState('password-reset');
 	const { token, fromApp } = link;
+
+	/** ログイン画面で入れてあったメールアドレス。 */
+	const initialEmail = takeResetEmail();
 
 	/** 再設定できたらフォームを結果に差し替える。 */
 	let done = $state(false);
@@ -50,6 +54,7 @@
 	<AuthPageHeader icon={LockIcon} title={m.reset_password_title()} />
 	{#if token === null}
 		<EmailRequestForm
+			{initialEmail}
 			submitLabel={m.reset_password_request_submit_button()}
 			sentTitle={m.reset_password_sent_title()}
 			sentDescription={m.reset_password_sent_description()}

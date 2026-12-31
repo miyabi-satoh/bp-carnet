@@ -97,8 +97,10 @@ test('パスワードの再設定を申し込むとメールが届き、リン�
 
 	const login = new LoginPage(page);
 	await login.open();
+	// ログイン画面で入れたメールアドレスは、入れ直さなくてよい。URL には載せない (openForgotPassword が確かめる)。
+	await login.username.fill(email);
 	const resetPassword = await login.openForgotPassword();
-	await resetPassword.email.fill(email);
+	await expect(resetPassword.email).toHaveValue(email);
 	await resetPassword.submitButton.click();
 	await expect(resetPassword.sentTitle).toBeVisible();
 	await expect(resetPassword.sentTo(email)).toBeVisible();

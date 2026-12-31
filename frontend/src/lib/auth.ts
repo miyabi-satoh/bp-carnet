@@ -281,22 +281,23 @@ export function completeSignup(token: string, password: string): Promise<ApiResu
 
 /** ログアウトする。ヘッダーのユーザーメニューと設定画面の両方から呼ぶため共通化した。
  * サーバー側でセッションを破棄できていない状態のままログイン画面へ遷移すると、共有端末で
- * 「ログアウトしたつもり」で有効なセッションが残ってしまうため、失敗 (`false`) を返した
+ * 「ログアウトしたつもり」で有効なセッションが残ってしまうため、失敗を返した
  * 呼び出し元は遷移しないこと。 */
-export async function logout(): Promise<boolean> {
+export async function logout(): Promise<ApiResult> {
 	if (isNativeApp) {
-		if (!(await ensureOkRequest(client.POST('/api/v1/app/auth/logout'))).ok) return false;
+		const result = await ensureOkRequest(client.POST('/api/v1/app/auth/logout'));
+		if (!result.ok) return result;
 		// サーバーのトークンはもう効かないので、キーチェーンから消せなくてもログアウトは済んでいる。
 		try {
 			await clearAppToken();
 		} catch {
 			// 残ったトークンは、次に起動したとき 401 になってログイン画面へ送られる。
 		}
-		return true;
+		return result;
 	}
-	const { ok } = await ensureOkRequest(client.POST('/api/v1/auth/logout'));
-	if (ok) announceSignedOut();
-	return ok;
+	const result = await ensureOkRequest(client.POST('/api/v1/auth/logout'));
+	if (result.ok) announceSignedOut();
+	return result;
 }
 
 /** アカウントの削除を予約する。即時には削除されず、猶予期間中にログインし直すと取り消される
