@@ -198,7 +198,7 @@
 	async function readBlockedReason(disabledMessage: string): Promise<string | undefined> {
 		const status = await fetchOcrStatus();
 		// 状態を取れなかった (通信の失敗など) のは、無効とは違う。
-		if (status.enabled === null) return GENERIC_ERROR_MESSAGE();
+		if (status.enabled === null) return status.failureMessage ?? GENERIC_ERROR_MESSAGE();
 		if (!status.enabled) return disabledMessage;
 		if (quotasExhausted(status.quotas)) return budgetExhaustedMessage(status);
 		return undefined;

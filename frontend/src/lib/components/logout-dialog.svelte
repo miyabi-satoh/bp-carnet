@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { GENERIC_ERROR_MESSAGE } from '#lib/api/errors.js';
 	import { logout } from '#lib/auth.js';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
@@ -27,14 +26,14 @@
 	async function confirm() {
 		if (loading) return;
 		loading = true;
-		let ok: Awaited<ReturnType<typeof logout>>;
+		let result: Awaited<ReturnType<typeof logout>>;
 		try {
-			ok = await logout();
+			result = await logout();
 		} finally {
 			loading = false;
 		}
-		if (!ok) {
-			errorDialog?.show(m.logout_dialog_error_title(), GENERIC_ERROR_MESSAGE());
+		if (!result.ok) {
+			errorDialog?.show(m.logout_dialog_error_title(), result.message);
 			return;
 		}
 		// 自分で閉じる (ヘッダーの分はルートのレイアウトにあり、ログイン画面へ移っても残るため)。
