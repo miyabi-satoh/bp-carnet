@@ -313,7 +313,7 @@ pub struct OcrResult {
     pub raw_display: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<OcrReading>,
-    /// `memo` のときの行ごとの読み取り結果。行が無ければ (他の `kind` を含む) 欄ごと省く。
+    /// `memo` のときの行ごとの読み取り結果。行が無ければ (ほかの `kind` を含む) 欄ごと省く。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub readings: Vec<OcrReading>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -939,7 +939,7 @@ mod tests {
 
     #[test]
     fn missing_numeric_field_in_reading_defaults_to_zero() {
-        // Gemini がキーの欠けた行を返しても、1行の欠落で手書きメモの他の行も含めた
+        // Gemini がキーの欠けた行を返しても、1行の欠落で手書きメモのほかの行も含めた
         // 応答全体を失敗させないよう、欠けた値は 0 として読む。
         let reading: OcrReading = serde_json::from_str(r#"{"systolic":128,"pulse":70}"#)
             .expect("failed to deserialize OcrReading");

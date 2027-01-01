@@ -1,24 +1,23 @@
 import { browser } from '$app/env';
 import { page } from '$app/state';
 import { bpValueIssues, type BpField } from '#lib/bp-values.js';
+import { createHandoff } from '#lib/handoff.js';
 import * as m from '#lib/paraglide/messages.js';
 import { formatDateOnly, isLocalDateTime, localToday } from '#lib/period.js';
 import { parseOptionalStrictInt } from '#lib/utils.js';
 
 /** ホーム画面で記録フォームを開くよう頼まれているか。写真で記録のページの「数字で入力」から
- * ホーム画面へ戻るときに使う。モジュールの変数で持つ (`#lib/file-handoff.js` と同じ)。 */
-let manualEntryRequested = false;
+ * ホーム画面へ戻るときに使う。 */
+const manualEntryHandoff = createHandoff<true>();
 
 /** ホーム画面へ移ったら、記録フォームを新規登録で開くよう頼む。 */
 export function requestManualEntry(): void {
-	manualEntryRequested = true;
+	manualEntryHandoff.set(true);
 }
 
 /** `requestManualEntry` で頼まれていたかを返し、頼みを消す。 */
 export function takeManualEntryRequest(): boolean {
-	const requested = manualEntryRequested;
-	manualEntryRequested = false;
-	return requested;
+	return manualEntryHandoff.take() ?? false;
 }
 
 /** 記録フォームの入力値。数値の欄は入力されたままの文字列で持つ (数字以外が入力されたことを

@@ -35,7 +35,7 @@ async fn unlink_removes_the_link_of_an_account_with_a_password(pool: SqlitePool)
     assert_eq!(response.status(), StatusCode::OK);
 }
 
-/// パスワードも他の連携も無いアカウントは、最後のログイン方法を外せない。
+/// パスワードもほかの連携も無いアカウントは、最後のログイン方法を外せない。
 #[sqlx::test]
 async fn unlink_of_the_only_login_method_is_rejected(pool: SqlitePool) {
     let mock = start_google_mock(google_claims("sub-1", "kyoko@example.com", true)).await;

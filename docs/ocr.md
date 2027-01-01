@@ -11,7 +11,7 @@
 - `src/ocr_usage.rs`: 枠の並び (`quotas`)・残りの判定・使った額の引き落とし・同時に1件の制限
 - `src/ocr_consent.rs`: 写真を送ることへの同意
 - `src/ocr_dump.rs`: デバッグ用に Gemini とのやりとりを残す・使い回す
-- `src/ocr_files.rs`・`src/api/ocr_files.rs`: 他のアプリが書き出したファイルの読み取り (`POST /api/v1/ocr/table-columns`・`POST /api/v1/ocr/document`、docs/import-export.md「他のアプリのファイル」)。Gemini への送り方・同時に1件・枠・使った額の数え方は、この文書のとおり。写真を送る同意は見ない
+- `src/ocr_files.rs`・`src/api/ocr_files.rs`: ほかのアプリが書き出したファイルの読み取り (`POST /api/v1/ocr/table-columns`・`POST /api/v1/ocr/document`、docs/import-export.md「ほかのアプリのファイル」)。Gemini への送り方・同時に1件・枠・使った額の数え方は、この文書のとおり。写真を送る同意は見ない
 - `frontend/src/lib/ocr.ts`・`ocr-image.ts`: 送る前の縮小・信頼度の段階・手書きの行の扱い
 
 ## 有効化

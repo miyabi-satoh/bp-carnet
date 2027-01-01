@@ -21,7 +21,7 @@ pub fn is_from_app(headers: &HeaderMap) -> bool {
         .is_some_and(|origin| origin.as_bytes() == APP_ORIGIN.as_bytes())
 }
 
-/// `Authorization: Bearer <token>` のトークン。他の方式や読めない値は、無いものとして扱う
+/// `Authorization: Bearer <token>` のトークン。ほかの方式や読めない値は、無いものとして扱う
 /// (その場合はセッションで判定する)。
 pub fn bearer(headers: &HeaderMap) -> Option<&str> {
     let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;

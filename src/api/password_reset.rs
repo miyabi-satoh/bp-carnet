@@ -94,9 +94,7 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
         Purpose::ResetPassword | Purpose::ChangeEmail => ("/reset-password", SUBJECT, body),
     };
     slot.sent();
-    let link = state
-        .mailer
-        .link(&email_link::link_path(path, &token, from_app));
+    let link = email_link::link(&state, path, &token, from_app);
     if let Err(err) = state.mailer.send(&username, subject, body(&link)).await {
         tracing::error!(error = %crate::error_chain_line(&err), "パスワード再設定のメールを送れませんでした");
         email_link::allow_reissue(&state, &token).await;

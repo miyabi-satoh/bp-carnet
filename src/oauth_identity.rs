@@ -202,7 +202,7 @@ pub async fn find_or_create_user(
         return Ok(FoundUser::existing(user_id));
     }
 
-    // argon2 のハッシュ化 (CPU バウンド、spawn_blocking) はトランザクション開始前に済ませ、
+    // argon2 のハッシュ化 (時間がかかり、順番待ちもある) はトランザクション開始前に済ませ、
     // SQLite の書き込みトランザクションをその間保持しないようにする。
     let unusable_hash = auth::unusable_password_hash().await?;
 

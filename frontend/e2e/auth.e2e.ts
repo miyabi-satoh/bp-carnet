@@ -1,7 +1,7 @@
 // ログイン・ログアウトと、未ログイン時の誘導。
 // e2eプロジェクトの既定storageStateは管理者ログイン済みのため、このファイルでは
 // 空のstorageStateに上書きして未ログイン状態から始める。
-// ログアウトは今のセッションだけを破棄するので、他のテストが使い回すログイン状態は失効しない。
+// ログアウトは今のセッションだけを破棄するので、ほかのテストが使い回すログイン状態は失効しない。
 import { ADMIN_USERNAME, ADMIN_PASSWORD } from './auth';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { HomePage } from './pages/home-page';

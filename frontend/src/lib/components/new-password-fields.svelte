@@ -9,7 +9,7 @@
 		policy: PasswordPolicy;
 		passwordLabel: string;
 		confirmLabel: string;
-		/** 欄の id の接頭辞。同じ画面に置く他の欄と衝突しないように呼び出し側で決める。 */
+		/** 欄の id の接頭辞。同じ画面に置くほかの欄と衝突しないように呼び出し側で決める。 */
 		idPrefix: string;
 		password: string;
 		confirmation: string;

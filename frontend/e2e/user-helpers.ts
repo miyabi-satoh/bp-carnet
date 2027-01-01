@@ -1,5 +1,5 @@
 // 設定やユーザーの状態を変えるテスト、集計の値を確かめるテストは、共有の管理者ではなく
-// テストごとの使い捨てユーザーで行う。管理者や他のテストのデータに左右されず、残しもしないため
+// テストごとの使い捨てユーザーで行う。管理者やほかのテストのデータに左右されず、残しもしないため
 // (`E2E_KEEP_DATA=1` で残すときを除く、→ kept-data.ts)。
 // テストからは fixture (`throwawayUser`、→ fixtures.ts) として使う。
 import { randomUUID } from 'node:crypto';
@@ -43,7 +43,7 @@ export async function createThrowawayUser(
  * 使い捨てユーザーの記録を消してから、ユーザーを消す。後片付け専用で、失敗は警告に留める。
  * 記録はユーザーの削除で一緒に消えるが、猶予期間のあいだ残さないよう先に消す。記録を消すには
  * そのユーザーのログインが要るので、`newRequest` で作ったコンテキストで今のパスワードでログインし直す
- * (テストの `page` は閉じていることがあり、パスワードの変更で他のセッションは断たれるため)。
+ * (テストの `page` は閉じていることがあり、パスワードの変更でほかのセッションは断たれるため)。
  */
 export async function removeThrowawayUser(
 	adminRequest: APIRequestContext,

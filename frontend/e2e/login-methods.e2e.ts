@@ -77,7 +77,7 @@ test('パスワードが無くても連携が2つあれば片方は外せて、�
 	await expect(settings.loginMethodsHeading).toBeFocused();
 });
 
-test('パスワードも他の連携も無いときは、ボタンを出さずに理由を出す', async ({ page }) => {
+test('パスワードもほかの連携も無いときは、ボタンを出さずに理由を出す', async ({ page }) => {
 	await mockLinkedProviders(page, { passwordUsable: false, linkedProviders: ['google'] });
 	const settings = new SettingsPage(page);
 	await settings.open();

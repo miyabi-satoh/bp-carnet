@@ -226,7 +226,7 @@ async fn login_rate_limit_counts_per_client(pool: SqlitePool) {
     assert_eq!(owner, StatusCode::OK);
 }
 
-/// 名前を変えながら試しても、同じ接続元からは1分に30回で止まる。他の接続元は巻き込まない。
+/// 名前を変えながら試しても、同じ接続元からは1分に30回で止まる。ほかの接続元は巻き込まない。
 #[sqlx::test]
 async fn login_rate_limit_stops_a_client_trying_many_usernames(pool: SqlitePool) {
     insert_user(&pool, "admin", "password").await;

@@ -371,7 +371,7 @@ async fn import_records_counts_deletions_across_days(pool: SqlitePool) {
     assert_eq!(measured.len(), 3, "9/3 の既存 + 取り込んだ2件");
 }
 
-/// 他ユーザーの記録は、置き換える日そのものにあっても削除されないこと (データ完全分離) を
+/// ほかのユーザーの記録は、置き換える日そのものにあっても削除されないこと (データ完全分離) を
 /// 確認する。bob の記録を alice が置き換える日に置くことで、`DELETE` の `user_id` 条件が
 /// 効いていることを確かめる (別の日に置くと、対象日でないだけで消えず、検証にならない)。
 #[sqlx::test]
@@ -411,7 +411,7 @@ async fn import_records_does_not_touch_other_users_records(pool: SqlitePool) {
     );
 }
 
-/// ユーザーごとにデータが完全分離されていること (他ユーザーの記録は一覧に出てこないこと) を
+/// ユーザーごとにデータが完全分離されていること (ほかのユーザーの記録は一覧に出てこないこと) を
 /// 確認する。
 #[sqlx::test]
 async fn list_records_only_returns_own_users_records(pool: SqlitePool) {
@@ -473,8 +473,8 @@ async fn record_apis_return_json_envelope_for_non_numeric_id(pool: SqlitePool) {
     }
 }
 
-/// 無い記録と他ユーザーの記録は、直す・消すのどちらも同じ 404 にする (存在有無を教えないため)。
-/// 他ユーザーの記録は変わらず残ること (データ分離) も確かめる。
+/// 無い記録とほかのユーザーの記録は、直す・消すのどちらも同じ 404 にする (存在有無を教えないため)。
+/// ほかのユーザーの記録は変わらず残ること (データ分離) も確かめる。
 #[sqlx::test]
 async fn record_apis_return_404_for_missing_or_other_users_records(pool: SqlitePool) {
     let (app, alice_cookie, bob_cookie) = alice_and_bob(pool).await;

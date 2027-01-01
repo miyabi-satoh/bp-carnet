@@ -1359,7 +1359,7 @@ export interface components {
         /**
          * @description コールバックで受け取る値 (Google・LINE はクエリ、Apple はフォーム)。
          *
-         *     ADR: 抽出には (他のハンドラと違い) `AppQuery` などではなく生の `Query`・`Form` を使う。
+         *     ADR: 抽出には (ほかのハンドラと違い) `AppQuery` などではなく生の `Query`・`Form` を使う。
          *     `App*` の抽出失敗は常に JSON envelope の `AppError` になるが、コールバックは失敗時も
          *     `/login?oauthError=...` へのリダイレクトで返す必要があるため。
          */
@@ -1688,7 +1688,7 @@ export interface components {
             notes?: string | null;
             rawDisplay?: string | null;
             reading?: components["schemas"]["OcrReading"] | null;
-            /** @description `memo` のときの行ごとの読み取り結果。行が無ければ (他の `kind` を含む) 欄ごと省く。 */
+            /** @description `memo` のときの行ごとの読み取り結果。行が無ければ (ほかの `kind` を含む) 欄ごと省く。 */
             readings?: components["schemas"]["OcrReading"][];
             usage: components["schemas"]["OcrUsage"];
         };
@@ -5220,7 +5220,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 指定した id のレコードが存在しない、または他ユーザーのもの */
+            /** @description 指定した id のレコードが存在しない、またはほかのユーザーのもの */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5283,7 +5283,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 指定した id のレコードが存在しない、または他ユーザーのもの */
+            /** @description 指定した id のレコードが存在しない、またはほかのユーザーのもの */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5370,7 +5370,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 指定した id のレコードが存在しない、または他ユーザーのもの */
+            /** @description 指定した id のレコードが存在しない、またはほかのユーザーのもの */
             404: {
                 headers: {
                     [name: string]: unknown;

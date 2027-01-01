@@ -332,8 +332,11 @@ export type Period = {
 	isCurrent: boolean;
 };
 
-/** 期間の両端の日付 (YYYY-MM-DD)。 */
-export function periodRange(period: Period): { from: string; to: string } {
+/** 日付 (YYYY-MM-DD) の範囲。両端を含む。 */
+export type DateRange = { from: string; to: string };
+
+/** 期間の両端の日付。 */
+export function periodRange(period: Period): DateRange {
 	return { from: formatDateOnly(period.from), to: formatDateOnly(period.to) };
 }
 
@@ -393,11 +396,7 @@ export function detectPeriodMode(
 }
 
 /** 日付の範囲 `from`〜`to` (YYYY-MM-DD) を収める一番短い週/月。どちらにも収まらなければ範囲そのもの。 */
-export function periodCovering(
-	from: string,
-	to: string,
-	today: Date
-): { from: string; to: string } {
+export function periodCovering(from: string, to: string, today: Date): DateRange {
 	for (const mode of ['week', 'month'] as const) {
 		const range = periodRange(periodFor(mode, parseLocalDate(from), today));
 		if (to <= range.to) return range;
@@ -413,7 +412,7 @@ export function periodToShow(
 	from: string,
 	to: string,
 	today: Date
-): { from: string; to: string } | null {
+): DateRange | null {
 	if ((!from || from <= date) && (!to || date <= to)) return null;
 	const mode = detectPeriodMode(from, to, today)?.mode ?? 'week';
 	return periodRange(periodFor(mode, parseLocalDate(date), today));

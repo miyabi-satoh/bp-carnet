@@ -314,7 +314,7 @@ pub async fn reset_password_hash(
 /// ログイン成功時にセッションを確立する。ID/PW ログインと外部のログインの両方から呼ぶ。
 ///
 /// セッション固定攻撃対策として、書き込む前にセッション ID を更新する (docs/authentication.md)。
-/// 世代を一緒に持たせるのは、パスワード変更で他の端末のセッションを無効にするため。
+/// 世代を一緒に持たせるのは、パスワード変更でほかの端末のセッションを無効にするため。
 pub async fn establish_session(
     session: &Session,
     pool: &SqlitePool,
@@ -604,7 +604,7 @@ enum Key {
 }
 
 /// [`AttemptRateLimiter::try_acquire`] が返す、記録した試行1件の識別子。
-/// [`AttemptRateLimiter::release`] にそのまま渡すことで、他の並行リクエストの記録を
+/// [`AttemptRateLimiter::release`] にそのまま渡すことで、ほかの並行リクエストの記録を
 /// 誤って取り消さずに、この呼び出しが記録した分だけを正確に取り消せる。
 #[derive(Debug, Clone, Copy)]
 pub struct Reservation(u64);
@@ -751,7 +751,7 @@ impl AttemptRateLimiter {
     /// でのログインが上限消費に数えられないようにする。`key` は取得時と同じものを渡す。
     ///
     /// 予約 ID で一致する要素だけを取り除くため、並行リクエストが同時に走っていても
-    /// 他のリクエストの記録を誤って取り消すことはない。
+    /// ほかのリクエストの記録を誤って取り消すことはない。
     pub fn release(&self, key: &str, reservation: Reservation) {
         let tracked_key = tracked_key(key);
         let mut attempts = self.attempts.lock().unwrap_or_else(|e| e.into_inner());

@@ -211,7 +211,7 @@ pub enum AppError {
     AppStoreUnavailable(#[source] crate::payments::app_store::AppStoreError),
 }
 
-/// 設定のパスワードポリシー違反は、値が規則を満たさないという意味で他のドメイン検証と同じ
+/// 設定のパスワードポリシー違反は、値が規則を満たさないという意味でほかのドメイン検証と同じ
 /// 扱いにする (422 / `validation_error`)。
 impl From<crate::auth::PasswordPolicyError> for AppError {
     fn from(err: crate::auth::PasswordPolicyError) -> Self {

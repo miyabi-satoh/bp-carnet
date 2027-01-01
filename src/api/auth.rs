@@ -590,7 +590,7 @@ fn redirect_with_state_cookie(
 
 /// コールバックで受け取る値 (Google・LINE はクエリ、Apple はフォーム)。
 ///
-/// ADR: 抽出には (他のハンドラと違い) `AppQuery` などではなく生の `Query`・`Form` を使う。
+/// ADR: 抽出には (ほかのハンドラと違い) `AppQuery` などではなく生の `Query`・`Form` を使う。
 /// `App*` の抽出失敗は常に JSON envelope の `AppError` になるが、コールバックは失敗時も
 /// `/login?oauthError=...` へのリダイレクトで返す必要があるため。
 #[derive(Debug, Deserialize, ToSchema)]

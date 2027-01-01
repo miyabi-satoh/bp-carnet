@@ -1,4 +1,4 @@
-// 他のアプリが書き出したファイルの取り込み (docs/import-export.md「他のアプリのファイル」)。
+// ほかのアプリが書き出したファイルの取り込み (docs/import-export.md「ほかのアプリのファイル」)。
 // Gemini は呼ばず、列の意味と PDF の読み取りの応答を差し替える。取り込みは日付を丸ごと置き換えるので、使い捨てユーザーで流す。
 import type { Page, Request } from '@playwright/test';
 import { exportXml, record, zip } from '../src/lib/apple-health.test-data';
@@ -46,7 +46,7 @@ function collectReadRequests(page: Page): Request[] {
 	return requests;
 }
 
-test('他のアプリの CSV は、先頭の数行だけを送ることに同意してから読み込み、取り込める', async ({
+test('ほかのアプリの CSV は、先頭の数行だけを送ることに同意してから読み込み、取り込める', async ({
 	page
 }) => {
 	await mockOcrStatus(page);
