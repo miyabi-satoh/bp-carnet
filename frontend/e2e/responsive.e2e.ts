@@ -12,6 +12,7 @@ import { test, expect, NO_LOGIN } from './fixtures';
 import {
 	expectNoHorizontalOverflow,
 	expectNoHorizontalScroll,
+	isAbove,
 	ja,
 	longUsername,
 	settledBox
@@ -85,6 +86,19 @@ for (const { name, wide, use } of LAYOUTS) {
 			await expect(home.header.userMenuButton).toBeVisible();
 			await expect(home.periodNav.prevButton).toBeVisible();
 			await expectNoHorizontalScroll(page);
+
+			if (!wide) {
+				const morning = home.stats.averageCard(ja.bp_stats_morning_average_label);
+				const evening = home.stats.averageCard(ja.bp_stats_evening_average_label);
+				// ふつうの文字の大きさでは横に並べる。
+				expect((await settledBox(evening)).y).toBe((await settledBox(morning)).y);
+				// 文字を150%にすると横に収まらないので、縦に並べる。
+				await page.evaluate(() => (document.documentElement.style.fontSize = '150%'));
+				expect(await isAbove(morning, evening)).toBe(true);
+				await expectNoHorizontalOverflow(morning);
+				await expectNoHorizontalOverflow(evening);
+				await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+			}
 
 			// 記録の追加は画面下端に固定したバーから。
 			await expect(home.addRecordButton).toBeInViewport();

@@ -8,6 +8,7 @@ vi.mock('#lib/native-app.js', () => import('#lib/native-app.test-mock.js'));
 // `./client` より先に読み込む (`fetch.test-mock.ts`)。
 import { fetchMock } from './fetch.test-mock';
 import { apiFetch, client } from './client';
+import { NoResponseError } from './errors';
 
 /** 打ち切られるまで応えない `fetch`。 */
 function hang(input: RequestInfo | URL): Promise<Response> {
@@ -45,7 +46,7 @@ describe('問い合わせの時間の上限', () => {
 
 	it('`apiFetch` も打ち切る', async () => {
 		const pending = apiFetch('/api/v1/records/export');
-		const rejected = expect(pending).rejects.toThrow();
+		const rejected = expect(pending).rejects.toThrow(NoResponseError);
 		await vi.advanceTimersByTimeAsync(30_000);
 		await rejected;
 	});
@@ -66,6 +67,11 @@ describe('問い合わせの時間の上限', () => {
 			expect(settled).toHaveBeenCalledOnce();
 		}
 	);
+
+	it('通信が切れていれば、応答がなかったことが分かる例外を投げる', async () => {
+		fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+		await expect(client.GET('/api/v1/settings')).rejects.toThrow(NoResponseError);
+	});
 
 	it('応えが返れば、その後に時間が来ても何もしない', async () => {
 		fetchMock.mockResolvedValue(Response.json({}));

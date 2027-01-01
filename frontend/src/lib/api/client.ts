@@ -1,7 +1,7 @@
 import createClient from 'openapi-fetch';
 import { adminVerification } from '#lib/admin-verification.svelte.js';
 import { appUpdate } from '#lib/app-update.svelte.js';
-import { errorCode, type ErrorCode } from '#lib/api/errors.js';
+import { errorCode, type ErrorCode, NoResponseError } from '#lib/api/errors.js';
 import { gotoIgnoringBusy } from '#lib/leave-guard.svelte.js';
 import { loginUrlFrom } from '#lib/login-next.js';
 import type { paths } from '#lib/api/schema.js';
@@ -18,7 +18,8 @@ const OCR_PATHS: ReadonlySet<string> = new Set([
 	'/api/v1/ocr/table-columns'
 ]);
 
-/** `timeoutMs` で打ち切る `fetch`。打ち切ると通信エラーと同じく reject する (呼び出し側は汎用の文言を出す)。
+/** `timeoutMs` で打ち切る `fetch`。打ち切ったときも、通信エラーと同じく
+ * `NoResponseError` で reject する (画面は通信の確認を促す)。
  * ADR: `AbortSignal.any` は使わない。アプリは iOS 16.4 から動かすため (Safari 17.4 から)。 */
 async function fetchWithTimeout(input: Request, timeoutMs: number): Promise<Response> {
 	const controller = new AbortController();
@@ -28,6 +29,8 @@ async function fetchWithTimeout(input: Request, timeoutMs: number): Promise<Resp
 	else input.signal.addEventListener('abort', abort, { once: true });
 	try {
 		return await fetch(new Request(input, { signal: controller.signal }));
+	} catch (error) {
+		throw new NoResponseError('no response from the server', { cause: error });
 	} finally {
 		clearTimeout(timer);
 		input.signal.removeEventListener('abort', abort);

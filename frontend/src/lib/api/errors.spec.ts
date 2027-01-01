@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as m from '#lib/paraglide/messages.js';
 import {
 	GENERIC_ERROR_MESSAGE,
+	NoResponseError,
 	ensureOk,
 	ensureOkRequest,
 	errorCode,
@@ -192,8 +193,14 @@ describe('unwrapRequest', () => {
 	});
 
 	// fetch 自体の失敗 (オフライン等) は例外になるため、呼び出し側に try/catch を書かせない。
-	it('turns a network error into the generic message', async () => {
-		const request = Promise.reject(new TypeError('Failed to fetch'));
+	it('asks to check the connection when there was no response', async () => {
+		const request = Promise.reject(new NoResponseError());
+		expect(await unwrapRequest(request)).toEqual({ ok: false, message: m.error_no_response() });
+	});
+
+	// 応答は届いたが本文が壊れているときなど。通信のせいとは言えない。
+	it('turns any other exception into the generic message', async () => {
+		const request = Promise.reject(new SyntaxError('Unexpected token'));
 		expect(await unwrapRequest(request)).toEqual({ ok: false, message: GENERIC_ERROR_MESSAGE() });
 	});
 });
@@ -204,11 +211,11 @@ describe('ensureOkRequest', () => {
 		expect(await ensureOkRequest(request)).toEqual({ ok: true });
 	});
 
-	it('turns a network error into the generic message', async () => {
-		const request = Promise.reject(new TypeError('Failed to fetch'));
+	it('asks to check the connection when there was no response', async () => {
+		const request = Promise.reject(new NoResponseError());
 		expect(await ensureOkRequest(request)).toEqual({
 			ok: false,
-			message: GENERIC_ERROR_MESSAGE()
+			message: m.error_no_response()
 		});
 	});
 });

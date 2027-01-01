@@ -6,7 +6,7 @@ import { ADMIN_USERNAME, ADMIN_PASSWORD } from './auth';
 import { test, expect, NO_LOGIN } from './fixtures';
 import { HomePage } from './pages/home-page';
 import { LoginPage } from './pages/login-page';
-import { INTERNAL_ERROR_RESPONSE } from './helpers';
+import { ja } from './helpers';
 
 test.use({ storageState: NO_LOGIN });
 
@@ -49,11 +49,12 @@ test('ログアウトに失敗したら、確認のダイアログを開いた�
 	const login = new LoginPage(page);
 	const home = await login.logIn(ADMIN_USERNAME, ADMIN_PASSWORD);
 	await expect(home.heading).toBeVisible();
-	await page.route('**/api/v1/auth/logout', (route) => route.fulfill(INTERNAL_ERROR_RESPONSE));
+	await page.route('**/api/v1/auth/logout', (route) => route.abort());
 
-	// API がエラーを返したときは、ダイアログを開いたままにする。
+	// サーバーにつながらないときは、通信の確認を促し、ダイアログを開いたままにする。
 	const logout = await home.header.openLogout();
 	await logout.confirmButton.click();
+	await expect(logout.errorDialog).toContainText(ja.error_no_response);
 	await logout.closeError();
 	await expect(logout.errorDialog).toHaveCount(0);
 	await expect(logout.root).toBeVisible();

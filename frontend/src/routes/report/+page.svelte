@@ -148,7 +148,7 @@
 						morning={recordsView.summary?.morning}
 						evening={recordsView.summary?.evening}
 						unit="inline"
-						class="lg:w-70 lg:shrink-0 lg:grid-cols-1 lg:content-start print:w-70 print:shrink-0 print:grid-cols-1 print:content-start"
+						class="lg:w-70 lg:shrink-0 lg:content-start print:w-70 print:shrink-0 print:content-start"
 					/>
 				{/if}
 				{#if chartData.length >= 2}

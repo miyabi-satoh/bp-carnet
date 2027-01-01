@@ -44,6 +44,8 @@ export type OcrStatus = {
 	topupAvailable: boolean;
 	/** 写真を Gemini API に送ることに同意しているか。取得できなければ `null` (分からない)。 */
 	consented: boolean | null;
+	/** 取得できなかったときの、表示用の理由。 */
+	failureMessage?: string;
 };
 
 /** 全部の枠を使い切ったか。無制限 (`null`) なら `false`。 */
@@ -73,11 +75,11 @@ export const UNKNOWN_OCR_STATUS: Readonly<OcrStatus> = {
 	consented: null
 };
 
-/** `GET /api/v1/ocr/status` — 未ログイン以外は失敗させない。取得できなければ `UNKNOWN_OCR_STATUS` を返す。
+/** `GET /api/v1/ocr/status` — 未ログイン以外は失敗させない。取得できなければ `UNKNOWN_OCR_STATUS` に理由を添えて返す。
  * 無効なら、枠の残りも買い足しも意味を持たないので、出さない値にそろえる (サーバーは無効でも枠を返す)。 */
 export async function fetchOcrStatus(): Promise<OcrStatus> {
 	const result = await unwrapRequest(client.GET('/api/v1/ocr/status'));
-	if (!result.ok) return { ...UNKNOWN_OCR_STATUS };
+	if (!result.ok) return { ...UNKNOWN_OCR_STATUS, failureMessage: result.message };
 	if (!result.data.enabled)
 		return { ...UNKNOWN_OCR_STATUS, enabled: false, consented: result.data.consented };
 	return {

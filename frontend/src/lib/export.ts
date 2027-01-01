@@ -1,5 +1,5 @@
 import { apiFetch } from '#lib/api/client.js';
-import { type ApiResult, errorMessage, GENERIC_ERROR_MESSAGE } from '#lib/api/errors.js';
+import { type ApiResult, errorMessage, requestFailure } from '#lib/api/errors.js';
 import { saveFile } from '#lib/native-app.js';
 
 /** サーバーの `Content-Disposition` (src/api/records.rs) から名前が取れなかったときのファイル名。 */
@@ -26,7 +26,7 @@ export async function exportRecords(): Promise<ApiResult<{ filename: string }>> 
 		const filename = filenameFrom(response.headers.get('Content-Disposition'));
 		await saveFile(filename, await response.blob());
 		return { ok: true, filename };
-	} catch {
-		return { ok: false, message: GENERIC_ERROR_MESSAGE() };
+	} catch (error) {
+		return requestFailure(error);
 	}
 }

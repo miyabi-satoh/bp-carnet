@@ -5,6 +5,7 @@ vi.mock('#lib/api/client.js', () => ({ client: { GET: vi.fn(), POST: vi.fn() } }
 // 写真の縮小はブラウザの API に頼るので、読み取りの失敗の扱いだけを見るテストでは素通しにする。
 vi.mock('#lib/ocr-image.js', () => ({ resizeImage: vi.fn(async (file: File) => file) }));
 import { client } from '#lib/api/client.js';
+import { NoResponseError } from '#lib/api/errors.js';
 import { resizeImage } from '#lib/ocr-image.js';
 import {
 	budgetExhaustedMessage,
@@ -69,14 +70,15 @@ describe('fetchOcrStatus', () => {
 	});
 
 	it('失敗時は有効か・同意したかを「分からない」、買い足しを「出さない」にする (通信エラー等で誤って導線を出さない)', async () => {
-		vi.mocked(client.GET).mockReturnValue(respond(500));
+		vi.mocked(client.GET).mockRejectedValue(new NoResponseError());
 		expect(await fetchOcrStatus()).toEqual({
 			enabled: null,
 			quotas: null,
 			quotaLow: false,
 			purchased: false,
 			topupAvailable: false,
-			consented: null
+			consented: null,
+			failureMessage: m.error_no_response()
 		});
 	});
 });
@@ -129,10 +131,10 @@ describe('extractFromPhoto', () => {
 	});
 
 	it('通信エラーは blocked にしない', async () => {
-		vi.mocked(client.POST).mockRejectedValue(new TypeError('Failed to fetch'));
+		vi.mocked(client.POST).mockRejectedValue(new NoResponseError());
 		expect(await extractFromPhoto(photo)).toEqual({
 			ok: false,
-			message: m.error_generic(),
+			message: m.error_no_response(),
 			blocked: false,
 			needsOtherPhoto: false
 		});

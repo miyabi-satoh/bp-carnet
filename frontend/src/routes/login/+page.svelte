@@ -2,7 +2,7 @@
 	import { nextFrom } from '#lib/login-next.js';
 	import { halfWidthInput } from '#lib/half-width.js';
 	import { onMount } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { clearQuery, isShallowGoto } from '#lib/shallow-history.js';
@@ -29,6 +29,7 @@
 	import AppStoreNotice from '#lib/components/app-store-notice.svelte';
 	import { isIosWebApp } from '#lib/ios-web-app.js';
 	import { isNativeApp } from '#lib/native-app.js';
+	import { setResetEmail } from '#lib/reset-email.js';
 	import { holdReload } from '#lib/sw-update.svelte.js';
 	import BetaBadge from '#lib/components/beta-badge.svelte';
 	import AuthCard from '#lib/components/auth-card.svelte';
@@ -131,6 +132,11 @@
 		if (code === 'line_failed') lineFailed = true;
 		showError(message, { helpSlug: errorHelpSlug(code), contact: needsContact(code) });
 		clearQuery();
+	});
+
+	// 再設定の画面で、入れてあったメールアドレスを入れ直させない。
+	beforeNavigate(({ to }) => {
+		if (to?.route.id === '/reset-password') setResetEmail(username);
 	});
 
 	async function handleSubmit(e: SubmitEvent) {

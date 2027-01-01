@@ -345,7 +345,9 @@
 @media print {
 	:root,
 	.dark {
-		color-scheme: light;
+		/* `!important` は、画面のテーマが <html> の style 属性に書く color-scheme (app.html・mode-watcher) に
+		 * 勝つため。負けると、ダークテーマのとき Chrome が紙の余白を黒く塗る。 */
+		color-scheme: light !important;
 		/* 紙は白地。デザインに合わせ、画面のライトトーン (わずかに暖色) では
 		 * なく純白を使う。 */
 		--background: oklch(1 0 0);

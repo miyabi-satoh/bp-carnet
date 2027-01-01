@@ -9,6 +9,7 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import CurrentPasswordField from '#lib/components/current-password-field.svelte';
+	import FieldErrorList from '#lib/components/field-error-list.svelte';
 	import LoadingButton from '#lib/components/loading-button.svelte';
 	import NoticeDialog from '#lib/components/notice-dialog.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
@@ -23,6 +24,14 @@
 	let newEmail = $state('');
 	let currentPassword = $state('');
 	let loading = $state(false);
+	/** 入力中の欄にエラーを出し続けないよう、一度送信するまでは欄の下に何も出さない。 */
+	let submitted = $state(false);
+	/** 今と同じアドレスか。サーバーも断るが、応答からは理由が分からないので、送る前に欄の下で伝える。
+	 * ユーザーIDは小文字で保存されているので、小文字にそろえて比べる。 */
+	let sameAsCurrent = $derived(newEmail.trim().toLowerCase() === page.data.user?.username);
+	let newEmailError = $derived(
+		submitted && sameAsCurrent ? m.settings_change_email_same_error() : undefined
+	);
 	/** 送れたら、送った先を出して中身を差し替える。 */
 	let sentTo = $state<string | null>(null);
 	let errorDialog = $state<ReturnType<typeof NoticeDialog> | null>(null);
@@ -31,6 +40,8 @@
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		if (loading) return;
+		submitted = true;
+		if (sameAsCurrent) return;
 
 		const email = newEmail.trim();
 		loading = true;
@@ -85,11 +96,14 @@
 							id="new-email"
 							type="email"
 							autocomplete="email"
+							aria-invalid={newEmailError !== undefined}
+							aria-describedby={newEmailError ? 'new-email-error' : undefined}
 							{@attach halfWidthInput}
 							bind:value={newEmail}
 							bind:ref={newEmailInput}
 							required
 						/>
+						<FieldErrorList id="new-email-error" messages={[newEmailError]} />
 					</Field.Field>
 					{#if passwordUsable}
 						<CurrentPasswordField bind:value={currentPassword} />
