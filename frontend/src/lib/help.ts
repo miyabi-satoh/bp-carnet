@@ -11,7 +11,7 @@ export type HelpTopic = {
 	slug: string;
 	title: () => string;
 	/** ウェブ版 (ブラウザ) だけの話で、アプリでは出さない。アプリを入れる・ホーム画面に追加・内蔵ブラウザの案内は
-	 * アプリでは要らず、Android など他のプラットフォームの名前も出てしまうため (App Review Guidelines 2.3.10)。 */
+	 * アプリでは要らず、Android などほかのプラットフォームの名前も出てしまうため (App Review Guidelines 2.3.10)。 */
 	webOnly?: true;
 	/** アプリでは、本文を `<slug>.app.md` から読む。操作の手順がアプリとウェブで違う項目 (読み取りの買い足しは、
 	 * ウェブは Stripe、アプリはアプリ内課金)。 */

@@ -3,7 +3,7 @@ import { instantWithOffset, toLocalDateTime } from '#lib/period.js';
 import { splitMeasuredAt } from '#lib/record-form.js';
 
 /** Apple の「ヘルスケア」が書き出したデータ (`書き出したデータ.zip`、中の `export.xml`) から、血圧の記録を
- * 取り出す (docs/import-export.md「他のアプリのファイル」)。形が決まっているので Gemini は使わず、
+ * 取り出す (docs/import-export.md「ほかのアプリのファイル」)。形が決まっているので Gemini は使わず、
  * ブラウザの中だけで読む。ファイルは 1GB を超えることがあるので、全体をメモリに載せず、流しながら探す。 */
 
 /** 読めなかった理由。`unsupported` はブラウザが zip の展開 (`DecompressionStream`) に対応していない、

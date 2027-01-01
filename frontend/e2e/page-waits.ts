@@ -2,7 +2,7 @@
 // `networkidle` はSPAの継続通信 (ポーリング等) で待ち続けて不安定になりがちなため使わず、
 // 画面ごとの完了の目印を待つ。
 
-import type { Page, Response } from 'playwright';
+import type { Page, Response } from '@playwright/test';
 
 /** フォントの読み込み完了。撮影前の共通の前提。 */
 export async function waitForFonts(page: Page): Promise<void> {

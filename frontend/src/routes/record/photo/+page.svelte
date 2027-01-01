@@ -13,7 +13,7 @@
 		clearPreviewStep,
 		leaveImportPage,
 		pushPreviewStep,
-		setImportResult
+		importResultHandoff
 	} from '#lib/import-step.js';
 	import { LeaveGuard } from '#lib/leave-guard.svelte.js';
 	import { holdReload } from '#lib/sw-update.svelte.js';
@@ -182,7 +182,7 @@
 	);
 	const memoConfirmation = new ImportConfirmation((created) => {
 		// 確定できたのは対象行があったとき (`memoRange` が `null` なら確認へ進めない)。
-		if (memoRange) setImportResult({ ...memoRange, created });
+		if (memoRange) importResultHandoff.set({ ...memoRange, created });
 		guard.allow();
 		leave();
 	});
@@ -448,7 +448,7 @@
 			return false;
 		}
 		const savedOn = splitMeasuredAt(record.localMeasuredAt).measuredOnDate;
-		setImportResult({ from: savedOn, to: savedOn, created: 1 });
+		importResultHandoff.set({ from: savedOn, to: savedOn, created: 1 });
 		return true;
 	}
 

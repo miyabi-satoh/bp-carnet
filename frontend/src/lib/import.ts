@@ -3,6 +3,7 @@ import { createFileHandoff } from '#lib/file-handoff.js';
 import { type ApiResult, unwrapRequest } from '#lib/api/errors.js';
 import * as m from '#lib/paraglide/messages.js';
 import {
+	type DateRange,
 	type DayPeriod,
 	instantWithOffset,
 	isValidDateTime,
@@ -71,8 +72,8 @@ export function initialKeep(status: ImportRowStatus): boolean {
 }
 
 /** 取り込めるファイルに選択肢を絞る `<input type="file">` の `accept`。このアプリの CSV のほか、
- * 他のアプリが書き出した表の形のテキスト・PDF と、「ヘルスケア」の書き出し (zip・中の XML) を選べる
- * (docs/import-export.md「他のアプリのファイル」)。 */
+ * ほかのアプリが書き出した表の形のテキスト・PDF と、「ヘルスケア」の書き出し (zip・中の XML) を選べる
+ * (docs/import-export.md「ほかのアプリのファイル」)。 */
 export const IMPORT_FILE_ACCEPT =
 	'.csv,.tsv,.txt,.pdf,.zip,.xml,text/csv,text/plain,text/tab-separated-values,application/pdf,application/zip,text/xml';
 
@@ -106,8 +107,8 @@ export const importFileHandoff = createFileHandoff('/settings/import');
 /** RFC 4180 相当の CSV パーサー (状態機械)。`""` エスケープ、クォート内の区切り/改行、
  * `\r\n`/`\n` 混在に対応する。ライブラリを使わず自前実装するのは、型定義を持つ軽量な
  * 既存ライブラリが無いため。空行 (フィールドが1個だけで空文字列) は読み飛ばす。先頭の UTF-8 BOM は取り除く
- * (エクスポートが Excel 対策で付けていて、他のアプリのファイルにも付くことがある)。
- * `delimiter` は、他のアプリのファイル (`#lib/import-table.js`) がセミコロン・タブ区切りを読むのに使う。 */
+ * (エクスポートが Excel 対策で付けていて、ほかのアプリのファイルにも付くことがある)。
+ * `delimiter` は、ほかのアプリのファイル (`#lib/import-table.js`) がセミコロン・タブ区切りを読むのに使う。 */
 export function parseCsvTable(rawText: string, delimiter = ','): string[][] {
 	const text = rawText.replace(/^\uFEFF/, '');
 	const rows: string[][] = [];
@@ -414,8 +415,6 @@ export function memoDateRange(rows: ImportRow[]): DateRange | null {
 	return dateRangeOf(rows.filter((row) => !row.rowError));
 }
 
-type DateRange = { from: string; to: string };
-
 function dateRangeOf(rows: ImportRow[]): DateRange | null {
 	let from: string | null = null;
 	let to: string | null = null;
@@ -501,7 +500,7 @@ export type ImportDiffGroup = {
 
 const STATUS_ORDER: Record<ImportDiffStatus, number> = { removed: 0, unchanged: 1, added: 2 };
 
-/** 対象行 (CSV・写真・他のアプリのファイル) と既存レコードを突き合わせ、日付ごとの `追加`/`削除`/`変更なし` に分類する
+/** 対象行 (CSV・写真・ほかのアプリのファイル) と既存レコードを突き合わせ、日付ごとの `追加`/`削除`/`変更なし` に分類する
  * (docs/import-export.md)。完全一致 (measuredAt・systolic・diastolic・pulse・memo) を「変更なし」
  * とする多重集合マッチ: 同じ内容の行が複数あっても、件数分だけ対応づける。
  *

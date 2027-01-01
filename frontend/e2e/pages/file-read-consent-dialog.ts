@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { ja } from '../helpers';
 
-/** 他のアプリのファイルを読み取る前の、送るものを示して同意を得るダイアログ (file-read-consent-dialog.svelte)。 */
+/** ほかのアプリのファイルを読み取る前の、送るものを示して同意を得るダイアログ (file-read-consent-dialog.svelte)。 */
 export class FileReadConsentDialog {
 	readonly root: Locator;
 

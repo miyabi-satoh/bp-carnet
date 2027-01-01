@@ -91,9 +91,7 @@ async fn send_link(state: AppState, username: String, from_app: bool) {
     // 確認リンクを送るときだけ、そのトークンを持つ。
     let (subject, body, token) = match registration {
         Registration::Unverified { token } => {
-            let link = state
-                .mailer
-                .link(&email_link::link_path(VERIFY_PATH, &token, from_app));
+            let link = email_link::link(&state, VERIFY_PATH, &token, from_app);
             (
                 VERIFY_SUBJECT,
                 verify_body("BP Carnet のアカウント作成を受け付けました。", &link),

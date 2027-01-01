@@ -11,7 +11,7 @@ export class ImportPage {
 	readonly preview: ImportPreview;
 	/** 行を直した後にページを離れようとしたときの確認。 */
 	readonly leaveConfirm: LeaveConfirmDialog;
-	/** 他のアプリのファイルを Gemini に送る前の確認。 */
+	/** ほかのアプリのファイルを Gemini に送る前の確認。 */
 	readonly fileReadConsent: FileReadConsentDialog;
 
 	constructor(private readonly page: Page) {

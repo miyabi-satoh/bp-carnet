@@ -100,7 +100,7 @@ pub async fn pending_deletion(
 /// 管理者が起点の削除は、同じトランザクションに監査ログの記録も載せる。
 ///
 /// ADR: 存在確認を先に読み取らず、書き込みを最初の文にする。deferred なトランザクションで
-/// 読みを先に置くと、後から書き込みへ昇格する際に他の接続のコミットと衝突して
+/// 読みを先に置くと、後から書き込みへ昇格する際にほかの接続のコミットと衝突して
 /// `SQLITE_BUSY_SNAPSHOT` になりうる (busy handler は再試行しない)。
 pub async fn schedule_deletion(
     conn: &mut SqliteConnection,
@@ -216,7 +216,7 @@ pub async fn cancel_admin_deletion(
         Some(Some(DeletionOrigin::User)) => AdminDeletionCancel::ScheduledByUser,
         // 自動退会の予約も、本人が起点のものと同じく管理者は取り消さない (docs/authentication.md)。
         Some(Some(DeletionOrigin::Inactive)) => AdminDeletionCancel::ScheduledByUser,
-        // 上の UPDATE で書き込みロックを取っているため、他の接続が間に予約し直すことはなく、
+        // 上の UPDATE で書き込みロックを取っているため、ほかの接続が間に予約し直すことはなく、
         // 実際には来ない。型の都合で網羅するだけ。
         Some(Some(DeletionOrigin::Admin)) => AdminDeletionCancel::NotScheduled,
     })
@@ -433,7 +433,7 @@ mod tests {
                 Some(DeletionOrigin::Admin)
             )
         );
-        // 他の日時列と同じミリ秒の形 (`...:SS.sssZ`)。
+        // ほかの日時列と同じミリ秒の形 (`...:SS.sssZ`)。
         assert_eq!(
             result.scheduled_at.len(),
             "2026-01-01T00:00:00.000Z".len(),

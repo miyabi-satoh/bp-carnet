@@ -2,7 +2,7 @@
 # イメージに入れ、起動のたびに start.sh が /data/config.toml へ写す。項目の意味は config.example.toml を参照。
 
 [server]
-# 外からは fly-proxy 経由でしか届かない。IPv6 で待ち受けないので、6PN (同じ組織の他の app・WireGuard) からは直接届かない。
+# 外からは fly-proxy 経由でしか届かない。IPv6 で待ち受けないので、6PN (同じ組織のほかの app・WireGuard) からは直接届かない。
 bind = "0.0.0.0"
 port = 3000
 # fly-proxy が Machine へつなぐ接続元 (DEVELOPMENT.md「接続元を確認する」)。

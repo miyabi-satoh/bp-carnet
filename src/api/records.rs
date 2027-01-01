@@ -435,7 +435,7 @@ async fn import_records(
     //
     // ADR: 置き換える日の記録が `expected` と一致するかは、消す前に読んで確かめるのではなく、
     // 消した記録 (`RETURNING`) で確かめ、合わなければロールバックする。deferred なトランザクションで
-    // 読みを先に置くと、後から書き込みへ昇格する際に他の接続のコミットと衝突して
+    // 読みを先に置くと、後から書き込みへ昇格する際にほかの接続のコミットと衝突して
     // `SQLITE_BUSY_SNAPSHOT` になりうる (`account::schedule_deletion` と同じ理由)。
     let mut tx = state.pool.begin().await?;
     let mut removed = BTreeSet::new();

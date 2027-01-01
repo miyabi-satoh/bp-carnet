@@ -45,7 +45,7 @@
 		clearPreviewStep,
 		leaveImportPage,
 		pushPreviewStep,
-		setImportResult
+		importResultHandoff
 	} from '#lib/import-step.js';
 	import { LeaveGuard } from '#lib/leave-guard.svelte.js';
 	import { holdReload } from '#lib/sw-update.svelte.js';
@@ -109,7 +109,7 @@
 	);
 	const confirmation = new ImportConfirmation((created) => {
 		// 確定できたのは対象行があったとき (`range` が `null` なら確認へ進めない)。
-		if (range) setImportResult({ ...range, created });
+		if (range) importResultHandoff.set({ ...range, created });
 		guard.allow();
 		leave();
 	});
@@ -205,7 +205,7 @@
 	}
 
 	/** 表の形のテキスト。このアプリが書き出した CSV はそのまま読み、ほかは列の意味を Gemini に決めてもらう
-	 * (docs/import-export.md「他のアプリのファイル」)。 */
+	 * (docs/import-export.md「ほかのアプリのファイル」)。 */
 	async function loadTable(file: File, isLatest: () => boolean) {
 		if (file.size > TABLE_MAX_BYTES) {
 			fail(m.import_error_file_too_large());
