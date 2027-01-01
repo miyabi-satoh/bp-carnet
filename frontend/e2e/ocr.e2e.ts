@@ -11,7 +11,7 @@ import { userTest, expect, NO_LOGIN } from './fixtures';
 import { send } from './api-helpers';
 import { ja, waitForApiResponse } from './helpers';
 import { HomePage } from './pages/home-page';
-import { dataDir } from '../scripts/repo-paths.ts';
+import { dataDir } from '../scripts/repo-paths';
 
 const IMAGES_DIR = path.join(dataDir(), 'ocr-test-images');
 

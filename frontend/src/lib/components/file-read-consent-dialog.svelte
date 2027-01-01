@@ -5,8 +5,8 @@
 	import { SAMPLE_LINES } from '#lib/import-table.js';
 	import * as m from '#lib/paraglide/messages.js';
 
-	/** 他のアプリのファイルを読み取る前に、何をどこへ送るかを示して同意を得るダイアログ
-	 * (docs/import-export.md「他のアプリのファイル」)。`bind:this` + `show(kind)` で開く。
+	/** ほかのアプリのファイルを読み取る前に、何をどこへ送るかを示して同意を得るダイアログ
+	 * (docs/import-export.md「ほかのアプリのファイル」)。`bind:this` + `show(kind)` で開く。
 	 *
 	 * 写真の同意 (`ocr-consent-dialog.svelte`) と違い、同意を記録しない。何度もする操作でなく、
 	 * 送るものの重さ (先頭の数行か、ファイルの全体か) もそのつど違うので、送るたびに確かめる。 */

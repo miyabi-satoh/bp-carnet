@@ -268,7 +268,7 @@ async fn list_user_records(
 /// 対象ユーザーの権限。
 ///
 /// ADR: 更新を済ませた後に読むこと。deferred なトランザクションで読みを先に置くと、後から
-/// 書き込みへ昇格する際に他の接続のコミットと衝突して `SQLITE_BUSY_SNAPSHOT` になりうる
+/// 書き込みへ昇格する際にほかの接続のコミットと衝突して `SQLITE_BUSY_SNAPSHOT` になりうる
 /// (`account::schedule_deletion` と同じ理由)。
 async fn target_role(conn: &mut SqliteConnection, target_id: i64) -> Result<Role, AppError> {
     Ok(sqlx::query_scalar!(

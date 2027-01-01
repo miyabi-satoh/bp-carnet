@@ -47,7 +47,7 @@ async fn summarize_records_groups_by_morning_and_evening(pool: SqlitePool) {
 }
 
 /// 最新の記録の日が、測定日時の最も新しい記録のユーザーのタイムゾーンでの日付で返り、
-/// 朝夜のどちらでもない時刻の記録も数え、他のユーザーの記録は数えないことを確認する。
+/// 朝夜のどちらでもない時刻の記録も数え、ほかのユーザーの記録は数えないことを確認する。
 #[sqlx::test]
 async fn latest_record_date_is_the_local_date_of_the_newest_own_record(pool: SqlitePool) {
     insert_user(&pool, "admin", "password").await;
@@ -63,7 +63,7 @@ async fn latest_record_date_is_the_local_date_of_the_newest_own_record(pool: Sql
         // 日本時間の 9/9 0:30 は UTC では 9/8 15:30。UTC の日付ではなく、ローカルの日付で返す。
         // 朝夜のどちらでもない時刻でも数える。
         ("2026-09-09T00:30", &cookie),
-        // 他のユーザーの新しい記録は数えない。
+        // ほかのユーザーの新しい記録は数えない。
         ("2026-09-20T08:00", &other_cookie),
     ] {
         create_record(
@@ -116,7 +116,7 @@ async fn summarize_records_respects_the_from_and_to_range(pool: SqlitePool) {
     assert_eq!(days[0]["date"], "2026-09-05");
 }
 
-/// 他ユーザーの記録が混ざらないことを確認する (所有者チェック)。
+/// ほかのユーザーの記録が混ざらないことを確認する (所有者チェック)。
 #[sqlx::test]
 async fn summarize_records_only_covers_own_records(pool: SqlitePool) {
     insert_user(&pool, "admin", "password").await;

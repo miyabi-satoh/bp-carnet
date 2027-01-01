@@ -14,7 +14,7 @@
 		periodRange,
 		periodToShow
 	} from '#lib/period.js';
-	import { takeImportResult } from '#lib/import-step.js';
+	import { importResultHandoff } from '#lib/import-step.js';
 	import { takeManualEntryRequest } from '#lib/record-form.js';
 	import { fetchLatestRecordDate, fetchRecordsWithSummary, type BpRecord } from '#lib/records.js';
 	import { RecordsViewState } from '#lib/records-view.svelte.js';
@@ -179,7 +179,7 @@
 			// 期間を入れる前に立てると、待つ間の別の遷移が空の期間 (全件) で取得してしまう。
 			// 写真で記録から戻ったときは、登録した記録の期間を出す (最新の週に無いと、登録できたか
 			// 分からないため)。
-			const imported = takeImportResult();
+			const imported = importResultHandoff.take();
 			await loadLatestDate();
 			const initialRange = imported
 				? periodCovering(imported.from, imported.to, today)

@@ -3517,7 +3517,7 @@
             }
           },
           "404": {
-            "description": "指定した id のレコードが存在しない、または他ユーザーのもの",
+            "description": "指定した id のレコードが存在しない、またはほかのユーザーのもの",
             "content": {
               "application/json": {
                 "schema": {
@@ -3594,7 +3594,7 @@
             }
           },
           "404": {
-            "description": "指定した id のレコードが存在しない、または他ユーザーのもの",
+            "description": "指定した id のレコードが存在しない、またはほかのユーザーのもの",
             "content": {
               "application/json": {
                 "schema": {
@@ -3694,7 +3694,7 @@
             }
           },
           "404": {
-            "description": "指定した id のレコードが存在しない、または他ユーザーのもの",
+            "description": "指定した id のレコードが存在しない、またはほかのユーザーのもの",
             "content": {
               "application/json": {
                 "schema": {
@@ -4391,7 +4391,7 @@
       },
       "CallbackParams": {
         "type": "object",
-        "description": "コールバックで受け取る値 (Google・LINE はクエリ、Apple はフォーム)。\n\nADR: 抽出には (他のハンドラと違い) `AppQuery` などではなく生の `Query`・`Form` を使う。\n`App*` の抽出失敗は常に JSON envelope の `AppError` になるが、コールバックは失敗時も\n`/login?oauthError=...` へのリダイレクトで返す必要があるため。",
+        "description": "コールバックで受け取る値 (Google・LINE はクエリ、Apple はフォーム)。\n\nADR: 抽出には (ほかのハンドラと違い) `AppQuery` などではなく生の `Query`・`Form` を使う。\n`App*` の抽出失敗は常に JSON envelope の `AppError` になるが、コールバックは失敗時も\n`/login?oauthError=...` へのリダイレクトで返す必要があるため。",
         "properties": {
           "code": {
             "type": [
@@ -5110,7 +5110,7 @@
             "items": {
               "$ref": "#/components/schemas/OcrReading"
             },
-            "description": "`memo` のときの行ごとの読み取り結果。行が無ければ (他の `kind` を含む) 欄ごと省く。"
+            "description": "`memo` のときの行ごとの読み取り結果。行が無ければ (ほかの `kind` を含む) 欄ごと省く。"
           },
           "usage": {
             "$ref": "#/components/schemas/OcrUsage"

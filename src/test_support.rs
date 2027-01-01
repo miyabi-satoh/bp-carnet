@@ -22,7 +22,7 @@ meRzhDnSIYMONHYscf1pwLzCmbxcVSREfbcX7AN1Mb+SNerfKhE6qh/a
 pub(crate) struct TempDir(PathBuf);
 
 impl TempDir {
-    /// 並行して走る他のテストと衝突しないよう、`name` にプロセスとスレッドを添えて名前を決める。
+    /// 並行して走るほかのテストと衝突しないよう、`name` にプロセスとスレッドを添えて名前を決める。
     pub(crate) fn new(name: &str) -> Self {
         let path = std::env::temp_dir().join(format!(
             "bp-carnet-test-{}-{name}-{:?}",

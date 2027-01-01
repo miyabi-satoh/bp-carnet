@@ -4,22 +4,9 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import * as m from '#lib/paraglide/messages.js';
 
-vi.mock('$app/navigation', () => ({
-	afterNavigate: vi.fn(),
-	beforeNavigate: vi.fn(),
-	goto: vi.fn(),
-	refreshAll: vi.fn(),
-	preloadCode: vi.fn(async () => {})
-}));
+vi.mock('$app/navigation', async () => (await import('./page.test-mocks.js')).navigation);
 vi.mock('$app/paths', () => import('#lib/app-paths.test-mock.js'));
-vi.mock('$app/state', () => ({
-	navigating: { to: null },
-	page: {
-		url: new URL('http://localhost/record/photo'),
-		state: {},
-		data: { user: { timezone: 'Asia/Tokyo' } }
-	}
-}));
+vi.mock('$app/state', async () => (await import('./page.test-mocks.js')).state);
 vi.mock('#lib/native-app.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/native-app.js')>()),
 	isNativeApp: true
@@ -31,7 +18,7 @@ vi.mock('#lib/app-store-purchase.js', () => ({
 }));
 vi.mock('#lib/auth.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/auth.js')>()),
-	fetchContactUrl: vi.fn(async () => null)
+	...(await import('./page.test-mocks.js')).auth
 }));
 vi.mock('#lib/settings.js', async (importOriginal) => {
 	const original = await importOriginal<typeof import('#lib/settings.js')>();
@@ -40,10 +27,11 @@ vi.mock('#lib/settings.js', async (importOriginal) => {
 		fetchPeriodThresholds: vi.fn(async () => original.DEFAULT_PERIOD_THRESHOLDS)
 	};
 });
-vi.mock('#lib/photo-taken-at.js', () => ({ photoTakenAt: vi.fn(async () => null) }));
+vi.mock('#lib/photo-taken-at.js', async () => (await import('./page.test-mocks.js')).photoTakenAt);
 vi.mock('#lib/ocr.js', { spy: true });
 import { extractFromPhoto, fetchOcrStatus, photoFileHandoff, type OcrStatus } from '#lib/ocr.js';
 import PhotoPage from './+page.svelte';
+import { jpegPhoto } from './page.test-mocks.js';
 import TooltipHost from '#lib/components/tooltip-provider.test-harness.svelte';
 
 const status = (remainingPercent: number): OcrStatus => ({
@@ -56,9 +44,7 @@ const status = (remainingPercent: number): OcrStatus => ({
 });
 
 beforeEach(() => {
-	vi.spyOn(photoFileHandoff, 'take').mockReturnValue(
-		new File([new Uint8Array([0xff, 0xd8, 0xff])], 'photo.jpg', { type: 'image/jpeg' })
-	);
+	vi.spyOn(photoFileHandoff, 'take').mockReturnValue(jpegPhoto());
 	vi.mocked(extractFromPhoto).mockResolvedValue({
 		ok: false,
 		code: 'ocr_budget_exhausted',

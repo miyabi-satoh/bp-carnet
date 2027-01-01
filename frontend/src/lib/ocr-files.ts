@@ -3,7 +3,7 @@ import { type ApiResult, unwrapRequest } from '#lib/api/errors.js';
 import type { TableColumns } from '#lib/import-table.js';
 import type { OcrReading } from '#lib/ocr.js';
 
-/** 他のアプリが書き出したファイルの読み取り (Gemini 連携、docs/import-export.md「他のアプリのファイル」)。
+/** ほかのアプリが書き出したファイルの読み取り (Gemini 連携、docs/import-export.md「ほかのアプリのファイル」)。
  * 送る前の同意は画面が取る (`file-read-consent-dialog.svelte`)。 */
 
 /** 送れる PDF の大きさの上限 (`src/api/ocr_files.rs` の `DOCUMENT_MAX_UPLOAD_BYTES` と同じ)。 */

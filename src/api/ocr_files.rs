@@ -1,4 +1,4 @@
-//! 他のアプリが書き出したファイルの読み取り (Gemini 連携、docs/import-export.md「他のアプリのファイル」)。
+//! ほかのアプリが書き出したファイルの読み取り (Gemini 連携、docs/import-export.md「ほかのアプリのファイル」)。
 
 use axum::Json;
 use axum::extract::{DefaultBodyLimit, State};

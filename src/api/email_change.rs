@@ -117,9 +117,7 @@ async fn send_link(state: AppState, user_id: i64, new_email: String, from_app: b
             // 同じアドレスに直前に送ったリンクが、まだ使われていない。
             return Ok(None);
         };
-        let link = state
-            .mailer
-            .link(&email_link::link_path(LINK_PATH, &token, from_app));
+        let link = email_link::link(&state, LINK_PATH, &token, from_app);
         Ok(Some((LINK_SUBJECT, link_body(&link), Some(token))))
     };
     // 確かめるリンクを送るときだけ、そのトークンを持つ。

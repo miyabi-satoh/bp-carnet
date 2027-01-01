@@ -273,7 +273,7 @@
 						</p>
 					{/if}
 					<!-- 初めての人には LINE・Google・Apple のボタンが登録になるので、直上に同意の文を1つ置く。
-				     出ているボタンが無ければ (LINE を案内に置き換えて他も無い) 同意の文も区切りも出さない。 -->
+				     出ているボタンが無ければ (LINE を案内に置き換えてほかも無い) 同意の文も区切りも出さない。 -->
 					{#if anyShown}
 						<div class="mb-2.5">
 							<TermsConsentNote message={m.terms_consent_providers} />

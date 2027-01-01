@@ -13,11 +13,11 @@ use crate::forwarded;
 use crate::state::AppState;
 use crate::validation;
 
-/// メールのリンクの行き先。アプリからの申し込みなら `app=1` を付け、リンクの先 (ブラウザで開く)
+/// メールに載せるリンク。アプリからの申し込みなら `app=1` を付け、リンクの先 (ブラウザで開く)
 /// で「アプリに戻ってログイン」と案内させる (docs/mobile-app.md)。
-pub fn link_path(page: &str, token: &str, from_app: bool) -> String {
+pub fn link(state: &AppState, page: &str, token: &str, from_app: bool) -> String {
     let app = if from_app { "&app=1" } else { "" };
-    format!("{page}?token={token}{app}")
+    state.mailer.link(&format!("{page}?token={token}{app}"))
 }
 
 /// メールを送る申し込みを受け付け、送り先のユーザーIDを返す。
@@ -114,7 +114,7 @@ pub async fn allow_reissue(state: &AppState, token: &str) {
 /// 枠 (`AppState::link_password_rate_limiter`) はトークンを使い済みにする前に確保し、
 /// Argon2 まで進まない結果 (使えないトークン・DB エラー) では返す。
 /// - 後で確保すると、上限で弾かれた要求がリンクを潰す
-/// - 返さないと、でたらめなトークンを送るだけで全体の枠を使い切り、他の人の操作を止められる
+/// - 返さないと、でたらめなトークンを送るだけで全体の枠を使い切り、ほかの人の操作を止められる
 ///
 /// トークンを確かめるだけにせず使い済みにするのは、同じトークンで並行に送られた要求がすべて
 /// Argon2 を回せる (CPU 枯渇の経路になる) ため。この後で失敗するとリンクは使えなくなるが、

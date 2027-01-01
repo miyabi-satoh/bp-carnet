@@ -1,4 +1,6 @@
 import { page } from '$app/state';
+import { createHandoff } from '#lib/handoff.js';
+import type { DateRange } from '#lib/period.js';
 import { pushPageState, replacePageState } from '#lib/shallow-history.js';
 
 // 「編集 → 取り込み内容の確認」の2段階のページ (ファイルの取り込みのページ・写真で記録のページ) で
@@ -35,22 +37,10 @@ export function backFromPreview(previewing: boolean, leave: () => void): void {
 }
 
 /** 取り込み・登録を終えて元の画面へ戻るときに渡す結果。登録した記録の日付の範囲と件数。 */
-type ImportResult = { from: string; to: string; created: number };
+type ImportResult = DateRange & { created: number };
 
-/** 元の画面へ渡す結果。モジュールの変数で持つ (`#lib/file-handoff.js` と同じ)。 */
-let pendingResult: ImportResult | null = null;
-
-/** 元の画面へ戻る前に、取り込み・登録の結果を控える。 */
-export function setImportResult(result: ImportResult): void {
-	pendingResult = result;
-}
-
-/** `setImportResult` で控えた結果を取り出して消す。無ければ `null`。 */
-export function takeImportResult(): ImportResult | null {
-	const result = pendingResult;
-	pendingResult = null;
-	return result;
-}
+/** 元の画面へ戻る前に控え、元の画面が取り出す。 */
+export const importResultHandoff = createHandoff<ImportResult>();
 
 /** 取り込みのページを離れる。元の画面から開いて履歴を積んできたとき (`openedFromOrigin`) は、確認の段階へ進んだ履歴の分も
  * 戻り、取り込みのページを履歴に残さない。そうでなければ `goOrigin` で元の画面へ移る。 */

@@ -9,7 +9,7 @@ import {
 	type Route
 } from '@playwright/test';
 import ja from '../messages/ja.json' with { type: 'json' };
-import { requiredLabel } from '../src/lib/required-label.test-helpers.ts';
+import { requiredLabel } from '../src/lib/required-label.test-helpers';
 
 /** `ja` は画面の文言。文言の変更に追随するよう messages/ja.json から読む。
  * `requiredLabel` は単体テストと共用 (→ src/lib/required-label.test-helpers.ts)。 */

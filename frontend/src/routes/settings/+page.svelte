@@ -52,7 +52,7 @@
 	import { exportRecords } from '#lib/export.js';
 	import { appVersionLabel, isNativeApp } from '#lib/native-app.js';
 	import { IMPORT_FILE_ACCEPT, importFileHandoff } from '#lib/import.js';
-	import { takeImportResult } from '#lib/import-step.js';
+	import { importResultHandoff } from '#lib/import-step.js';
 	import { withdrawOcrConsent } from '#lib/ocr.js';
 	import { OcrStatusState } from '#lib/ocr-status.svelte.js';
 	import {
@@ -208,7 +208,7 @@
 				} else {
 					apply(result.data);
 				}
-				// 他の画面の「今日」や日時の表示を新しいタイムゾーンで求め直すため、ログイン中ユーザーを読み直す。
+				// ほかの画面の「今日」や日時の表示を新しいタイムゾーンで求め直すため、ログイン中ユーザーを読み直す。
 				if (
 					result.data.timezone !== page.data.user?.timezone ||
 					result.data.timezoneAuto !== page.data.user?.timezoneAuto
@@ -397,7 +397,7 @@
 			}
 		});
 		// 取り込みのページは黙って戻るので、済んだことをここで知らせる。
-		const imported = takeImportResult();
+		const imported = importResultHandoff.take();
 		if (imported) {
 			importedDialog?.show(
 				m.settings_import_done_title(),

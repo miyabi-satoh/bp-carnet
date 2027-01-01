@@ -1,9 +1,9 @@
 // 写真の読み取り (Gemini) を呼ばずに、読み取りの画面を流す。写真のテスト (photo.e2e.ts) と使い方のページの手順 (help.e2e.ts) で使う。
 // 本物の Gemini で流すシナリオ (`@ocr`) とは別物で、API キーの無い普段の実行でも流せる。
 import type { Page } from '@playwright/test';
-import type { components } from '../src/lib/api/schema.d.ts';
-import { withExif, type ExifFields } from '../src/lib/photo-taken-at.test-data.ts';
-import { drawInBlankPage, fetchRoute, type errorResponse } from './helpers.ts';
+import type { components } from '../src/lib/api/schema';
+import { withExif, type ExifFields } from '../src/lib/photo-taken-at.test-data';
+import { drawInBlankPage, fetchRoute, type errorResponse } from './helpers';
 
 type OcrResult = components['schemas']['OcrResult'];
 type OcrReading = components['schemas']['OcrReading'];

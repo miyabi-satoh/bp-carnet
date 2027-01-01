@@ -327,7 +327,7 @@ async fn complete_signup_is_rate_limited_per_client(pool: SqlitePool) {
     );
 }
 
-/// 使えないトークンの要求は枠を消費しない。でたらめなトークンで全体の枠を使い切り、他の人の
+/// 使えないトークンの要求は枠を消費しない。でたらめなトークンで全体の枠を使い切り、ほかの人の
 /// 確認完了を止められないようにするため。
 #[sqlx::test]
 async fn complete_signup_does_not_count_unusable_tokens(pool: SqlitePool) {
