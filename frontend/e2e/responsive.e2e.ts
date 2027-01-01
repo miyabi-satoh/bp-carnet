@@ -131,6 +131,24 @@ for (const { name, wide, use } of LAYOUTS) {
 				expect(legendBox.x).toBeGreaterThanOrEqual(averageBox.x + averageBox.width);
 				await expect(systolicHeader).toBeVisible();
 				await expect(pairHeader).toBeHidden();
+
+				// 紙面のグラフは、右端の日付まで枠に収まる。紙面の幅は OS で違うので、実測に近い幅で見る
+				// (iOS の A4 縦・iOS の A4 横・Chromium の A4 横)。幅で変わるのは割り付けだけなので、紙には出さない。
+				const screenSize = page.viewportSize()!;
+				await page.emulateMedia({ media: 'print' });
+				for (const width of [983, 997, 1032]) {
+					await page.setViewportSize({ width, height: 800 });
+					const area = await settledBox(report.chart.printArea);
+					const drawing = await settledBox(report.chart.printDrawing);
+					// 1px 未満のずれは、幅の端数の丸め。
+					expect(drawing.x).toBeGreaterThan(area.x - 1);
+					expect(drawing.x + drawing.width).toBeLessThan(area.x + area.width + 1);
+					const card = await settledBox(report.chart.printCard);
+					const lastDate = await settledBox(report.chart.printDateLabels.last());
+					expect(lastDate.x + lastDate.width).toBeLessThanOrEqual(card.x + card.width);
+				}
+				await page.emulateMedia({ media: null });
+				await page.setViewportSize(screenSize);
 			} else {
 				expect(legendBox.y).toBeGreaterThanOrEqual(averageBox.y + averageBox.height);
 				await expect(systolicHeader).toBeHidden();
