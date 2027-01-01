@@ -3517,7 +3517,7 @@
             }
           },
           "404": {
-            "description": "指定した id のレコードが存在しない、または他ユーザーのもの",
+            "description": "指定した id のレコードが存在しない、またはほかのユーザーのもの",
             "content": {
               "application/json": {
                 "schema": {
@@ -3594,7 +3594,7 @@
             }
           },
           "404": {
-            "description": "指定した id のレコードが存在しない、または他ユーザーのもの",
+            "description": "指定した id のレコードが存在しない、またはほかのユーザーのもの",
             "content": {
               "application/json": {
                 "schema": {
@@ -3694,7 +3694,7 @@
             }
           },
           "404": {
-            "description": "指定した id のレコードが存在しない、または他ユーザーのもの",
+            "description": "指定した id のレコードが存在しない、またはほかのユーザーのもの",
             "content": {
               "application/json": {
                 "schema": {

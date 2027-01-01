@@ -70,7 +70,7 @@ async fn export_records_are_ordered_chronologically(pool: SqlitePool) {
     );
 }
 
-/// ユーザーごとにデータが完全分離されていること (他ユーザーの記録がエクスポートに
+/// ユーザーごとにデータが完全分離されていること (ほかのユーザーの記録がエクスポートに
 /// 含まれないこと) を確認する。
 #[sqlx::test]
 async fn export_records_only_returns_own_users_records(pool: SqlitePool) {

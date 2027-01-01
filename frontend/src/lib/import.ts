@@ -480,7 +480,7 @@ function entriesOnTargetDates<T extends ImportEntry>(included: ImportRow[], entr
 }
 
 /** 突き合わせ用のキー。memo (自由記述) を最後尾に置くため、memo に `|` が含まれても
- * 他フィールドとの境界は曖昧にならない。 */
+ * ほかのフィールドとの境界は曖昧にならない。 */
 function diffKey(entry: ImportEntry): string {
 	return `${entry.measuredAtLocal}|${entry.systolic}|${entry.diastolic}|${entry.pulse ?? ''}|${entry.memo}`;
 }

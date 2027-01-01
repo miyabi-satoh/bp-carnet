@@ -660,7 +660,7 @@ pub struct UpdateRecordRequest {
 }
 
 /// 版番号が合わずに更新・削除できなかったとき、記録がまだあるか (ほかで変わった) か、
-/// もう無い (ほかで消された・他ユーザーのもの) かで返すエラーを分ける。
+/// もう無い (ほかで消された・ほかのユーザーのもの) かで返すエラーを分ける。
 async fn conflict_or_not_found(state: &AppState, user_id: i64, id: i64) -> AppError {
     let exists = sqlx::query_scalar!(
         r#"SELECT EXISTS (SELECT 1 FROM bp_records WHERE id = ? AND user_id = ?) AS "exists!: bool""#,
@@ -684,7 +684,7 @@ async fn conflict_or_not_found(state: &AppState, user_id: i64, id: i64) -> AppEr
         (status = 200, description = "記録1件", body = RecordResponse),
         (status = 400, description = "id がパスパラメータとして解釈できない (数値でない等)", body = ErrorResponse),
         (status = 401, description = "未ログイン", body = ErrorResponse),
-        (status = 404, description = "指定した id のレコードが存在しない、または他ユーザーのもの", body = ErrorResponse),
+        (status = 404, description = "指定した id のレコードが存在しない、またはほかのユーザーのもの", body = ErrorResponse),
         (status = 500, description = "保存されているタイムゾーンが tzdb に存在しない", body = ErrorResponse),
     )
 )]
@@ -727,7 +727,7 @@ async fn get_record(
         (status = 200, description = "更新成功", body = RecordResponse),
         (status = 400, description = "リクエストボディが不正 (JSON として解釈できない等)、または id がパスパラメータとして解釈できない (数値でない等)", body = ErrorResponse),
         (status = 401, description = "未ログイン", body = ErrorResponse),
-        (status = 404, description = "指定した id のレコードが存在しない、または他ユーザーのもの", body = ErrorResponse),
+        (status = 404, description = "指定した id のレコードが存在しない、またはほかのユーザーのもの", body = ErrorResponse),
         (status = 409, description = "version が今の記録と違う (ほかで変わった)。更新しない", body = ErrorResponse),
         (status = 415, description = "Content-Type が application/json でない", body = ErrorResponse),
         (status = 422, description = "必須フィールドが無い、または値域・日時形式が不正", body = ErrorResponse),
@@ -744,7 +744,7 @@ async fn update_record(
     let UpdateRecordRequest { record, version } = payload;
     let measured_at = validate_and_normalize(&record, &tz)?;
 
-    // 他ユーザーの id を指定された場合も含め、今の記録が無ければ「存在しない」として 404 にする
+    // ほかのユーザーの id を指定された場合も含め、今の記録が無ければ「存在しない」として 404 にする
     // (所有者以外に「存在するが自分のものではない」ことを教えない)。
     let result = sqlx::query!(
         r#"
@@ -789,7 +789,7 @@ pub struct DeleteRecordQuery {
         (status = 204, description = "削除成功"),
         (status = 400, description = "id がパスパラメータとして解釈できない (数値でない等)、または version が無い・数値でない", body = ErrorResponse),
         (status = 401, description = "未ログイン", body = ErrorResponse),
-        (status = 404, description = "指定した id のレコードが存在しない、または他ユーザーのもの", body = ErrorResponse),
+        (status = 404, description = "指定した id のレコードが存在しない、またはほかのユーザーのもの", body = ErrorResponse),
         (status = 409, description = "version が今の記録と違う (ほかで変わった)。削除しない", body = ErrorResponse),
     )
 )]

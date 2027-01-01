@@ -116,7 +116,7 @@ async fn summarize_records_respects_the_from_and_to_range(pool: SqlitePool) {
     assert_eq!(days[0]["date"], "2026-09-05");
 }
 
-/// 他ユーザーの記録が混ざらないことを確認する (所有者チェック)。
+/// ほかのユーザーの記録が混ざらないことを確認する (所有者チェック)。
 #[sqlx::test]
 async fn summarize_records_only_covers_own_records(pool: SqlitePool) {
     insert_user(&pool, "admin", "password").await;

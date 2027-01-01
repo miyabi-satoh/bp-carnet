@@ -218,7 +218,7 @@ async fn settings_apis_reject_invalid_values(pool: SqlitePool) {
     assert_eq!(saved["morningEndMin"], 600, "拒んだ値は保存しない");
 }
 
-/// 設定はセッションのユーザーにのみ適用される (他ユーザーの設定を書き換えない)。
+/// 設定はセッションのユーザーにのみ適用される (ほかのユーザーの設定を書き換えない)。
 #[sqlx::test]
 async fn update_settings_does_not_affect_other_users(pool: SqlitePool) {
     insert_user(&pool, "admin", "password").await;

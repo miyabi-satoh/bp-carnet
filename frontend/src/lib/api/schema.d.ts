@@ -5220,7 +5220,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 指定した id のレコードが存在しない、または他ユーザーのもの */
+            /** @description 指定した id のレコードが存在しない、またはほかのユーザーのもの */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5283,7 +5283,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 指定した id のレコードが存在しない、または他ユーザーのもの */
+            /** @description 指定した id のレコードが存在しない、またはほかのユーザーのもの */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5370,7 +5370,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 指定した id のレコードが存在しない、または他ユーザーのもの */
+            /** @description 指定した id のレコードが存在しない、またはほかのユーザーのもの */
             404: {
                 headers: {
                     [name: string]: unknown;
