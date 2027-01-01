@@ -42,7 +42,7 @@
 		containerClass?: string;
 		/** 指定すると、紙面にはこの大きさで描いた別のグラフを出す。LayerChart は大きさを
 		 * ResizeObserver で測るため、印刷時のレイアウト変更に追従せず、画面に描いた大きさのまま
-		 * 紙に出てしまう (はみ出す・空になる)。 */
+		 * 紙に出てしまう (はみ出す・空になる)。紙面の枠がこれより狭ければ、縦横比を保って縮む。 */
 		printSize?: ChartSize;
 	} = $props();
 
@@ -64,6 +64,10 @@
 		width={size?.width}
 		height={size?.height}
 		props={{
+			// FIX: 紙面の枠の幅は OS で違い (iOS は紙を独自の倍率で割り付け、縦と横でも変わる)、`size` の
+			// 幅のまま出すと右端の日付が枠の外で切れる。描いた座標を `viewBox` にして、枠に合わせて縮める。
+			// LayerChart は SVG の親の幅も `size` に固定するので、幅の上限は % でなく枠 (`@container`) から取る。
+			svg: size && { viewBox: `0 0 ${size.width} ${size.height}`, style: 'max-width: 100cqw' },
 			xAxis: {
 				format: formatMonthDay,
 				ticks: data.map((point) => point.date),
@@ -118,7 +122,7 @@
 	{@render lineChart()}
 </Chart.Container>
 {#if printSize}
-	<Chart.Container {config} class="hidden aspect-auto print:flex">
+	<Chart.Container {config} class="@container hidden aspect-auto print:flex">
 		{@render lineChart(printSize)}
 	</Chart.Container>
 {/if}
