@@ -78,31 +78,29 @@ function swiftPackages(): Source[] {
 }
 
 function capacitorPackages(): Source[] {
-	return (
-		localPackagePaths()
-			// Package.swift に書いてある `/` 区切りの形で見る。解決した後のパスは Windows では `\` 区切りになる。
-			.filter((path) => path.includes('/node_modules/') || path === CAPACITOR_LINK)
-			.map(localPackageDir)
-			.map((dir) => {
-				const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-				return {
-					name: pkg.name,
-					version: pkg.version,
-					extract: () => {
-						const files = readLicenseFiles(dir);
-						if (files.length === 0)
-							throw new Error(`${pkg.name}: ライセンスのファイルが無い (${dir})`);
-						return {
-							name: pkg.name,
-							version: pkg.version,
-							license: pkg.license,
-							repository: repositoryUrl(pkg.repository),
-							texts: [{ id: pkg.license, name: pkg.license, text: joinLicenseFiles(files) }]
-						};
-					}
-				};
-			})
-	);
+	return localPackagePaths()
+		// Package.swift に書いてある `/` 区切りの形で見る。解決した後のパスは Windows では `\` 区切りになる。
+		.filter((path) => path.includes('/node_modules/') || path === CAPACITOR_LINK)
+		.map(localPackageDir)
+		.map((dir) => {
+			const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+			return {
+				name: pkg.name,
+				version: pkg.version,
+				extract: () => {
+					const files = readLicenseFiles(dir);
+					if (files.length === 0)
+						throw new Error(`${pkg.name}: ライセンスのファイルが無い (${dir})`);
+					return {
+						name: pkg.name,
+						version: pkg.version,
+						license: pkg.license,
+						repository: repositoryUrl(pkg.repository),
+						texts: [{ id: pkg.license, name: pkg.license, text: joinLicenseFiles(files) }]
+					};
+				}
+			};
+		});
 }
 
 /** 固定したコミットの、リポジトリの直下にあるライセンスのファイル。 */
