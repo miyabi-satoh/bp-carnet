@@ -32,12 +32,10 @@ export function rankMemoPhrases(records: { memo: string; localMeasuredAt: string
 			stats.set(phrase, stat);
 		}
 	}
-	return (
-		[...stats.entries()]
-			// `last` は ISO 形式の日時なので、文字列のまま比べれば時刻の順になる。
-			.sort(([, a], [, b]) => b.count - a.count || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0))
-			.map(([phrase]) => phrase)
-	);
+	return [...stats.entries()]
+		// `last` は ISO 形式の日時なので、文字列のまま比べれば時刻の順になる。
+		.sort(([, a], [, b]) => b.count - a.count || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0))
+		.map(([phrase]) => phrase);
 }
 
 /**
